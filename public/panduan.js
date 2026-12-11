@@ -62,7 +62,7 @@
         '**Pekerjaan**, berurutan seperti alurnya: **Rancangan Paket** (target paket) → **Proyek** (ADDIE) → **Task** → **Komunikasi** (utas per task, ruang tim, dan ruang proyek). Anggota tim DAE, Manager, dan Dev juga melihat **Inisiatif** dan **Permintaan** (permintaan dari tim lain ke DAE; lencananya menunjukkan yang menunggu).',
         '**Task** satu halaman dengan lima tampilan. Deretan ikon di atas daftar menggantinya: Daftar, Kanban, Per orang, Timeline, dan **Kalender tim** (tenggat task, acara bersama, dan pendaftaran paket). Saringannya berlaku di semua tampilan.',
         'Yang terlihat mengikuti peran: **Staff** melihat task-nya sendiri, **Lead** juga task timnya (**Tim saya**), dan **Manager** juga para Lead serta seluruh divisi (**Semua**).',
-        '**Ruang Saya**: **Kalender Saya** (agenda pribadi dan acara yang Anda ikuti), Link Saya (termasuk tautan tim), dan Catatan Saya.',
+        '**Ruang Saya**: **Kalender Saya** (agenda pribadi dan acara yang Anda ikuti), Link Saya (termasuk tautan tim), Catatan Saya, dan **Rekap Saya** (apa yang sudah Anda kerjakan per periode).',
         '**Manajer**: **Riwayat Aktivitas** (Manager) dan **Master** (Lead dan Manager), tempat daftar pilihan bersama diatur. Itu bawaannya: siapa yang boleh membuka halaman ini dan apa saja yang boleh dilakukan tiap peran diatur mode Dev di **Panel Dev → Izin**.',
         '**Sesuaikan tampilan** dan **Setel status** ada di menu foto Anda di kanan atas: warna aksen, latar, sampul, kepadatan, ukuran huruf, halaman awal, dan status ber-emoji. Semuanya milik profil Anda dan ikut ke perangkat lain.',
         '**Tema**: tombol bulan/matahari di samping lonceng memindah terang ↔ gelap dengan sekali klik. Untuk mengikuti tema perangkat, klik foto Anda di kanan atas lalu pilih **Sistem**; di menu yang sama ada **Ganti profil** dan **Keluar**. Pilihannya tersimpan di browser ini; bisa juga lewat Ctrl+K, ketik "tema".',
@@ -105,6 +105,18 @@
         'Tombol **Pilih** di atas daftar memilih beberapa catatan sekaligus untuk dihapus, dipindah ke folder, atau diberi warna. Catatan juga bisa diseret ke folder lain, atau ke **Disematkan**.',
         'Salah hapus? Tekan **Urungkan** pada pesan yang muncul (atau **Ctrl+Z**) dalam 10 detik; catatan dan riwayat versinya kembali.',
         'Catatan pribadi hanya tampil untuk profil Anda di aplikasi, tetapi tersimpan di Spreadsheet tim. Profil tanpa PIN bisa dibuka siapa saja yang tahu PIN umum, jadi pasang **PIN profil** kalau isinya penting. **Riwayat versi** tetap di browser tempat catatan ditulis. Unduh sebagai .txt atau **PDF** bila perlu disimpan di tempat lain; untuk PDF, pilih **Simpan sebagai PDF** di jendela cetak yang terbuka.',
+      ],
+    },
+    {
+      id: 'mulai-rekap', peran: 'mulai', judul: 'Rekap Saya', tujuan: 'Merangkum apa yang sudah dikerjakan, untuk dilaporkan atau bahan KPI.', coba: true,
+      langkah: [
+        'Buka **Rekap Saya** di Ruang Saya. Isinya otomatis dari task Anda; tak ada yang perlu diisi lagi.',
+        'Pilih periode: **Minggu ini**, **Minggu lalu**, **Bulan ini**, **Bulan lalu**, atau **Pilih tanggal**. Yang selesai dihitung dalam periode itu; masih berjalan, terlambat, dan tertahan adalah keadaan hari ini.',
+        '**Kelompokkan** yang selesai menurut **Proyek & inisiatif**, **Per hari**, atau **Per paket**. Pilihannya diingat di browser ini.',
+        'Setiap task selesai menampilkan hasil kerja, tautan bukti, setoran ke rancangan paket, dan tanda **lewat tenggat** bila dikumpulkan sesudah tenggatnya. Task selesai tanpa hasil kerja disebut di atas supaya bisa dilengkapi.',
+        'Tim DAE juga melihat pembaruan Pengembangan dengan angka kerjanya (commit, sesi), tanggapan Manager, dan **Perlu dijawab** bila Manager menunggu jawaban Anda. Di samping ada **Inisiatif yang Anda pegang**: yang aktif tetapi tak diperbarui 7 hari atau lebih ditandai kuning.',
+        '**Salin teks** menyiapkan rekap untuk WhatsApp atau email (tanda bintang jadi huruf tebal). Centang **Sertakan yang masih berjalan** dan **Sertakan tautan** sesuai kebutuhan. **Unduh PDF** membuka jendela cetak; pilih **Simpan sebagai PDF**.',
+        '**Lead** bisa memilih **Tim** atau satu anggota timnya. **Manager** bisa memilih tim mana pun, satu orang, atau **Seluruh divisi**.',
       ],
     },
     {
@@ -304,6 +316,7 @@
         '**Pindahkan inisiatif** membawa seluruh wadah beserta isinya ke induk lain, misalnya ProductTrack ke dalam ProdukApp. **Pindahkan pembaruan** hanya membawa task yang Anda centang ke tujuan pilihan; tombol **Pindahkan** di setiap pembaruan langsung memilih task tersebut.',
         'Di form pemindahan pembaruan, cari judul/ID/asal dan centang task. **Pilih hasil pencarian** mencentang hasil yang terlihat; centang sebelumnya tetap ikut walau tersembunyi oleh pencarian. Periksa jumlah pilihan, lalu **Pindahkan** (maksimal 200). Status, tanggal selesai, komentar, dan bukti tetap ikut. **Batal** tidak mengubah apa pun.',
         '**Termasuk turunan** menampilkan ringkasan, task berjalan, dan riwayat seluruh cabang; **Di sini saja** hanya menampilkan pembaruan langsung. Klik jalur nama untuk menuju asal pembaruan.',
+        '**Rekap** di kepala halaman inisiatif merangkum pembaruan semua PIC dalam satu periode, per subinisiatif, hari, atau orang, mengikuti cakupan **Termasuk turunan** atau **Di sini saja**. Bisa disalin sebagai teks atau diunduh PDF.',
         '**Tambah pembaruan** membuat task di wadah yang sedang dibuka. **Hapus** pada task berjalan atau riwayat menghapus task sesuai izin setelah konfirmasi, sementara wadah inisiatif tetap ada.',
         'Saat menambah pembaruan, isi **Tautan hasil kerja (opsional)** dan **Label tautan (opsional)** bila ada dokumen, hasil scraping, atau dashboard. Keduanya boleh kosong. Tautan tampil pada pembaruan berjalan dan riwayat; untuk menambah atau menghapus tautan pada task yang sudah ada, buka detail task → **Hasil kerja**.',
       ],
@@ -361,6 +374,7 @@
         'Tab **Terlambat**, **Tertahan**, dan **Tinjauan saya** di atas daftar langsung menyaring task yang perlu ditindak.',
         '**Dashboard** dibuka dengan **Perlu perhatian**: beban di atas kapasitas, pekerjaan yang ditunggu banyak task lain, yang terlambat dan tertahan, masing-masing dengan tombol ke task-nya.',
         '**Laporan** merangkum per minggu atau bulan; **Salin ringkasan** siap ditempel di chat.',
+        '**Rekap Saya → Tim** merinci apa yang dikerjakan tim dalam periode itu, per orang, proyek, hari, atau paket, beserta hasil kerja dan kontribusinya ke rancangan paket. Klik nama di **Per orang** untuk rekap satu anggota.',
       ],
     },
 
@@ -429,6 +443,7 @@
         'Tautan hasil kerja pada pembaruan berjalan maupun riwayat bisa langsung dibuka. Saat **Tambah pembaruan**, tautan dan labelnya boleh diisi atau dikosongkan. Tautan tambahan dikelola dari **Hasil kerja** di detail task.',
         'Tekan **Tanggapi** di pembaruannya: pilih **Bagus**, **Perlu dibahas**, atau **Pertanyaan**, tambahkan teks bila perlu, lalu **Kirim tanggapan**. Centang **Perlu jawaban** supaya PIC diminta menjawab (tercentang sendiri untuk Pertanyaan dan Perlu dibahas).',
         'Tanggapan tersimpan di diskusi task pembaruannya: PIC diberi tahu, bisa membalas dari halaman ini, tab Diskusi task, atau Komunikasi. Tanggapan Anda bertanda **Manager**.',
+        '**Rekap** di halaman inisiatif merangkum pembaruan per periode: berapa yang sudah dan belum ditanggapi, pertanyaan yang belum dijawab, dan subinisiatif aktif yang tak diperbarui 7 hari atau lebih (ditandai kuning).',
         '**Pembaruan proyek**: task rutin tim DAE yang disambungkan ke sebuah proyek tampil di tab **Pembaruan** halaman proyek itu, dengan linimasa dan **Tanggapi** yang sama. Tab itu bertanda bila ada pembaruan 30 hari terakhir yang belum Anda tanggapi.',
       ],
     },
@@ -554,6 +569,7 @@
       case 'mulai-ruang': return { view: 'link', ket: 'Link Saya' };
       case 'mulai-catatan': return { view: 'catatan', ket: 'Catatan Saya' };
       case 'mulai-acara': return { view: 'agenda', ket: 'Kalender Saya' };
+      case 'mulai-rekap': return { view: 'rekap', ket: 'Rekap Saya' };
 
       case 'lead-antrean':
         for (const l of lead.includes(me) ? [me, ...lead.filter(x => x !== me)] : lead) {

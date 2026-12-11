@@ -528,7 +528,42 @@ Halaman pendukung, setara v1:
 - **Komunikasi** (0.10.0, "kotak masuk kerja"): lihat bagian *Komunikasi bersama* di bawah.
 - **Laporan**: ringkasan berkala (minggu ini, minggu lalu, bulan ini, 30 hari) per orang, bisa
   disalin sebagai teks untuk chat atau email.
+- **Rekap Saya** (2.62.0): rincian apa yang sudah dikerjakan per periode; lihat bagian *Rekap
+  kerja* di bawah.
 - **Riwayat Aktivitas** (Manager): saring jenis, orang, kata.
+
+### Rekap kerja (2.62.0)
+
+Permintaan user: rekap apa yang sudah dikerjakan, untuk dibaca sendiri, dikirim staff ke Lead dan
+Lead ke Manager, dan jadi bahan KPI. Semuanya dari data yang sudah ada: task selesai, hasil kerja,
+tautan bukti, setoran ke rancangan paket, serta pembaruan Pengembangan beserta angka kerja dan
+tanggapannya. Tak ada isian baru dan tak ada data baru yang disimpan.
+
+- **Halaman Rekap Saya** (Ruang Saya, semua peran). Periode minggu ini, minggu lalu, bulan ini,
+  bulan lalu, atau rentang pilihan sendiri. Seperti Laporan, yang selesai dihitung dalam periode,
+  sedangkan berjalan, terlambat, dan tertahan adalah keadaan hari ini. Tepat waktu = dikumpulkan
+  pada atau sebelum tenggat (`waktuKumpul`).
+- **Cakupan**: Staff hanya dirinya. Lead dirinya, timnya, atau satu anggota tim. Manager tim mana
+  pun, satu orang, atau seluruh divisi (`bolehRekapOrang`). Di rekap tim, bantuan dari tim lain
+  ikut tim pembaginya, sama dengan Laporan (`menanggung`).
+- **Pengelompokan dipilih pengguna** (`kelompokRekap`): wadah (proyek, inisiatif dengan jalurnya,
+  pembaruan proyek, rutin), hari, paket (setoran task-nya, atau paket utama proyeknya), atau orang.
+  Pilihannya diingat per browser (`pt2_rkp`), terpisah untuk rekap pribadi, tim, dan inisiatif.
+- **Kontribusi ke paket**: progres paket kini dibanding progres tanpa task-task di rekap itu, jadi
+  selisihnya adalah sumbangan periode tersebut.
+- **Tim DAE**: tanggapan dibaca dari pesan diskusi task pembaruan (`tanggapanPembaruan`); awalan
+  tebal **Bagus**, **Perlu dibahas**, atau **Pertanyaan** jadi jenisnya (`cepatTanggapan`), dan
+  pertanyaan yang belum dijawab PIC jadi **Perlu dijawab** (`tanyaTerbuka`). Inisiatif aktif yang
+  tak diperbarui 7 hari atau lebih ditandai kuning (`BATAS_DIAM_INISIATIF`, `diamInisiatif`,
+  keputusan user); "diperbarui" sama dengan *terakhir diperbarui* di halaman inisiatif.
+- **Rekap inisiatif**: tombol **Rekap** di halaman inisiatif membuka halaman yang sama untuk
+  inisiatif itu (`#/rekap/INI-…`), semua PIC, mengikuti cakupan Termasuk turunan / Di sini saja.
+  Akses sama dengan Pengembangan (`bolehRekapInisiatif`, keputusan user).
+- **Keluaran**: **Salin teks** (format WhatsApp, pilihan sertakan yang masih berjalan dan sertakan
+  tautan) dan **Unduh PDF** lewat jendela cetak. PDF memakai wadah dan aturan cetak yang sama
+  dengan PDF catatan (`cetakPdf`), jadi hitam-putih di tema apa pun.
+- Aturannya `Inti.rekapKerja`, `kelompokRekap`, `rentangRekap`, `wadahTask`; diuji di
+  `test/rekap.test.js`.
 
 ### Komunikasi bersama
 

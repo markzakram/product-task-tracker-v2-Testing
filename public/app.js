@@ -233,6 +233,7 @@
     { grup: 'Ruang Saya', id: 'agenda', judul: 'Kalender Saya', ikon: 'kalender' },
     { grup: 'Ruang Saya', id: 'link', judul: 'Link Saya', ikon: 'penanda' },
     { grup: 'Ruang Saya', id: 'catatan', judul: 'Catatan Saya', ikon: 'catatan' },
+    { grup: 'Ruang Saya', id: 'rekap', judul: 'Rekap Saya', ikon: 'papanKlip' },
     { grup: 'Manajer', id: 'riwayat', judul: 'Riwayat Aktivitas', ikon: 'riwayat', izin: 'halaman.riwayat' },
     { grup: 'Manajer', id: 'master', judul: 'Master', ikon: 'atur', izin: 'master.ubah' },
     { grup: 'Bantuan', id: 'panduan', judul: 'Panduan', ikon: 'buku' },
@@ -316,6 +317,11 @@
     /* Lingkup kosong = bawaan peran (I.lingkupAwal); yang tak boleh bagi peran itu ikut jatuh ke sana. */
     dash: { lingkup: '' },
     lap: { periode: 'minggu', tim: '', buka: '' },
+    /* Rekap kerja (2.62.0): cakupan 'saya' | 'tim' | 'divisi' | 'tim:<lead>' | 'orang:<id>';
+       inisiatif = rekap satu inisiatif (dari tombol Rekap di halamannya). Pengelompokan per jenis
+       cakupan dan pilihan salinan diingat per browser. */
+    rkp: Object.assign({ periode: 'minggu', dari: '', sampai: '', cakupan: 'saya', susun: 'proyek', susunTim: 'orang', susunIni: 'proyek', berjalan: true, tautan: true },
+      ambil('rkp', {}), { inisiatif: '', grupBuka: new Set() }),
     /* Komunikasi: pilih = ruang yang terbuka (task:PRD-…, proyek:PRJ-…, tim:AK); balas/ubah = id
        pesan di kotak tulis; tanya = pesan berikut menunggu jawaban; draf per ruang. */
     kom: { lingkup: 'terlibat', q: '', saring: 'semua', pilih: null, balas: '', ubah: '', tanya: false, draf: {}, konteks: ambil('kom_info', false), cepatBuka: false, grupBuka: new Set(), proyekSemua: false, lompat: '', batasBaru: null, keBawah: false },
@@ -858,6 +864,7 @@
     if (ruang === 'task') { const { q, hal, saringBuka, ...sisa } = S.task; simpan('task', { ...sisa, lk: 2 }); }
     if (ruang === 'pnd') simpan('pnd_tab', S.pnd.tab);
     if (ruang === 'umum') simpan('umum_tampil', S.umum.tampil);
+    if (ruang === 'rkp') { const { susun, susunTim, susunIni, berjalan, tautan } = S.rkp; simpan('rkp', { susun, susunTim, susunIni, berjalan, tautan }); }
   }
 
   /* Tanda baca Komunikasi, per profil dan per ruang. Komentar data contoh yang sudah ada saat
@@ -1898,6 +1905,7 @@
     if (S.view === 'permintaan' && S.pdae.pilih) b.push(S.pdae.pilih);
     if (S.view === 'komunikasi' && S.kom.pilih) b.push(alamatRuang(S.kom.pilih));
     if (S.view === 'catatan' && S.ctt.pilih && S.ctt.pilih !== '__baru') b.push(S.ctt.pilih);
+    if (S.view === 'rekap' && S.rkp.inisiatif) b.push(S.rkp.inisiatif);
     if (S.pilih && S.view !== 'komunikasi') b.push(S.pilih);
     return '#' + b.map(encodeURIComponent).join('/');
   }
@@ -1918,6 +1926,7 @@
     if (hal === 'permintaan') S.pdae.pilih = '';
     if (hal === 'komunikasi') S.kom.pilih = null;
     if (hal === 'catatan') S.ctt.pilih = null;
+    if (hal === 'rekap') S.rkp.inisiatif = '';
     for (const x of sisa) {
       if (hal === 'komunikasi') {
         // Ruang task yang tak ada di data browser ini tetap boleh dibuka kalau sudah ada pesannya.
@@ -1936,6 +1945,10 @@
       else if (hal === 'inisiatif' && /^INI-/.test(x)) { if (ada(S.data.inisiatif || [], x)) S.ini.pilih = x; }
       else if (hal === 'permintaan' && /^MDA-/.test(x)) { if (ada(S.data.permintaanDae || [], x)) S.pdae = { saring: saringMintaDaeDari(cariMintaDae(x)), pilih: x }; }
       else if (hal === 'catatan') { const n = catatanSaya().find(c => c.id === x); if (n) pilihAwal(n); }
+      else if (hal === 'rekap' && /^INI-/.test(x)) {
+        if (!I.bolehRekapInisiatif(S.me)) ditolak = tr('Rekap inisiatif hanya untuk yang bisa membuka Pengembangan.');
+        else if (ada(S.data.inisiatif || [], x)) S.rkp.inisiatif = x;
+      }
     }
     return { ok: true, hilang, ditolak };
   }
@@ -1980,6 +1993,9 @@
   }
   const lencanaHtml = (id, n) => (n ? `<span class="lencana ${id === 'hari' ? 'biru' : ''}">${n}</span>` : '');
 
+  /* Halaman yang disorot di menu dan judul tab. Rekap inisiatif (2.62.0) dibuka dari Pengembangan,
+     jadi tetap tercatat di sana walau digambar oleh halaman Rekap. */
+  const halamanAktif = () => (S.view === 'rekap' && S.rkp.inisiatif ? 'inisiatif' : S.view);
   function renderSamping(lencana) {
     const o = I.orang(S.me);
     const grup = [...new Set(HALAMAN.map(h => h.grup))];
@@ -1992,7 +2008,7 @@
         const isi = HALAMAN.filter(h => h.grup === g && halamanBoleh(h.id));
         if (!isi.length) return '';
         return `<div class="nav-grup"><p class="nav-grup-judul">${tr(g)}</p>${isi.map(h => `
-          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${S.view === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}</div>`;
+          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${halamanAktif() === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}</div>`;
       }).join('')}</nav>
       <div class="samping-kaki">
         <div class="kotak-profil">
@@ -2015,7 +2031,7 @@
   const aturTinggiKepala = () => { const k = $('#kepala'); if (k) document.documentElement.style.setProperty('--tinggi-kepala', Math.round(k.getBoundingClientRect().height) + 'px'); };
   if (window.ResizeObserver && $('#kepala')) new ResizeObserver(aturTinggiKepala).observe($('#kepala'));
   function renderKepala() {
-    const h = HALAMAN.find(x => x.id === S.view);
+    const h = HALAMAN.find(x => x.id === halamanAktif());
     const baru = jumlahNotifBaru();
     $('#kepala').innerHTML = `<div class="kepala-dalam">
       <button type="button" class="ikon-tombol nav-buka" data-aksi="buka-nav" aria-label="${tr('Buka menu')}" aria-expanded="${S.navBuka}">${ikon('menu', 22)}</button>
@@ -2091,7 +2107,7 @@
   const GAMBAR = {
     hari: () => viewHari(), dashboard: () => viewDashboard(), laporan: () => viewLaporan(), task: () => viewTask(),
     proyek: () => viewProyek(), paket: () => viewPaket(), inisiatif: () => viewInisiatif(), permintaan: () => viewPermintaan(), komunikasi: () => viewKomunikasi(),
-    link: () => viewLink(), catatan: () => viewCatatan(), riwayat: () => viewRiwayat(), panduan: () => viewPanduan(), agenda: () => viewAgenda(),
+    link: () => viewLink(), catatan: () => viewCatatan(), rekap: () => viewRekap(), riwayat: () => viewRiwayat(), panduan: () => viewPanduan(), agenda: () => viewAgenda(),
     master: () => viewMaster(), dev: () => viewDev(),
   };
   /* Bagian halaman yang digambar ulang saat orang mengetik di kotak cari halaman,
@@ -2194,7 +2210,7 @@
     gulirPesan('kom', foto);
     gulirPesan('detail', foto);
     for (const ta of $$('.km-isian')) if (ta.value) tumbuhkan(ta);
-    const h = HALAMAN.find(x => x.id === S.view);
+    const h = HALAMAN.find(x => x.id === halamanAktif());
     // Selama Unduh PDF, judul halaman = nama berkas PDF-nya; jangan ditimpa render.
     if (!beresCetak) document.title = (h ? tr(h.judul) : 'ProductTrack') + ' · ProductTrack v2';
     catatAlamat();
@@ -2218,6 +2234,7 @@
     S.pilih = view === 'hari' ? S.pilih : null;
     if (view === 'proyek') S.proyek = null;
     if (view === 'paket') Object.assign(S.pkt, { pilih: null, sunting: false, kotor: false });
+    if (view === 'rekap') S.rkp.inisiatif = '';
     simpan('halaman', S.view);
     render();
     window.scrollTo(0, 0);
@@ -4128,6 +4145,358 @@
     salinKeKlip(baris.join('\n'), '', tr('Ringkasan laporan disalin. Tempel di chat atau email.'));
   }
 
+  /* ---------- Rekap kerja (2.62.0, permintaan user) ----------
+     Halaman Rekap Saya di Ruang Saya untuk semua orang: yang selesai dalam periode beserta hasil,
+     tautan, setoran, dan pembaruan Pengembangan; lalu yang masih berjalan, terlambat, dan tertahan.
+     Lead memilih dirinya, timnya, atau satu anggota timnya; Manager siapa pun, satu tim, atau seluruh
+     divisi. Tombol Rekap di halaman inisiatif membuka halaman yang sama untuk inisiatif itu
+     (S.rkp.inisiatif), dengan akses sama dengan Pengembangan. Hasilnya bisa disalin sebagai teks
+     chat atau diunduh sebagai PDF. */
+  const BUTIR_PER_GRUP = 5;
+  const RKP_BERJALAN_TAMPIL = 8;
+  function cakupanRekap() {
+    const me = S.me, R = S.rkp, peran = I.orang(me).peran;
+    if (R.inisiatif) {
+      const x = inisiatifDari(R.inisiatif);
+      if (x && I.bolehRekapInisiatif(me)) return { jenis: 'inisiatif', x };
+    }
+    const c = String(R.cakupan || 'saya');
+    if (c === 'divisi' && peran === 'manager') return { jenis: 'divisi', ids: null, setim: true };
+    if (c === 'tim' && peran === 'lead' && I.timDari(me).length) return { jenis: 'tim', lead: me, ids: I.anggotaTimLead(me), setim: true };
+    if (c.startsWith('tim:') && peran === 'manager' && I.orang(c.slice(4)).peran === 'lead') return { jenis: 'tim', lead: c.slice(4), ids: I.anggotaTimLead(c.slice(4)), setim: true };
+    if (c.startsWith('orang:') && c.slice(6) !== me && I.bolehRekapOrang(me, c.slice(6))) return { jenis: 'orang', id: c.slice(6), ids: [c.slice(6)] };
+    return { jenis: 'saya', id: me, ids: [me] };
+  }
+  const rekapBanyak = c => c.jenis === 'tim' || c.jenis === 'divisi' || c.jenis === 'inisiatif';
+  const namaTimLead = lead => I.singkatTim((I.timOrang(lead) || {}).kode || '');
+  function judulRekap(c) {
+    if (c.jenis === 'inisiatif') return tr('Rekap {nama}', { nama: c.x.nama });
+    if (c.jenis === 'divisi') return tr('Rekap Divisi Produk');
+    if (c.jenis === 'tim') return tr('Rekap Tim {tim}', { tim: namaTimLead(c.lead) });
+    if (c.jenis === 'orang') return tr('Rekap {nama}', { nama: I.orang(c.id).pendek });
+    return tr('Rekap Saya');
+  }
+  /* Di teks salinan dan PDF nama orangnya selalu ditulis: yang menerimanya bukan dia. */
+  const judulKeluaranRekap = c => (c.jenis === 'saya' || c.jenis === 'orang' ? tr('Rekap kerja {nama}', { nama: I.orang(c.id).nama }) : judulRekap(c));
+  function ketRekap(c) {
+    if (c.jenis === 'inisiatif') return [I.namaJalurInisiatif(S.data, c.x.id), tr('PIC {nama}', { nama: I.orang(c.x.pic).pendek })].join(' · ');
+    if (c.jenis === 'divisi') return tr('Semua tim');
+    if (c.jenis === 'tim') return I.labelTim((I.timOrang(c.lead) || {}).kode || '');
+    const o = I.orang(c.id), tim = I.timOrang(c.id);
+    return [o.nama, o.jabatan || '', tim && I.orang(c.id).peran !== 'manager' ? tr('Tim {tim}', { tim: I.singkatTim(tim.kode) }) : ''].filter(Boolean).join(' · ');
+  }
+  const opsiSusunRekap = c => (c.jenis === 'inisiatif' ? [['proyek', 'Per subinisiatif'], ['hari', 'Per hari'], ['orang', 'Per orang']]
+    : rekapBanyak(c) ? [['orang', 'Per orang'], ['proyek', 'Proyek & inisiatif'], ['hari', 'Per hari'], ['paket', 'Per paket']]
+      : [['proyek', 'Proyek & inisiatif'], ['hari', 'Per hari'], ['paket', 'Per paket']]);
+  const kunciSusunRekap = c => (c.jenis === 'inisiatif' ? 'susunIni' : rekapBanyak(c) ? 'susunTim' : 'susun');
+  function susunRekap(c) {
+    const opsi = opsiSusunRekap(c), v = S.rkp[kunciSusunRekap(c)];
+    return opsi.some(([k]) => k === v) ? v : opsi[0][0];
+  }
+  function hitungRekap(c = cakupanRekap()) {
+    const h = hariIni(), R = S.rkp;
+    const { dari, sampai } = I.rentangRekap(R.periode, h, R.dari, R.sampai);
+    const f = { dari, sampai, hariIni: h, perRuang: susunan().perRuang };
+    if (c.jenis === 'inisiatif') Object.assign(f, { inisiatif: c.x.id, langsung: S.ini.cakupan === 'langsung' });
+    else Object.assign(f, { ids: c.ids, setim: !!c.setim });
+    return I.rekapKerja(S.data, f);
+  }
+  const JENIS_WADAH = { proyek: 'Proyek', inisiatif: 'Pengembangan', pembaruan: 'Pembaruan proyek', rutin: 'Rutin' };
+  const namaHariRekap = hari => {
+    const h = hariIni();
+    return (hari === h ? tr('Hari ini') + ', ' : hari === I.tambahHari(h, -1) ? tr('Kemarin') + ', ' : '') + fmtTanggal(hari);
+  };
+  /* Judul grup "yang selesai" menurut pengelompokannya; teks polos, dipakai juga di salinan dan PDF. */
+  function judulGrupRekap(g, susun) {
+    if (susun === 'hari') return { jenis: '', judul: namaHariRekap(g.kunci) };
+    if (susun === 'orang') return { jenis: '', judul: I.orang(g.kunci).nama };
+    if (susun === 'paket') {
+      const p = S.data.packages.find(x => x.id === g.kunci);
+      return p ? { jenis: tr('Rancangan paket'), judul: judulPaket(p) } : { jenis: '', judul: tr('Di luar rancangan paket') };
+    }
+    const w = g.wadah;
+    return { jenis: tr(JENIS_WADAH[w.jenis] || ''), judul: w.jenis === 'rutin' ? tr('Rutin') : w.jalur || w.nama };
+  }
+  const judulButirRekap = b => (b.wadah.jenis === 'inisiatif' ? I.judulPembaruan(b.t, inisiatifDari(b.t.inisiatif) || { nama: '' }) : b.t.title);
+  const adaAngkaKerja = a => !!(a.commit || a.file || a.sesi);
+  const teksSetoran = s => [`+${s.jumlah} ${s.satuan}`, s.namaItem, s.namaPaket, s.tahap !== 'tayang' ? tr(I.namaCapaian(s.tahap)) : ''].filter(Boolean).join(' · ');
+  /* Tanggapan Manager dan lainnya pada satu pembaruan, satu chip per orang dan jenis. */
+  function chipTanggapanRekap(b) {
+    const per = new Map();
+    for (const m of b.tanggapan) {
+      const k = m.oleh + '|' + m.cepat;
+      if (!per.has(k)) per.set(k, { ...m, n: 0 });
+      const x = per.get(k);
+      x.n++;
+      x.tanya = x.tanya || m.tanya;
+    }
+    return [...per.values()].map(m => `<span class="ini-chip rkp-tanggap ${m.cepat === 'Bagus' ? 'bagus' : m.cepat ? 'bahas' : ''}">${ikon('obrolan', 12)} ${esc(m.cepat ? tr(m.cepat) : tr('Tanggapan'))} · ${nama(m.oleh)}${m.n > 1 ? ` (${m.n})` : ''}</span>`
+      + (m.tanya ? `<span class="ini-chip rkp-tanya">${tr('Perlu dijawab')}</span>` : '')).join('');
+  }
+  function butirRekap(b, c, susun) {
+    const t = b.t;
+    const meta = [
+      esc(t.id),
+      susun !== 'proyek' ? esc(b.wadah.jenis === 'rutin' ? (t.kategori || tr('Rutin')) : b.wadah.jalur || b.wadah.nama) : b.wadah.jenis === 'rutin' && t.kategori ? esc(t.kategori) : '',
+      susun !== 'hari' ? esc(fmtTanggal(b.hari)) : '',
+      rekapBanyak(c) && susun !== 'orang' ? `${avatar(t.pic, 'kecil')} ${nama(t.pic)}` : '',
+      b.tepat ? '' : `<span class="rkp-lewat">${tr('lewat tenggat')}</span>`,
+    ].filter(Boolean).join(' · ');
+    const hasil = b.pembaruan && adaAngkaKerja(b.angka) ? '' : String(t.output || '').trim();
+    return `<article class="rkp-butir">
+      <div class="rkp-butir-kepala">${b.pembaruan ? '' : chipJalur(t)}<button type="button" class="rkp-butir-judul" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(judulButirRekap(b))}</button></div>
+      <p class="rkp-butir-meta">${meta}</p>
+      ${hasil ? `<p class="rkp-hasil"><b>${tr('Hasil')}:</b> ${esc(potong(hasil, 240))}</p>` : b.tanpaHasil ? `<p class="rkp-hasil kosong">${tr('Belum ada hasil kerja')}</p>` : ''}
+      <div class="ini-pembaruan-chip">
+        ${b.setoran.map(s => `<span class="ini-chip rkp-setor" title="${esc(tr('Setoran ke rancangan paket'))}">${ikon('kotak', 12)} ${esc(teksSetoran(s))}</span>`).join('')}
+        ${adaAngkaKerja(b.angka) ? ANGKA_LABEL.filter(([k]) => b.angka[k]).map(([k, l]) => `<span class="ini-chip rkp-angka">${esc(tr(l, { n: b.angka[k] }))}</span>`).join('') : ''}
+        ${b.penugasan ? `<span class="ini-chip">${ikon('serah', 12)} ${tr('Ditugaskan {nama}', { nama: nama(b.penugasan) })}</span>` : ''}
+        ${tautanPembaruanHtml(t)}
+        ${chipTanggapanRekap(b)}
+        ${b.pembaruan && !b.tanggapan.length && c.jenis === 'inisiatif' ? `<span class="ini-chip rkp-belum">${tr('Belum ditanggapi')}</span>` : ''}
+      </div>
+    </article>`;
+  }
+  function grupRekap(g, c, susun) {
+    const j = judulGrupRekap(g, susun);
+    const semua = S.rkp.grupBuka.has(g.kunci);
+    const isi = semua ? g.isi : g.isi.slice(0, BUTIR_PER_GRUP);
+    const sisa = g.isi.length - isi.length;
+    const ket = [tr('{n} selesai', { n: g.isi.length }), teksAngka(g.angka)].filter(Boolean).join(' · ');
+    const kepala = susun === 'orang' ? `<span class="rkp-grup-orang">${avatar(g.kunci)}<span><b>${esc(j.judul)}</b><small>${esc(I.orang(g.kunci).jabatan || '')}</small></span></span>`
+      : `<div>${j.jenis ? `<p class="rkp-grup-jenis">${esc(j.jenis)}</p>` : ''}<h3>${esc(j.judul)}</h3></div>`;
+    return `<section class="kartu-polos rkp-grup">
+      <header class="rkp-grup-kepala">${kepala}<span class="rkp-grup-angka">${esc(ket)}</span></header>
+      <div class="rkp-daftar">${isi.map(b => butirRekap(b, c, susun)).join('')}</div>
+      ${sisa ? `<button type="button" class="tombol kecil rkp-lainnya" data-aksi="rkp-grup-buka" data-kunci="${esc(g.kunci)}">${tr('Tampilkan {n} lainnya', { n: sisa })}</button>` : ''}
+    </section>`;
+  }
+  function pemilihRekap(c) {
+    const me = S.me, peran = I.orang(me).peran;
+    if (c.jenis === 'inisiatif' || !['lead', 'manager'].includes(peran)) return '';
+    const cak = String(S.rkp.cakupan || 'saya');
+    const tombol = (v, l, aktif) => `<button type="button" data-aksi="atur" data-ruang="rkp" data-kunci="cakupan" data-nilai="${esc(v)}" aria-pressed="${aktif}">${esc(l)}</button>`;
+    const pilih = (opsi, label) => `<label class="label-kecil"><span class="sr">${esc(label)}</span><select data-aksi="saring" data-ruang="rkp" data-kunci="cakupan" aria-label="${esc(label)}">${opsi}</select></label>`;
+    const opsi = (v, l) => `<option value="${esc(v)}" ${cak === v && c.jenis !== 'saya' ? 'selected' : ''}>${esc(l)}</option>`;
+    const aktif = o => o.aktif !== false;
+    if (peran === 'lead') {
+      const tim = I.timDari(me).filter(id => aktif(I.orang(id)));
+      if (!tim.length) return '';
+      return `<div class="segmen" role="group" aria-label="${tr('Cakupan rekap')}">${tombol('saya', tr('Saya'), c.jenis === 'saya')}${tombol('tim', tr('Tim {tim}', { tim: namaTimLead(me) }), c.jenis === 'tim')}</div>
+        ${pilih(`<option value="">${tr('Satu orang…')}</option>${tim.map(id => opsi('orang:' + id, I.orang(id).nama)).join('')}`, tr('Rekap satu anggota tim'))}`;
+    }
+    const lead = I.ORANG.filter(o => o.peran === 'lead' && aktif(o));
+    const orangL = I.ORANG.filter(o => o.id !== me && aktif(o)).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+    return `<div class="segmen" role="group" aria-label="${tr('Cakupan rekap')}">${tombol('saya', tr('Saya'), c.jenis === 'saya')}${tombol('divisi', tr('Seluruh divisi'), c.jenis === 'divisi')}</div>
+      ${pilih(`<option value="">${tr('Tim atau orang…')}</option><optgroup label="${tr('Tim')}">${lead.map(o => opsi('tim:' + o.id, tr('Tim {tim}', { tim: namaTimLead(o.id) }))).join('')}</optgroup>
+        <optgroup label="${tr('Orang')}">${orangL.map(o => opsi('orang:' + o.id, o.nama)).join('')}</optgroup>`, tr('Rekap tim atau orang'))}`;
+  }
+  function ubinRekap(c, r) {
+    const T = r.total;
+    const ubin = (nilai, label, kelas = '') => `<div class="${kelas}"><strong>${nilai}</strong><span>${label}</span></div>`;
+    const tanggap = ubin(T.ditanggapi, T.pembaruan ? tr('ditanggapi · {n} belum', { n: T.pembaruan - T.ditanggapi }) + (T.perluJawab ? ' · ' + tr('{n} perlu dijawab', { n: T.perluJawab }) : '') : tr('ditanggapi'));
+    const masalah = ubin(`${T.telat} · ${T.tertahan}`, tr('terlambat · tertahan (hari ini)'), T.telat || T.tertahan ? 'merah' : '');
+    if (c.jenis === 'inisiatif') {
+      return [
+        ubin(T.pembaruan, tr('pembaruan selesai · {n} orang', { n: T.orang })),
+        ubin(adaAngkaKerja(T.angka) ? esc(teksAngka(T.angka)) : '—', tr('angka kerja'), 'kecil'),
+        tanggap,
+        ubin(T.berjalan + T.telat + T.tertahan, r.penugasan.length ? tr('berjalan · {n} penugasan Manager', { n: r.penugasan.length }) : tr('berjalan (hari ini)')),
+      ].join('');
+    }
+    return [
+      ubin(T.selesai, T.selesai ? tr('selesai · {n} tepat waktu', { n: T.tepat }) : tr('selesai')),
+      T.setoran || !T.pembaruan ? ubin(T.setoran, T.paket ? tr('setoran ke {n} paket', { n: T.paket }) : tr('setoran ke paket')) : '',
+      T.pembaruan ? ubin(T.pembaruan, adaAngkaKerja(T.angka) ? tr('pembaruan · {angka}', { angka: esc(teksAngka(T.angka)) }) : tr('pembaruan Pengembangan')) : '',
+      T.pembaruan ? tanggap : '',
+      ubin(T.berjalan, tr('masih berjalan (hari ini)')),
+      masalah,
+    ].join('');
+  }
+  function sampingRekap(c, r) {
+    const kartu = (judul, n, isi) => `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${judul}${n ? ` <span class="rkp-jumlah">${n}</span>` : ''}</p>${isi}</section>`;
+    const baris = (t, ket, kelas = '') => `<button type="button" class="ini-berjalan-baris ${kelas}" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.title)}<small>${ket}</small></button>`;
+    const siapa = t => (rekapBanyak(c) ? ' · ' + nama(I.penanggung(t)) : '');
+    const bagian = [];
+    if (rekapBanyak(c) && r.orang.length) {
+      const bisa = id => c.jenis !== 'inisiatif' && I.bolehRekapOrang(S.me, id);
+      bagian.push(kartu(tr('Per orang'), r.orang.length, `<div class="rkp-orang">${r.orang.map(o => {
+        const ket = [tr('{n} selesai', { n: o.selesai }), o.berjalan ? tr('{n} berjalan', { n: o.berjalan }) : '', o.telat ? tr('{n} terlambat', { n: o.telat }) : '', o.tertahan ? tr('{n} tertahan', { n: o.tertahan }) : ''].filter(Boolean).join(' · ');
+        const isi = `${avatar(o.id, 'kecil')}<span><b>${nama(o.id)}</b><small>${esc(ket)}</small></span>`;
+        return bisa(o.id) ? `<button type="button" class="rkp-orang-baris" data-aksi="atur" data-ruang="rkp" data-kunci="cakupan" data-nilai="orang:${esc(o.id)}" title="${esc(tr('Buka rekap {nama}', { nama: I.orang(o.id).pendek }))}">${isi}</button>` : `<div class="rkp-orang-baris">${isi}</div>`;
+      }).join('')}</div>`));
+    }
+    if (r.inisiatif.length) {
+      const judul = c.jenis === 'inisiatif' ? tr('Per subinisiatif') : c.jenis === 'saya' ? tr('Inisiatif yang Anda pegang') : tr('Inisiatif yang dipegang');
+      // Rekap inisiatif: urutan pohon. Yang dipegang orang: yang perlu diperhatikan (terlama tak
+      // diperbarui) dulu, lalu yang paling banyak diperbarui dalam periode; ditunda paling akhir.
+      const urut = c.jenis === 'inisiatif' ? r.inisiatif : r.inisiatif.slice().sort((a, b) => (b.peringatan - a.peringatan) || (a.peringatan ? (b.hari || 0) - (a.hari || 0) : 0)
+        || ((a.x.status === 'ditunda') - (b.x.status === 'ditunda')) || b.pembaruan - a.pembaruan || a.jalur.localeCompare(b.jalur, 'id'));
+      const tampil = urut.slice(0, RKP_BERJALAN_TAMPIL);
+      const nDiam = r.inisiatif.filter(y => y.peringatan).length;
+      bagian.push(kartu(judul, r.inisiatif.length, `<div class="ini-berjalan">${tampil.map(y => {
+        const keadaan = y.x.status === 'ditunda' ? tr('Ditunda') : y.peringatan ? tr('belum diperbarui {n} hari', { n: y.hari }) : y.hari === null ? '' : y.hari === 0 ? tr('diperbarui hari ini') : tr('diperbarui {n} hari lalu', { n: y.hari });
+        return `<button type="button" class="ini-berjalan-baris ${y.peringatan ? 'rkp-diam' : ''}" data-aksi="buka-inisiatif" data-id="${esc(y.x.id)}">${esc(c.jenis === 'inisiatif' ? y.x.nama : y.jalur)}<small>${[tr('{n} pembaruan', { n: y.pembaruan }), keadaan].filter(Boolean).map(esc).join(' · ')}</small></button>`;
+      }).join('')}</div>${urut.length > tampil.length ? `<p class="hint">${tr('dan {n} lainnya', { n: urut.length - tampil.length })}</p>` : ''}
+      ${nDiam ? `<p class="hint">${tr('{n} inisiatif aktif tak diperbarui {hari} hari atau lebih (ditandai kuning).', { n: nDiam, hari: I.BATAS_DIAM_INISIATIF })}</p>` : ''}`));
+    }
+    if (r.penugasan.length) bagian.push(kartu(tr('Penugasan Manager'), r.penugasan.length, `<div class="ini-berjalan">${r.penugasan.map(t => baris(t, [tr('dari {nama}', { nama: nama(t.penugasan) }), t.due ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggalPendek(t.due)) }) : '', esc(t.status)].filter(Boolean).join(' · ') + siapa(t))).join('')}</div>`));
+    const jalan = r.berjalan.slice(0, RKP_BERJALAN_TAMPIL);
+    bagian.push(kartu(tr('Masih berjalan'), r.berjalan.length, r.berjalan.length ? `<div class="ini-berjalan">${jalan.map(t => baris(t, [esc(t.id), esc(t.status), t.due ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggalPendek(t.due)) }) : ''].filter(Boolean).join(' · ') + siapa(t))).join('')}</div>
+      ${r.berjalan.length > jalan.length ? `<p class="hint">${tr('dan {n} lainnya', { n: r.berjalan.length - jalan.length })}</p>` : ''}` : `<p class="hint">${tr('Tidak ada yang sedang berjalan.')}</p>`));
+    if (r.telat.length || r.tertahan.length) {
+      // Tertahan lebih dulu: alasannya perlu dibaca; terlambat menurut tenggat terlama.
+      const semua = [
+        ...r.tertahan.map(t => baris(t, `<span class="rkp-merah">${tr('Tertahan: {alasan}', { alasan: esc(t.alasanTertahan || tr('tanpa alasan')) })}</span> · ${esc(t.id)}${siapa(t)}`, 'rkp-masalah')),
+        ...r.telat.map(t => baris(t, `<span class="rkp-merah">${tr('tenggat {tanggal}', { tanggal: esc(fmtTanggalPendek(t.due)) })}</span> · ${esc(t.id)}${siapa(t)}`, 'rkp-masalah')),
+      ];
+      const tampil = semua.slice(0, RKP_BERJALAN_TAMPIL);
+      bagian.push(kartu(tr('Terlambat & tertahan'), semua.length, `<div class="ini-berjalan">${tampil.join('')}</div>
+        ${semua.length > tampil.length ? `<p class="hint">${tr('dan {n} lainnya', { n: semua.length - tampil.length })}</p>` : ''}`));
+    }
+    if (r.kontribusi.length) {
+      bagian.push(kartu(tr('Kontribusi ke paket'), r.kontribusi.length, r.kontribusi.map(k => {
+        const naik = Math.max(0, k.sesudah - k.sebelum);
+        return `<div class="rkp-paket">
+          <p class="rkp-paket-kepala"><b>${esc(judulPaket(k.paket))}</b><span>${naik ? tr('+{n} poin · kini {p}%', { n: naik, p: k.sesudah }) : tr('kini {p}%', { p: k.sesudah })}</span></p>
+          <span class="batang"><span style="width:${Math.min(100, k.sesudah)}%"></span></span>
+          <ul class="rkp-paket-isi">${k.setoran.map(s => `<li>${esc(teksSetoran({ ...s, namaPaket: '' }))} <small>${esc(s.task)}</small></li>`).join('')}</ul>
+        </div>`;
+      }).join('')));
+    }
+    return bagian.join('');
+  }
+  function viewRekap() {
+    const c = cakupanRekap();
+    const R = S.rkp;
+    const r = hitungRekap(c);
+    const susun = susunRekap(c);
+    const grup = I.kelompokRekap(r.butir, susun);
+    const anak = c.jenis === 'inisiatif' ? I.anakInisiatif(S.data, c.x.id) : [];
+    const jejak = c.jenis === 'inisiatif' ? `<nav class="ini-jejak" aria-label="${tr('Lokasi inisiatif')}"><button type="button" data-aksi="tutup-inisiatif">${tr('Pengembangan')}</button>${I.jejakInisiatif(S.data, c.x.id).map(y => `${ikon('kanan', 13)}<button type="button" data-aksi="buka-inisiatif" data-id="${esc(y.id)}">${esc(y.nama)}</button>`).join('')}${ikon('kanan', 13)}<span aria-current="page">${tr('Rekap')}</span></nav>` : '';
+    const periode = `<div class="segmen rkp-periode" role="group" aria-label="${tr('Periode')}">${I.PERIODE_REKAP.map(([v, l]) => `<button type="button" data-aksi="atur" data-ruang="rkp" data-kunci="periode" data-nilai="${v}" aria-pressed="${R.periode === v}">${tr(l)}</button>`).join('')}</div>
+      ${R.periode === 'rentang' ? `<span class="rkp-tanggal"><label class="label-kecil">${tr('Dari')} <input type="date" class="input" data-aksi="saring" data-ruang="rkp" data-kunci="dari" value="${esc(r.dari)}"></label>
+        <label class="label-kecil">${tr('Sampai')} <input type="date" class="input" data-aksi="saring" data-ruang="rkp" data-kunci="sampai" value="${esc(r.sampai)}"></label></span>` : ''}`;
+    const tanpa = r.tanpaHasil.length && c.jenis !== 'inisiatif' ? `<div class="rkp-peringatan">${ikon('info', 16)}<span>${tr('{n} task selesai tanpa hasil kerja. Lengkapi supaya rekapnya utuh:', { n: r.tanpaHasil.length })}
+        ${r.tanpaHasil.map(t => `<button type="button" class="tautan-kecil" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.id)}</button>`).join(', ')}</span></div>` : '';
+    const diam = r.diam && r.diam.peringatan ? `<div class="rkp-peringatan">${ikon('info', 16)}<span>${tr('Inisiatif ini belum diperbarui {n} hari.', { n: r.diam.hari })}</span></div>` : '';
+    return `${jejak}<div class="judul-halaman rkp-judul"><div><h1>${esc(judulRekap(c))}</h1><p>${esc(ketRekap(c))} · ${esc(fmtRentang(r.dari, r.sampai))}</p></div>
+        <div class="rkp-tombol"><button type="button" class="tombol" data-aksi="rkp-salin">${ikon('salin', 16)} ${tr('Salin teks')}</button>
+        <button type="button" class="tombol" data-aksi="rkp-pdf">${ikon('unduhPdf', 16)} ${tr('Unduh PDF')}</button></div></div>
+      <div class="alat">${pemilihRekap(c)}${periode}
+        ${anak.length ? `<div class="segmen kecil" role="group" aria-label="${tr('Cakupan pembaruan')}">${[['semua', tr('Termasuk turunan')], ['langsung', tr('Di sini saja')]].map(([k, l]) => `<button type="button" data-aksi="ini-cakupan" data-nilai="${k}" aria-pressed="${(S.ini.cakupan || 'semua') === k}">${l}</button>`).join('')}</div>` : ''}</div>
+      <div class="ubin rkp-ubin">${ubinRekap(c, r)}</div>
+      ${tanpa}${diam}
+      <div class="ini-badan">
+        <div class="ini-umpan-kolom">
+          <div class="ini-umpan-kepala"><h2>${c.jenis === 'inisiatif' ? tr('Pembaruan yang selesai') : tr('Yang selesai')}</h2>
+            ${r.butir.length ? `<div class="rkp-susun"><span class="hint">${tr('Kelompokkan')}</span><div class="segmen kecil" role="group" aria-label="${tr('Kelompokkan')}">${opsiSusunRekap(c).map(([k, l]) => `<button type="button" data-aksi="atur" data-ruang="rkp" data-kunci="${kunciSusunRekap(c)}" data-nilai="${k}" aria-pressed="${susun === k}">${tr(l)}</button>`).join('')}</div></div>` : ''}</div>
+          ${grup.length ? grup.map(g => grupRekap(g, c, susun)).join('') : `<div class="kosong-isi">${tr('Belum ada yang selesai dalam periode ini. Pilih periode lain di atas.')}</div>`}
+          <p class="hint">${tr('Yang selesai dihitung dalam periode. Masih berjalan, terlambat, dan tertahan adalah keadaan hari ini.')}</p>
+        </div>
+        <aside class="ini-samping">${sampingRekap(c, r)}</aside>
+      </div>`;
+  }
+
+  /* Teks rekap untuk chat (WhatsApp: *tebal*). Pengelompokannya sama dengan di layar. */
+  function teksRekap(c, r, opsi = S.rkp) {
+    const susun = susunRekap(c);
+    const T = r.total;
+    const ringkas = [
+      tr('{n} selesai ({m} tepat waktu)', { n: T.selesai, m: T.tepat }),
+      T.setoran ? tr('{n} setoran ke {m} paket', { n: T.setoran, m: T.paket }) : '',
+      T.pembaruan ? tr('{n} pembaruan', { n: T.pembaruan }) : '',
+      adaAngkaKerja(T.angka) ? teksAngka(T.angka) : '',
+      T.pembaruan ? tr('{n} ditanggapi', { n: T.ditanggapi }) : '',
+      tr('{n} masih berjalan', { n: T.berjalan }),
+      T.telat ? tr('{n} terlambat', { n: T.telat }) : '',
+      T.tertahan ? tr('{n} tertahan', { n: T.tertahan }) : '',
+    ].filter(Boolean).join(' · ');
+    const baris = [`*${judulKeluaranRekap(c)}*`, `${ketRekap(c)} · ${fmtRentang(r.dari, r.sampai)}`, '', ringkas];
+    const siapa = t => (rekapBanyak(c) && susun !== 'orang' ? ` (${I.orang(t.pic).pendek})` : '');
+    for (const g of I.kelompokRekap(r.butir, susun)) {
+      const j = judulGrupRekap(g, susun);
+      baris.push('', `*${j.judul}* (${g.isi.length})`);
+      for (const b of g.isi) {
+        const t = b.t;
+        const hasil = b.pembaruan && adaAngkaKerja(b.angka) ? teksAngka(b.angka) : potong(String(t.output || '').trim(), 160);
+        const ket = [susun !== 'hari' ? fmtTanggalPendek(b.hari) : '', b.tepat ? '' : tr('lewat tenggat')].filter(Boolean).join(', ');
+        baris.push(`• ${t.id} ${judulButirRekap(b)}${siapa(t)}${hasil ? ' — ' + hasil : ''}${ket ? ` (${ket})` : ''}`);
+        for (const s of b.setoran) baris.push(`  ${tr('Setor')}: ${teksSetoran(s)}`);
+        if (opsi.tautan) for (const e of (t.evidence || []).filter(x => tautanAman(x.url))) baris.push(`  ${e.url}`);
+      }
+    }
+    if (!r.butir.length) baris.push('', tr('Belum ada yang selesai dalam periode ini.'));
+    if (opsi.berjalan && r.berjalan.length) {
+      baris.push('', `*${tr('Masih berjalan')}* (${r.berjalan.length})`);
+      for (const t of r.berjalan) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''}${t.due ? ' — ' + tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) }) : ''}`);
+    }
+    if (r.telat.length) {
+      baris.push('', `*${tr('Terlambat')}* (${r.telat.length})`);
+      for (const t of r.telat) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) })}`);
+    }
+    if (r.tertahan.length) {
+      baris.push('', `*${tr('Tertahan')}* (${r.tertahan.length})`);
+      for (const t of r.tertahan) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${t.alasanTertahan || tr('tanpa alasan')}`);
+    }
+    return baris.join('\n');
+  }
+  function bukaSalinRekap() {
+    const c = cakupanRekap();
+    const teks = teksRekap(c, hitungRekap(c));
+    const centang = (k, l) => `<label class="rkp-opsi"><input type="checkbox" data-rkp-opsi="${k}" ${S.rkp[k] ? 'checked' : ''}> ${esc(l)}</label>`;
+    bukaModal({ jenis: 'rekap-salin' }, `<div class="rkp-salin">
+      <h2>${tr('Salin teks rekap')}</h2>
+      <p class="hint">${tr('Siap ditempel di WhatsApp atau email. Tanda bintang menjadi huruf tebal di WhatsApp.')}</p>
+      <div class="rkp-opsi-baris">${centang('berjalan', tr('Sertakan yang masih berjalan'))}${centang('tautan', tr('Sertakan tautan'))}</div>
+      <pre class="rkp-pratinjau" id="rkp-pratinjau" tabindex="0">${esc(teks)}</pre>
+      <div class="modal-kaki"><button type="button" class="tombol" data-aksi="tutup-modal">${tr('Tutup')}</button><button type="button" class="tombol utama" data-aksi="rkp-salin-kirim">${ikon('salin', 16)} ${tr('Salin')}</button></div>
+    </div>`);
+  }
+  function segarkanSalinRekap() {
+    const el = $('#rkp-pratinjau');
+    if (el) { const c = cakupanRekap(); el.textContent = teksRekap(c, hitungRekap(c)); }
+  }
+
+  /* PDF rekap: digambar ke wadah cetak yang sama dengan Unduh PDF catatan (2.58.0). */
+  function htmlCetakRekap(c, r) {
+    const susun = susunRekap(c);
+    const T = r.total;
+    const ubin = [[T.selesai, tr('selesai · {n} tepat waktu', { n: T.tepat })], T.setoran ? [T.setoran, tr('setoran ke {n} paket', { n: T.paket })] : null,
+      T.pembaruan ? [T.pembaruan, adaAngkaKerja(T.angka) ? tr('pembaruan · {angka}', { angka: teksAngka(T.angka) }) : tr('pembaruan Pengembangan')] : null,
+      [T.berjalan, tr('masih berjalan')], [`${T.telat} · ${T.tertahan}`, tr('terlambat · tertahan')]].filter(Boolean);
+    const grup = I.kelompokRekap(r.butir, susun).map(g => {
+      const j = judulGrupRekap(g, susun);
+      return `<section class="cetak-rkp-grup"><h2>${esc(j.judul)} <small>${esc([j.jenis, tr('{n} selesai', { n: g.isi.length }), teksAngka(g.angka)].filter(Boolean).join(' · '))}</small></h2>
+        <table><thead><tr><th>${tr('Kode')}</th><th>${tr('Task dan hasil')}</th><th>${tr('Selesai')}</th></tr></thead><tbody>${g.isi.map(b => {
+          const t = b.t;
+          const hasil = b.pembaruan && adaAngkaKerja(b.angka) ? teksAngka(b.angka) : String(t.output || '').trim();
+          const tautan = (t.evidence || []).filter(e => tautanAman(e.url)).map(e => `<a href="${esc(e.url)}">${esc(e.label || I.judulTautan(e.url))}</a>`).join(', ');
+          return `<tr><td>${esc(t.id)}</td><td><b>${esc(judulButirRekap(b))}</b>${rekapBanyak(c) && susun !== 'orang' ? ` <small>· ${esc(I.orang(t.pic).pendek)}</small>` : ''}
+            ${susun !== 'proyek' ? `<div class="cetak-rkp-ket">${esc(b.wadah.jalur || (b.wadah.jenis === 'rutin' ? t.kategori || tr('Rutin') : b.wadah.nama))}</div>` : ''}
+            ${hasil ? `<div>${esc(potong(hasil, 400))}</div>` : ''}${b.setoran.map(s => `<div class="cetak-rkp-ket">${tr('Setor')}: ${esc(teksSetoran(s))}</div>`).join('')}
+            ${tautan ? `<div class="cetak-rkp-ket">${tautan}</div>` : ''}</td>
+            <td>${esc(fmtTanggalPendek(b.hari))}${b.tepat ? '' : `<br><small>${tr('lewat tenggat')}</small>`}</td></tr>`;
+        }).join('')}</tbody></table></section>`;
+    }).join('');
+    const daftar = (judul, isi, ket) => (isi.length ? `<section class="cetak-rkp-grup"><h2>${esc(judul)} <small>${isi.length}</small></h2><ul>${isi.map(t => `<li>${esc(t.id)} ${esc(t.title)}${rekapBanyak(c) ? ` · ${esc(I.orang(I.penanggung(t)).pendek)}` : ''} — ${esc(ket(t))}</li>`).join('')}</ul></section>` : '');
+    return `<article class="cetak-rkp">
+      <p class="cetak-meta">ProductTrack · ${esc(ketRekap(c))}</p>
+      <h1 class="cetak-judul">${esc(judulKeluaranRekap(c))}</h1>
+      <p class="cetak-meta">${esc(fmtRentang(r.dari, r.sampai))} · ${tr('dicetak {waktu}', { waktu: esc(fmtWaktuPanjang(Date.now())) })}</p>
+      <div class="cetak-rkp-ubin">${ubin.map(([n, l]) => `<div><b>${esc(String(n))}</b><span>${esc(l)}</span></div>`).join('')}</div>
+      ${grup || `<p>${tr('Belum ada yang selesai dalam periode ini.')}</p>`}
+      ${S.rkp.berjalan ? daftar(tr('Masih berjalan'), r.berjalan, t => [t.status, t.due ? tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) }) : ''].filter(Boolean).join(', ')) : ''}
+      ${daftar(tr('Terlambat'), r.telat, t => tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) }))}
+      ${daftar(tr('Tertahan'), r.tertahan, t => t.alasanTertahan || tr('tanpa alasan'))}
+    </article>`;
+  }
+  function unduhPdfRekap() {
+    const c = cakupanRekap();
+    const r = hitungRekap(c);
+    cetakPdf(htmlCetakRekap(c, r), I.namaBerkas(`${judulKeluaranRekap(c)} ${r.dari} ${r.sampai}`, tr('rekap')));
+  }
+
   /* ---------- Task: satu halaman, lima tampilan ----------
      Kotak cari, lingkup, saringan, dan tab fokus berlaku sama di semua tampilan; ikon di
      kanan hanya mengganti cara melihatnya: Daftar, Kanban, Per orang, Timeline, Kalender
@@ -5582,7 +5951,8 @@
      output), bukti, dan tanggapan. Tanggapan = pesan di ruang diskusi task pembaruannya, jadi
      bisa dibalas dari Diskusi task dan Komunikasi; Manager diberi tanda, dan tanggapan cepat
      (Bagus, Perlu dibahas, Pertanyaan) ditulis tebal di awal pesan. */
-  const TANGGAP_CEPAT = ['Bagus', 'Perlu dibahas', 'Pertanyaan'];
+  // Sejak 2.62.0 di inti.js, supaya rekap kerja membaca jenis tanggapan yang sama.
+  const TANGGAP_CEPAT = I.TANGGAP_CEPAT;
   const ANGKA_LABEL = [['commit', '{n} commit'], ['file', '{n} file'], ['sesi', '{n} sesi']];
   const teksAngka = a => ANGKA_LABEL.filter(([k]) => a[k]).map(([k, l]) => tr(l, { n: a[k] })).join(' · ');
   const PEMBARUAN_PER_HARI = 5;
@@ -5614,6 +5984,7 @@
           ${kelola && !r.tasks.length && !anak.length ? `<button type="button" class="tombol bahaya" data-aksi="inisiatif-hapus" data-id="${esc(x.id)}">${ikon('hapus', 16)} ${tr('Hapus')}</button>` : ''}
           ${kelola ? `<button type="button" class="tombol" data-aksi="inisiatif-ubah" data-id="${esc(x.id)}">${ikon('sunting', 16)} ${tr('Ubah')}</button>` : ''}
           ${kelola ? `<button type="button" class="tombol" data-aksi="pindah-inisiatif" data-id="${esc(x.id)}">${ikon('serah', 16)} ${tr('Pindahkan inisiatif')}</button>` : ''}
+          ${I.bolehRekapInisiatif(S.me) ? `<button type="button" class="tombol" data-aksi="ini-rekap" data-id="${esc(x.id)}" title="${esc(tr('Rekap pembaruan inisiatif ini per periode, untuk disalin atau diunduh PDF'))}">${ikon('papanKlip', 16)} ${tr('Rekap')}</button>` : ''}
           ${x.status !== 'selesai' && I.bolehBuatTask(S.me) ? `<button type="button" class="tombol utama" data-aksi="inisiatif-pembaruan" data-id="${esc(x.id)}">${ikon('tambah', 16)} ${tr('Tambah pembaruan')}</button>` : ''}
         </div>
       </div>
@@ -9070,7 +9441,10 @@
      selesai dicetak. Selama itu tak ada yang berubah di layar; Ctrl+P berikutnya mencetak halaman
      biasa lagi. */
   let beresCetak = null;
-  function unduhPdfCatatan(n) {
+  const unduhPdfCatatan = n => cetakPdf(htmlCetakCatatan(n), namaBerkasCatatan(n),
+    tr('Browser ini tak bisa membuka jendela cetak. Pakai Unduh sebagai .txt, atau coba di Chrome, Edge, atau Safari.'));
+  /* Sejak 2.62.0 dipakai juga Unduh PDF rekap kerja: wadah, kelas, dan aturan cetaknya sama. */
+  function cetakPdf(html, nama, gagal = tr('Browser ini tak bisa membuka jendela cetak. Coba di Chrome, Edge, atau Safari.')) {
     if (beresCetak) beresCetak();
     let wadah = document.getElementById('cetak-catatan');
     if (!wadah) {
@@ -9078,10 +9452,9 @@
       wadah.id = 'cetak-catatan';
       document.body.appendChild(wadah);
     }
-    wadah.innerHTML = htmlCetakCatatan(n);
+    wadah.innerHTML = html;
     const akar = document.documentElement;
     const judulLama = document.title;
-    const nama = namaBerkasCatatan(n);
     const beres = () => {
       if (beresCetak !== beres) return;
       beresCetak = null;
@@ -9098,7 +9471,7 @@
       window.print();
     } catch (e) {
       beres();
-      toast(tr('Browser ini tak bisa membuka jendela cetak. Pakai Unduh sebagai .txt, atau coba di Chrome, Edge, atau Safari.'), true);
+      toast(gagal, true);
       return;
     }
     // Sesudah ketukan yang membuka jendela cetak ini, supaya ketukan itu sendiri tak membereskannya.
@@ -10777,6 +11150,7 @@
       simpanPref('task');
     }
     if (c.dash) Object.assign(S.dash, c.dash);
+    if (c.view === 'rekap') Object.assign(S.rkp, { inisiatif: '', cakupan: 'saya' });
     simpan('halaman', S.view);
     render();
     window.scrollTo(0, 0);
@@ -11955,6 +12329,7 @@
     if (ruang === 'task') S.task.hal = 1;
     if (ruang === 'pnd') S.pnd.buka = '';
     if (ruang === 'lap' && kunci !== 'buka') S.lap.buka = '';
+    if (ruang === 'rkp') S.rkp.grupBuka = new Set();
     if (ruang === 'rwy') S.rwy.batas = 100;
     simpanPref(ruang);
     render();
@@ -12580,7 +12955,13 @@
       case 'buka-proyek': bukaProyek(d.id); break;
       case 'tutup-proyek': S.proyek = null; S.tahapBuka = null; render(); break;
       case 'buka-inisiatif': Object.assign(S, { view: 'inisiatif', pilih: null, navBuka: false }); S.ini.pilih = d.id; Object.assign(S.ini, { cakupan: 'semua', tanggap: null, batas: 40, hariBuka: new Set() }); render(); window.scrollTo(0, 0); break;
-      case 'tutup-inisiatif': S.ini.pilih = null; render(); break;
+      case 'tutup-inisiatif': S.ini.pilih = null; if (S.view === 'inisiatif') render(); else pindahHalaman('inisiatif'); break;
+      /* Rekap kerja (2.62.0) */
+      case 'ini-rekap': S.rkp.inisiatif = d.id; S.rkp.grupBuka = new Set(); Object.assign(S, { view: 'rekap', pilih: null, navBuka: false }); render(); window.scrollTo(0, 0); break;
+      case 'rkp-grup-buka': S.rkp.grupBuka.add(d.kunci); render(); break;
+      case 'rkp-salin': bukaSalinRekap(); break;
+      case 'rkp-salin-kirim': { const c = cakupanRekap(); salinKeKlip(teksRekap(c, hitungRekap(c)), '', tr('Rekap disalin. Tempel di chat atau email.')); break; }
+      case 'rkp-pdf': unduhPdfRekap(); break;
       case 'ini-status': S.ini.status = d.nilai; S.ini.lipat.clear(); render(); break;
       case 'ini-lipat': S.ini.lipat.has(d.id) ? S.ini.lipat.delete(d.id) : S.ini.lipat.add(d.id); render(); break;
       case 'ini-cakupan': Object.assign(S.ini, { cakupan: d.nilai, tanggap: null, batas: 40, hariBuka: new Set() }); render(); break;
@@ -13118,6 +13499,7 @@
       return;
     }
     if (el.matches('[data-pilih-inisiatif-terima]')) { saringInisiatifTerima(el.closest('form')); return; }
+    if (el.matches('[data-rkp-opsi]')) { S.rkp[el.dataset.rkpOpsi] = el.checked; simpanPref('rkp'); segarkanSalinRekap(); return; }
     if (el.matches('[data-pindah-induk]')) { $('.modal-kaki .utama', el.closest('form')).disabled = el.value === el.dataset.asal; return; }
     if (el.closest('.form-pindah-pembaruan')) {
       const form = el.closest('form');

@@ -6,6 +6,41 @@
 - Nama anak yang sama dapat dibedakan dengan jalur lengkap; nama pendek ambigu tetap ditolak. Status setiap wadah tetap mandiri. Pemindahan wadah memperbarui jalur pilihan tanpa mengganti ID atau menggandakan task rekap.
 - Petunjuk agen, metadata pekerjaan Agent Office, dokumentasi kontrak, serta tes CLI/MCP dan pembuatan task ikut diperbarui.
 
+## 2.62.0 — Rekap kerja: Rekap Saya, rekap tim, dan rekap inisiatif (2026-12-11)
+
+Permintaan user: fitur rekap kerja untuk membaca apa yang sudah dikerjakan, dikirim staff ke Lead
+dan Lead ke Manager, dan jadi bahan KPI. Semuanya otomatis dari data yang sudah ada; tak ada isian
+baru. Rancangannya disepakati lewat kanvas lebih dulu.
+
+- **Rekap Saya** di Ruang Saya, untuk semua orang. Periode **Minggu ini, Minggu lalu, Bulan ini,
+  Bulan lalu**, atau **Pilih tanggal**. Ubin di atas: selesai (berapa tepat waktu), setoran ke
+  paket, masih berjalan, terlambat · tertahan. Yang selesai dihitung dalam periode; berjalan,
+  terlambat, dan tertahan adalah keadaan hari ini, sama dengan Laporan.
+- **Kelompokkan bisa dipilih**: Proyek & inisiatif, Per hari, atau Per paket (paket utama
+  proyeknya; task di luar proyek masuk "Di luar rancangan paket"). Rekap tim dan divisi
+  menambah Per orang. Pilihannya diingat per browser.
+- Setiap task selesai menampilkan hasil kerja, tautan bukti, setoran ke rancangan paket, dan tanda
+  **lewat tenggat**. Task selesai tanpa hasil kerja disebut di atas supaya dilengkapi. Di samping:
+  masih berjalan, terlambat & tertahan beserta alasannya, dan **Kontribusi ke paket** (berapa poin
+  progres paket naik karena task di rekap ini).
+- **Lead** memilih dirinya, timnya, atau satu anggota tim. **Manager** memilih tim mana pun, satu
+  orang, atau seluruh divisi. Staff hanya rekapnya sendiri.
+- **Tim DAE**: pembaruan Pengembangan dikelompokkan per inisiatif dengan jalurnya, angka kerja
+  (commit, file, sesi), penugasan Manager, dan tanggapan (**Bagus**, **Perlu dibahas**,
+  **Pertanyaan**, **Perlu dijawab**). Kotak **Inisiatif yang Anda pegang** menandai kuning
+  inisiatif aktif yang tak diperbarui **7 hari** atau lebih (keputusan user).
+- **Rekap inisiatif**: tombol **Rekap** di kepala halaman inisiatif merangkum pembaruan semua PIC
+  dalam periode, per subinisiatif, hari, atau orang, mengikuti cakupan **Termasuk turunan** /
+  **Di sini saja**. Aksesnya sama dengan Pengembangan: tim DAE, Manager, dan Dev (keputusan user).
+  Alamatnya `#/rekap/INI-…`.
+- **Salin teks** membuka pratinjau teks untuk WhatsApp atau email, dengan pilihan **Sertakan yang
+  masih berjalan** dan **Sertakan tautan**. **Unduh PDF** memakai jendela cetak seperti PDF
+  catatan (2.58.0), hitam-putih di tema apa pun.
+- Panduan baru **Rekap Saya** (tab Mulai di sini); **Peta menu**, **Memantau tim**, **Menyusun
+  inisiatif**, dan **Memantau dan menanggapi inisiatif** diperbarui.
+- Aturannya di `public/inti.js` (`rekapKerja`, `kelompokRekap`, `rentangRekap`, `diamInisiatif`,
+  `bolehRekapOrang`), diuji di `test/rekap.test.js`.
+
 ## 2.61.0 — Proyek mengisi beberapa paket, halaman Proyek per paket, dan penanda setoran (2026-11-18)
 
 Permintaan user: setoran ke paket bisa lebih dari satu, proyek dikelompokkan per paket seperti

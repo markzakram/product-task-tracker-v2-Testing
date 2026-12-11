@@ -51,7 +51,7 @@ test('app.js: PDF berisi judul, folder, waktu diperbarui, dan isi seperti kartu 
   assert.match(APP, /const formatCetak = s => formatPesan\(s\)/, 'tautan tetap tautan (pratinjau kartu membuangnya)');
   // Nama PDF = judul halaman saat dicetak; sama dengan nama .txt.
   assert.match(APP, /a\.download = `\$\{namaBerkasCatatan\(n\)\}\.txt`/);
-  assert.match(fn, /const nama = namaBerkasCatatan\(n\);/);
+  assert.match(fn, /cetakPdf\(htmlCetakCatatan\(n\), namaBerkasCatatan\(n\)/, 'sejak 2.62.0 lewat cetakPdf, yang dipakai juga rekap kerja');
   assert.match(fn, /document\.title = nama;/);
   assert.match(fn, /window\.print\(\)/);
   assert.match(APP, /if \(!beresCetak\) document\.title =/, 'render tak menimpa judul selama mencetak');

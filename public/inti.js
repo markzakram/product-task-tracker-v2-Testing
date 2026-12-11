@@ -1945,6 +1945,197 @@
     };
   }
 
+  /* ---------- Rekap kerja (2.62.0, permintaan user) ----------
+     Laporan apa yang sudah dikerjakan dalam satu periode: dibaca sendiri, dikirim staff ke Lead dan
+     Lead ke Manager, dan jadi bahan KPI. Semuanya otomatis dari data yang sudah ada (task selesai,
+     hasil kerja, tautan bukti, setoran ke rancangan paket, pembaruan Pengembangan beserta angka kerja
+     dan tanggapannya); tak ada isian baru. Sama dengan Laporan: yang selesai dihitung DALAM periode,
+     sedangkan berjalan, terlambat, dan tertahan adalah keadaan HARI INI. Cakupannya satu orang, satu
+     tim, seluruh divisi, atau satu inisiatif (semua PIC-nya, termasuk turunannya atau di situ saja). */
+  const PERIODE_REKAP = [['minggu', 'Minggu ini'], ['lalu', 'Minggu lalu'], ['bulan', 'Bulan ini'], ['bulanLalu', 'Bulan lalu'], ['rentang', 'Pilih tanggal']];
+  /* Inisiatif aktif yang tak diperbarui sekian hari diberi peringatan di rekap (keputusan user: 7 hari). */
+  const BATAS_DIAM_INISIATIF = 7;
+  // Lebih ketat dari isoSah: 2026-02-31 ditolak, bukan digulirkan ke Maret.
+  const hariSah = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && isoHari(keTanggal(s)) === s;
+  /* Rentang tanggal rekap. 'rentang' = pilihan sendiri; yang kosong atau tak sah jatuh ke minggu ini
+     sampai hari ini, dan yang terbalik ditukar. */
+  function rentangRekap(kunci, hariIni, dari = '', sampai = '') {
+    if (kunci === 'bulanLalu') {
+      const akhir = tambahHari(hariIni.slice(0, 8) + '01', -1);
+      return { dari: akhir.slice(0, 8) + '01', sampai: akhir };
+    }
+    if (kunci === 'rentang') {
+      let a = hariSah(dari) ? dari : seninDari(hariIni);
+      let b = hariSah(sampai) ? sampai : hariIni;
+      if (a > b) [a, b] = [b, a];
+      return { dari: a, sampai: b };
+    }
+    return rentang(PERIODE_REKAP.some(([k]) => k === kunci) ? kunci : 'minggu', hariIni);
+  }
+  /* Rekap siapa yang boleh dibuka: dirinya; Lead juga anggota timnya; Manager siapa pun.
+     Rekap inisiatif mengikuti akses Pengembangan (keputusan user). */
+  const bolehRekapOrang = (me, id) => !!id && ORANG_PER_ID.has(me) && (me === id || orang(me).peran === 'manager'
+    || (orang(me).peran === 'lead' && orang(id).lead === me));
+  const bolehRekapInisiatif = me => bolehLihatInisiatif(me);
+
+  /* Wadah task di rekap: proyeknya, inisiatifnya (pembaruan Pengembangan), proyek yang diperbaruinya
+     (pembaruan proyek), atau rutin. */
+  function wadahTask(data, t) {
+    if (t.project) {
+      const p = (data.projects || []).find(x => x.id === t.project);
+      return { kunci: 'p:' + t.project, jenis: 'proyek', id: t.project, nama: p ? p.name : t.project };
+    }
+    if (t.inisiatif) {
+      const x = (data.inisiatif || []).find(y => y.id === t.inisiatif);
+      return { kunci: 'i:' + t.inisiatif, jenis: 'inisiatif', id: t.inisiatif, nama: x ? x.nama : t.inisiatif, jalur: x ? namaJalurInisiatif(data, x.id) : '' };
+    }
+    if (t.pembaruanProyek) {
+      const p = (data.projects || []).find(x => x.id === t.pembaruanProyek);
+      return { kunci: 'u:' + t.pembaruanProyek, jenis: 'pembaruan', id: t.pembaruanProyek, nama: p ? p.name : t.pembaruanProyek };
+    }
+    return { kunci: 'rutin', jenis: 'rutin', id: '', nama: 'Rutin' };
+  }
+  /* Tanggapan cepat di Pengembangan ditulis sebagai awalan tebal pesannya: "**Bagus** · …". */
+  const TANGGAP_CEPAT = ['Bagus', 'Perlu dibahas', 'Pertanyaan'];
+  const cepatTanggapan = isi => { const m = /^\*\*([^*]+)\*\*/.exec(String(isi || '')); return m && TANGGAP_CEPAT.includes(m[1]) ? m[1] : ''; };
+  /* Sudah berapa hari sebuah inisiatif tak diperbarui (termasuk turunannya), seperti "terakhir
+     diperbarui" di halamannya; peringatan hanya untuk yang masih aktif. */
+  function diamInisiatif(data, x, hariIni, langsung = false) {
+    const r = ringkasInisiatif(data, x, hariIni, langsung);
+    const hari = r.terakhir ? Math.max(0, selisihHari(isoHari(r.terakhir), hariIni)) : null;
+    return { hari, peringatan: x.status === 'aktif' && hari !== null && hari >= BATAS_DIAM_INISIATIF, ringkas: r };
+  }
+
+  /* f: { dari, sampai, hariIni, ids (null = seluruh divisi), setim (lingkup setingkat tim: bantuan
+     luar tim ikut tim pembaginya, seperti Laporan), inisiatif (ID; menggantikan ids), langsung
+     (inisiatif tanpa turunannya), perRuang (susunObrolan().perRuang, untuk tanggapan) }. */
+  function rekapKerja(data, f) {
+    const { dari, sampai, hariIni } = f;
+    const dalam = ms => { const h = isoHari(ms); return !!h && h >= dari && h <= sampai; };
+    const perId = indeks(data);
+    const x = f.inisiatif ? (data.inisiatif || []).find(y => y.id === f.inisiatif) || null : null;
+    let punya;
+    if (f.inisiatif) {
+      const wadah = new Set(x ? [x.id, ...(f.langsung ? [] : turunanInisiatif(data, x.id).map(y => y.id))] : []);
+      punya = t => wadah.has(t.inisiatif);
+    } else punya = t => menanggung(t, f.ids || null, !!f.setim);
+    const milik = data.tasks.filter(punya);
+    const pesanRuang = t => (f.perRuang && f.perRuang.get(ruangTask(t.id))) || [];
+    const setoranPer = new Map();
+    for (const s of data.setoran || []) {
+      if (!setoranPer.has(s.task)) setoranPer.set(s.task, []);
+      setoranPer.get(s.task).push(s);
+    }
+    const paketPer = new Map();
+    const paketDari = id => {
+      if (!paketPer.has(id)) { const p = (data.projects || []).find(y => y.id === id); paketPer.set(id, p ? paketUtamaProyek(data, p) : ''); }
+      return paketPer.get(id);
+    };
+    const paketKu = new Map((data.packages || []).map(p => [p.id, p]));
+    const isiSetoran = s => {
+      const p = paketKu.get(s.paket);
+      const it = p ? (p.items || []).find(y => y.id === s.item) : null;
+      return { paket: s.paket, item: s.item, jumlah: Number(s.jumlah) || 0, tahap: tahapSetoran(s.tahap), namaPaket: p ? p.namaPaket || p.id : s.paket, namaItem: it ? it.nama || it.kategori : '', satuan: it ? it.satuan || 'Paket' : '' };
+    };
+    const butir = milik.filter(t => selesai(t) && dalam(t.selesaiAt)).sort((a, b) => b.selesaiAt - a.selesaiAt).map(t => {
+      const setoran = (setoranPer.get(t.id) || []).map(isiSetoran);
+      const pembaruan = !t.project && !!(t.inisiatif || t.pembaruanProyek);
+      const pesan = pembaruan ? pesanRuang(t) : [];
+      const tanggapan = pembaruan ? tanggapanPembaruan(t, pesan).map(m => ({
+        oleh: m.oleh, at: m.at || 0, cepat: cepatTanggapan(m.teks), tanya: (m.tanya || []).includes(t.pic) && tanyaTerbuka(m, pesan),
+      })) : [];
+      const proj = t.project || t.pembaruanProyek;
+      return {
+        t, hari: isoHari(t.selesaiAt),
+        tepat: !t.due || isoHari(waktuKumpul(t)) <= t.due,
+        wadah: wadahTask(data, t),
+        paket: setoran.length ? setoran[0].paket : proj ? paketDari(proj) : '',
+        setoran, pembaruan, tanggapan,
+        angka: angkaKerja(t.output),
+        tanpaHasil: !teks(t.output) && !(t.evidence || []).some(e => teks(e && e.url)),
+        penugasan: penugasanManager(t) ? t.penugasan : '',
+      };
+    });
+    const buka = milik.filter(aktif);
+    const telatL = buka.filter(t => telat(t, hariIni) && !t.tertahan).sort((a, b) => a.due.localeCompare(b.due));
+    const tertahanL = buka.filter(ditandaiTertahan);
+    const lain = new Set([...telatL, ...tertahanL]);
+    const berjalan = buka.filter(t => !lain.has(t)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.id.localeCompare(b.id, 'id', { numeric: true }));
+    const pembaruan = butir.filter(b => b.pembaruan);
+
+    // Kontribusi ke rancangan paket: setoran task yang selesai dalam periode. Progres "sebelum" =
+    // progres kini tanpa task-task itu, jadi selisihnya adalah sumbangan rekap ini.
+    const perPaket = new Map();
+    for (const b of butir) for (const s of b.setoran) {
+      if (!paketKu.has(s.paket)) continue;
+      if (!perPaket.has(s.paket)) perPaket.set(s.paket, []);
+      perPaket.get(s.paket).push({ ...s, task: b.t.id });
+    }
+    const kontribusi = [...perPaket].map(([id, setoran]) => {
+      const p = paketKu.get(id);
+      const kini = setoranPaket(data, p, perId);
+      const ikut = new Set(setoran.map(s => s.task));
+      const tanpa = new Map([...kini].map(([it, isi]) => [it, isi.map(s => (ikut.has(s.task) ? { ...s, selesai: false } : s))]));
+      return { paket: p, setoran, sebelum: ringkasPaket(p, tanpa).persen, sesudah: ringkasPaket(p, kini).persen };
+    }).sort((a, b) => b.setoran.length - a.setoran.length || String(a.paket.namaPaket).localeCompare(String(b.paket.namaPaket), 'id'));
+
+    // Per orang (tim, divisi, inisiatif): yang punya sesuatu di rekap ini, urut menurut daftar ids.
+    const urutan = [...(f.ids || []), ...butir.map(b => b.t.pic), ...buka.map(penanggung)];
+    const orangL = [...new Set(urutan)].map(id => {
+      const s = butir.filter(b => b.t.pic === id);
+      const kerja = t => penanggung(t) === id;
+      return {
+        id, selesai: s.length, tepat: s.filter(b => b.tepat).length, pembaruan: s.filter(b => b.pembaruan).length,
+        berjalan: berjalan.filter(kerja).length, telat: telatL.filter(kerja).length, tertahan: tertahanL.filter(kerja).length,
+      };
+    }).filter(o => (f.ids && !f.inisiatif) || o.selesai || o.berjalan || o.telat || o.tertahan);
+
+    // Inisiatif: yang dipegang orang-orang ini, atau inisiatif rekap dan turunannya.
+    const daftarIni = x ? [x, ...turunanInisiatif(data, x.id)] : f.ids ? (data.inisiatif || []).filter(y => f.ids.includes(y.pic) && y.status !== 'selesai') : [];
+    const inisiatif = daftarIni.map(y => {
+      const d = diamInisiatif(data, y, hariIni, !!x);
+      return { x: y, jalur: namaJalurInisiatif(data, y.id), pembaruan: d.ringkas.beres.filter(t => dalam(t.selesaiAt)).length, hari: d.hari, peringatan: d.peringatan };
+    });
+
+    const angka = jumlahAngka(butir.map(b => b.t));
+    return {
+      dari, sampai, butir, berjalan, telat: telatL, tertahan: tertahanL,
+      tanpaHasil: butir.filter(b => b.tanpaHasil).map(b => b.t),
+      penugasan: buka.filter(penugasanManager),
+      kontribusi, orang: orangL, inisiatif,
+      diam: x ? diamInisiatif(data, x, hariIni, !!f.langsung) : null,
+      total: {
+        selesai: butir.length, tepat: butir.filter(b => b.tepat).length,
+        setoran: kontribusi.reduce((n, k) => n + k.setoran.length, 0), paket: kontribusi.length,
+        pembaruan: pembaruan.length, angka,
+        ditanggapi: pembaruan.filter(b => b.tanggapan.length).length,
+        perluJawab: pembaruan.reduce((n, b) => n + b.tanggapan.filter(m => m.tanya).length, 0),
+        berjalan: berjalan.length, telat: telatL.length, tertahan: tertahanL.length,
+        orang: new Set(butir.map(b => b.t.pic)).size,
+      },
+    };
+  }
+
+  /* Pengelompokan "yang selesai" (pilihan pengguna): proyek & inisiatif (wadah), hari, paket, atau
+     orang. Wadah dan paket: yang terbanyak dulu; Rutin dan "di luar rancangan paket" paling akhir.
+     Hari: terbaru dulu. */
+  const SUSUN_REKAP = ['proyek', 'hari', 'paket', 'orang'];
+  function kelompokRekap(butir, susun) {
+    const s = SUSUN_REKAP.includes(susun) ? susun : 'proyek';
+    const kunci = { proyek: b => b.wadah.kunci, hari: b => b.hari, paket: b => b.paket || '', orang: b => b.t.pic }[s];
+    const grup = new Map();
+    for (const b of butir) {
+      const k = kunci(b);
+      if (!grup.has(k)) grup.set(k, []);
+      grup.get(k).push(b);
+    }
+    const hasil = [...grup].map(([k, isi]) => ({ kunci: k, isi, wadah: isi[0].wadah, angka: jumlahAngka(isi.map(b => b.t)) }));
+    const akhir = g => (s === 'proyek' && g.kunci === 'rutin') || (s === 'paket' && !g.kunci);
+    const nama = g => (s === 'proyek' ? g.wadah.jalur || g.wadah.nama : String(g.kunci));
+    return hasil.sort((a, b) => (s === 'hari' ? b.kunci.localeCompare(a.kunci)
+      : akhir(a) - akhir(b) || b.isi.length - a.isi.length || nama(a).localeCompare(nama(b), 'id')));
+  }
+
   /* ---------- Daftar task (Task List, Timeline, Kalender) ---------- */
 
   const URUT_STATUS = new Map(STATUS.map((s, i) => [s, i]));
@@ -5798,13 +5989,13 @@
     ringkasPembaruan, bolehPembaruanProyek, sambungProyek, pembaruanProyek, ringkasPembaruanProyek,
     STATUS_PANJANG, pemberiTask, panjangMenunggu, panjangTask, bolehAjukanPanjang, bolehJawabPanjang, ajukanPerpanjangan, jawabPerpanjangan,
     batalkanPerpanjangan, panjangMasuk, pulihkanTask,
-    STATUS_MINTA, leadDari, peninjauMinta, bolehMinta, bolehJawabMinta, bolehAlihkanMinta, bolehBatalMinta, mintaLanjutan, terimaPermintaan, tolakPermintaan,
+    STATUS_MINTA, leadDari, anggotaTimLead, peninjauMinta, bolehMinta, bolehJawabMinta, bolehAlihkanMinta, bolehBatalMinta, mintaLanjutan, terimaPermintaan, tolakPermintaan,
     batalkanPermintaan, alihkanPermintaan, permintaanDari, asalPermintaan, permintaanMasuk, hariKerja, umurMinta, mintaLama, BATAS_MINTA, kolomPapan, bebanOrang, laporan, cari,
     TIM_DAE, JENIS_MINTA_DAE, perluTinjau, peringatanPeninjauDae, timPemintaDae, mintaDaeTanpaPeninjau, pengawasDae, alasanTakBisaPulihMintaDae, STATUS_MINTA_DAE, LANGKAH_MINTA_DAE, labelJenisMinta, peninjauDae, anggotaDae, bolehLihatMintaDae, bolehKelolaMintaDae,
     bolehAturPetaMintaDae, bolehKomentarMintaDae, bolehUbahMintaDae, bukaMintaDae, timPemilikProyek, alasanTakBisaMintaDae, bolehMintaDae, kirimMintaDae,
     ubahMintaDae, terimaMintaDae, tolakMintaDae, tanyaMintaDae, balasMintaDae, komentariMintaDae, aturPetaMintaDae, petaMintaDae, cariMintaDae,
     mintaDaeProyek, asalMintaDae, taskMintaDae, mintaDaeMenunggu, langkahMintaDae, mintaDaeTerbuka, keteranganMintaDae, revisiTerakhir,
-    PERIODE, rentang, laporanPeriode, daftarTask, rentangTask, gridBulan, geserBulan,
+    PERIODE, rentang, laporanPeriode, PERIODE_REKAP, BATAS_DIAM_INISIATIF, rentangRekap, bolehRekapOrang, bolehRekapInisiatif, wadahTask, TANGGAP_CEPAT, cepatTanggapan, diamInisiatif, rekapKerja, SUSUN_REKAP, kelompokRekap, daftarTask, rentangTask, gridBulan, geserBulan,
     terlibat, notifikasi, JENIS_LOG, saringLog,
     notifikasiPengembangan, pembaruanBelumDibaca,
     JENIS_PERISTIWA, REAKSI, BATAS_PESAN, ruangTask, ruangProyek, ruangTim, bacaRuang, anggotaTim, bolehRuang, ruangTimSaya,
