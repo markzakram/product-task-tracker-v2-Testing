@@ -108,6 +108,13 @@ node agen/buat-task.js --berkas <usulan.json> [--env <berkas>] [--uji]
 task. Sebelum server di-deploy, `buat-task.js` berhenti dengan `GAGAL: Server ProductTrack belum
 mendukung …` dan tak ada yang ditulis; `--uji` dan `pilihan-task.js` tetap jalan.
 
+**Tanggal kerja perlu server 2.63.0 atau lebih baru.** Agen membaca dukungannya dari server setiap
+kali jalan. Kalau server belum mendukung:
+
+- `pilihan-task.json` tidak memuat `tanggalKerja`, jadi Agent Office tidak mengirim tanggal kerja;
+- butir rutin atau inisiatif yang dikerjakan sebelum hari ini **ditolak** dengan alasannya, supaya
+  tidak ada task yang diam-diam tercatat pada hari input. Butir hari ini dan butir `Antre` tetap dibuat.
+
 ### Skema berkas usulan (`buat-task.js --berkas`)
 
 Berkas JSON, biasanya di `agen/.data/usulan/`:
@@ -117,7 +124,8 @@ Berkas JSON, biasanya di `agen/.data/usulan/`:
   "tanggal": "2026-10-16",
   "butir": [
     { "id": "ptk-1", "judul": "Perbarui halaman Inisiatif", "jalur": "rutin", "inisiatif": "INI-001",
-      "status": "Selesai", "output": "Halaman diperbarui", "bukti": ["a1b2c3d", "public/app.js"] },
+      "status": "Selesai", "output": "Halaman diperbarui", "bukti": ["a1b2c3d", "public/app.js"],
+      "mulaiKerja": "2026-10-16T09:00", "selesaiKerja": "2026-10-16T15:30" },
     { "id": "prj-1", "judul": "Generator laporan harian", "jalur": "proyek", "proyek": "PRJ-1", "sub": "DV6",
       "pic": "ali", "tenggat": "2026-10-20", "status": "Ditinjau", "deskripsi": "…", "output": "Generator jalan" },
     { "id": "rut-1", "judul": "Rekap data mingguan", "jalur": "rutin", "sub": "R1", "status": "Selesai" }
@@ -128,7 +136,7 @@ Berkas JSON, biasanya di `agen/.data/usulan/`:
 | Kolom | Isi |
 |---|---|
 | `tanggal` (berkas) | wajib, `YYYY-MM-DD`, tanggal pekerjaannya; tidak boleh belum terjadi. Menjadi tanggal mulai task, tenggat bawaan, dan bagian kunci idempotensi |
-| `id` | wajib, teks unik di berkas (paling panjang 80). Bersama `tanggal` menjadi kunci "sudah dibuat" |
+| `id` | wajib, teks unik di berkas (paling panjang 80). Bersama `tanggal` menjadi kunci "sudah dibuat". Boleh berakhiran jenis, mis. `2026-11-25:skd-generator:revisi`: dua butir dari project dan hari yang sama dengan akhiran berbeda adalah dua task |
 | `judul` | wajib, paling panjang 200 karakter |
 | `jalur` | wajib: `proyek` atau `rutin`. Pembaruan inisiatif = `rutin` dengan `inisiatif` (nama `inisiatif` juga diterima sebagai jalur dan dibaca sama) |
 | `proyek` | id proyek aktif (`PRJ-1`). Wajib untuk jalur proyek; dilarang untuk rutin dan inisiatif. Proyek yang diarsipkan ditolak |
@@ -141,6 +149,8 @@ Berkas JSON, biasanya di `agen/.data/usulan/`:
 | `deskripsi` | opsional, paling panjang 3000 karakter; jadi Keterangan task |
 | `output` | opsional, paling panjang 200 karakter; **wajib** untuk status `Ditinjau` |
 | `bukti` | opsional, daftar teks (hash commit atau path file), paling banyak 50 butir @ 300 karakter |
+| `mulaiKerja` | opsional (2.63.0), kapan mulai dikerjakan: `YYYY-MM-DDTHH:MM` waktu Asia/Jakarta (tanggalnya saja juga diterima). Hanya jalur rutin dan inisiatif dengan PIC Ali. Lihat *Tanggal kerja* di bawah |
+| `selesaiKerja` | opsional (2.63.0), kapan selesai dikerjakan, format sama. Hanya untuk status `Selesai` |
 
 Kolom lain diabaikan dengan peringatan di hasilnya.
 
@@ -162,9 +172,18 @@ Kolom lain diabaikan dengan peringatan di hasilnya.
   selesai ditolak; yang sedang ditunda diterima dengan peringatan (pilihan form hanya menawarkan
   yang aktif). Status seperti rutin.
 - **PIC selain Ali** hanya untuk task di `Antre`: agen tidak menaikkan status task milik orang lain.
-- **Tanggal pekerjaan** hanya menjadi tanggal mulai dan tenggat bawaan. Waktu dibuat, diajukan, dan
-  selesai tercatat saat butir ditulis (server memakai jam saat itu), jadi rekap yang disimpan di
-  hari lain tetap terbaca selesai pada hari ia disimpan.
+- **Tanggal kerja** (2.63.0). Rekap dan laporan ProductTrack memakai tanggal kerja; waktu input tetap
+  tercatat di samping.
+  - Status `Selesai` mengisi `mulaiKerja` dan `selesaiKerja`; `Dikerjakan` hanya `mulaiKerja`; `Antre`
+    tidak mengisi keduanya. Isian yang tidak berlaku diabaikan dengan peringatan.
+  - Kosong dan `tanggal` berkas sudah lewat: dipakai `tanggal` berkas. Kosong dan `tanggal` hari ini:
+    waktu input. Kalau hanya `selesaiKerja` yang diisi, `mulaiKerja` memakai `tanggal` berkas, atau hari
+    selesainya kalau itu lebih awal.
+  - Ditolak bila formatnya salah, belum terjadi, lebih dari 60 hari yang lalu, atau selesai sebelum mulai.
+  - Tenggat bawaan ikut mundur ke hari `selesaiKerja` kalau itu sesudah `tanggal` berkas.
+  - **Task proyek tidak memakai tanggal kerja** karena ditinjau: waktunya tetap waktu input, dan hasilnya
+    memuat peringatan. Task yang sudah dibuat dikoreksi Ali sendiri lewat **Ubah tanggal kerja** di
+    aplikasi; input ulang butir yang sama dilewati dan tidak mengubah tanggalnya.
 - Tenggat yang sudah lewat untuk task `Antre`/`Dikerjakan` membuatnya langsung terbaca terlambat;
   butirnya tetap dibuat, dengan peringatan.
 - Teks yang tampak memuat rahasia (`sk-ant-…`, `password=…`, `token=…`, kunci privat) ditolak
@@ -192,7 +211,7 @@ berkas ini selalu milik jalan terakhir). Folder `.data/usulan` perlu menyaring `
   "versi": 1, "berkas": "…/usulan-2026-10-16.json", "tanggal": "2026-10-16", "uji": false, "waktu": 1792132492500,
   "ringkas": { "dibuat": 2, "sah": 0, "ditolak": 1, "dilewati": 1 },
   "butir": [
-    { "id": "ptk-1", "status": "dibuat", "judul": "…", "jalur": "rutin", "proyek": "", "inisiatif": "INI-001", "sub": "", "pic": "ali", "task": "PRD-045", "statusTask": "Selesai" },
+    { "id": "ptk-1", "status": "dibuat", "judul": "…", "jalur": "rutin", "proyek": "", "inisiatif": "INI-001", "sub": "", "pic": "ali", "task": "PRD-045", "statusTask": "Selesai", "mulaiKerja": "2026-10-16T09:00", "selesaiKerja": "2026-10-16T15:30" },
     { "id": "prj-9", "status": "ditolak", "alasan": "Proyek PRJ-9 tidak ditemukan." },
     { "id": "rut-1", "status": "dilewati", "task": "PRD-040", "alasan": "Sudah dibuat sebagai PRD-040 (16 Okt 09.00); tidak dibuat lagi." }
   ]
@@ -212,6 +231,7 @@ Dipakai Agent Office untuk mengisi form usulan, supaya pilihannya selalu sama de
 | Kunci | Isi |
 |---|---|
 | `versi`, `dibuat`, `hari` | versi format (2; menambahkan hierarki Pengembangan), waktu dibuat (ISO), tanggal hari ini |
+| `tanggalKerja` | `true` bila server menerima `mulaiKerja` dan `selesaiKerja` (2.63.0). **Tidak ada** bila server belum mendukung; Agent Office hanya mengirim kedua kolom itu kalau penanda ini ada |
 | `mode`, `bisaBuat` | `real` atau `contoh`; `bisaBuat` false bila data contoh (task belum bisa dibuat) |
 | `profil` | profil agen: `id` (`ali`), `nama`, `pendek`, `peran`, `jabatan`, `tim` (kode), `timSingkat` (DAE), `timNama` |
 | `jalur[]` | tiga cara mengisi form: `proyek`, `rutin`, `inisiatif`. Tiap jalur: `kode`, `label`, `jalurButir` (nilai `jalur` di butir; inisiatif → `rutin`), `tersedia` (+ `alasan` bila tidak), `wajib` dan `opsional` (kolom butir), `subJenis`, `keterangan` |

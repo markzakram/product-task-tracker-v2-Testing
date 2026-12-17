@@ -245,6 +245,7 @@ const AKSI = {
   /* Mode uji Dev (2.25.0): opsi.uji dari sesi Dev = data contoh untuk browser itu saja, sementara
      sumber data semua pengguna (global) tetap. Diminta dari sesi yang bukan Dev (mis. sesi Dev
      sudah berakhir): diabaikan, jadi browser itu kembali ke sumber global. */
+  /* fitur (2.63.0) = kemampuan server ini, dibaca klien agen sebelum memakai isian baru (Inti.FITUR). */
   async muatContoh(opsi) {
     const k = await sheet.klien();
     const id = sheet.idSpreadsheet();
@@ -255,13 +256,13 @@ const AKSI = {
       const [orang, master, pin, real] = await Promise.all([
         sheet.bacaOrang(k, id), sheet.bacaMaster(k, id), sheet.bacaPin(k, id), dataReal.sejak(k, id, o.realSejak, o.generasi),
       ]);
-      return { mode: 'real', global, uji, versi: '', sumber: 'Data real', data: null, orang, master, berpin: [...pin.keys()], me: await meSah(this, k), real };
+      return { mode: 'real', fitur: Inti.FITUR, global, uji, versi: '', sumber: 'Data real', data: null, orang, master, berpin: [...pin.keys()], me: await meSah(this, k), real };
     }
     const contoh = await sheet.bacaContoh(k, id);
     // Profil ber-PIN (tanpa hash-nya) dan profil yang sudah terbukti di sesi ini.
-    if (!contoh.data) return { ...contoh, mode: 'contoh', global, uji };
+    if (!contoh.data) return { ...contoh, mode: 'contoh', fitur: Inti.FITUR, global, uji };
     const pin = await sheet.bacaPin(k, id);
-    return { ...contoh, mode: 'contoh', global, uji, berpin: [...pin.keys()], me: await meSah(this, k) };
+    return { ...contoh, mode: 'contoh', fitur: Inti.FITUR, global, uji, berpin: [...pin.keys()], me: await meSah(this, k) };
   },
   /* Komunikasi bersama (0.10.0), terpisah per sumber data (2.16.0); mode uji memakai obrolan
      data contoh. */

@@ -230,10 +230,12 @@ function buatKlien(opsi = {}) {
     I.aturOrang(Array.isArray(h.orang) ? h.orang : []);
     I.aturMaster(Array.isArray(h.master) ? h.master : []);
     me = h.me || me;
+    // Kemampuan server (2.63.0), mis. tanggalKerja. Server lama tak menyebutnya: dianggap belum ada.
+    const fitur = h.fitur && typeof h.fitur === 'object' ? h.fitur : {};
     if (h.mode !== 'real') {
       const data = rapikan(h.data || {});
       I.segarkanTahap(data);
-      return { mode: 'contoh', data, me };
+      return { mode: 'contoh', data, me, fitur };
     }
     const r = h.real || { generasi: '', peristiwa: [] };
     const lanjut = ada && !r.dariAwal && r.generasi === cache.generasi;
@@ -250,7 +252,7 @@ function buatKlien(opsi = {}) {
       I.terapkanUbah(dasar, e.ubah);
     }
     tulis('real.json', { generasi: r.generasi || '', seq, dasar });
-    return { mode: 'real', data: dasar, me, seq, rusak: r.rusak || 0 };
+    return { mode: 'real', data: dasar, me, seq, rusak: r.rusak || 0, fitur };
   }
 
   /* Peristiwa obrolan sumber yang aktif, ditarik bertahap. */

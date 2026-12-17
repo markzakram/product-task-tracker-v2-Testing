@@ -37,7 +37,7 @@ const K = require('./klien');
    dibatasi lebih kecil supaya daftar bukti dan baris "dicatat agen AI" selalu muat. */
 const BATAS = { id: 80, judul: 200, deskripsi: 3000, keterangan: 4000, output: 200, bukti: 50, panjangBukti: 300, pendukung: 10, butir: 200, berkas: 2 * 1024 * 1024 };
 const JALUR = ['proyek', 'rutin'];
-const KOLOM = ['id', 'judul', 'jalur', 'proyek', 'inisiatif', 'sub', 'pic', 'pendukung', 'tenggat', 'status', 'deskripsi', 'output', 'bukti'];
+const KOLOM = ['id', 'judul', 'jalur', 'proyek', 'inisiatif', 'sub', 'pic', 'pendukung', 'tenggat', 'status', 'deskripsi', 'output', 'bukti', 'mulaiKerja', 'selesaiKerja'];
 const FORMAT_PILIHAN = 2;
 const BERKAS_REKAP = 'rekap-terkirim.json';
 const KODE_LANGKAH = { mulai: 'm', ajukan: 'a', selesai: 's' };
@@ -64,6 +64,51 @@ function tanggalSah(s) {
 const POLA_RAHASIA = [/sk-ant-[A-Za-z0-9_-]{8,}/, /AGEN_KUNCI\s*=/i, /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(?:password|passwd|api[_-]?key|secret|token)\s*=\s*['"]?[^\s'"]{4,}/i];
 const adaRahasia = teks => POLA_RAHASIA.some(p => p.test(teks));
+
+/* ---------- Tanggal kerja (2.63.0) ----------
+   mulaiKerja dan selesaiKerja per butir: "YYYY-MM-DDTHH:MM" waktu Asia/Jakarta (tanggalnya saja juga
+   diterima). Kosong dan tanggal rekapnya sudah lewat = tanggal rekap, supaya pekerjaan November yang
+   diinput Desember terhitung di November. Server harus mendukungnya: ia mengumumkannya di muatContoh
+   (fitur.tanggalKerja). Kalau tidak, pilihan-task.json tak memuat penandanya dan butir yang butuh
+   tanggal kerja ditolak, bukan dibuat diam-diam dengan waktu input. */
+const dukungTanggalKerja = k => !!(k && k.fitur && k.fitur.tanggalKerja);
+const SERVER_TANPA_TANGGAL = 'Server ProductTrack belum mendukung tanggal kerja (butuh versi 2.63.0 atau lebih baru), jadi butir ini tidak dibuat supaya tanggalnya tidak salah. Rilis server dulu, lalu jalankan ulang.';
+/* { mulai, selesai, peringatan, galat } untuk satu butir. mulai/selesai siap dikirim, '' = waktu input. */
+function tanggalKerjaButir({ mulai, selesai, jalur, status, milikSaya, tanggal, waktu }) {
+  const peringatan = [], galat = [];
+  const hari = I.hariWib(waktu);
+  const lampau = tanggal < hari;
+  const diisi = [mulai ? 'mulaiKerja' : '', selesai ? 'selesaiKerja' : ''].filter(Boolean).join(' dan ');
+  const kosong = { mulai: '', selesai: '', peringatan, galat };
+  for (const [nama, v] of [['mulaiKerja', mulai], ['selesaiKerja', selesai]]) if (v && !I.bacaWaktuKerja(v)) galat.push(`${nama} "${v}" tidak sah. Pakai YYYY-MM-DDTHH:MM (waktu Asia/Jakarta).`);
+  if (galat.length) return kosong;
+  if (jalur === 'proyek') {
+    if (diisi || (lampau && status !== 'Antre')) peringatan.push(`Task proyek memakai waktu input (${hari})${diisi ? `; ${diisi} diabaikan` : `, bukan tanggal rekap ${tanggal}`}. Tanggal kerja hanya untuk task rutin dan pembaruan Pengembangan.`);
+    return kosong;
+  }
+  if (status === 'Antre') {
+    if (diisi) peringatan.push(`${diisi} diabaikan: ${milikSaya ? 'task Antre belum dikerjakan' : 'tanggal kerja hanya diisi PIC-nya sendiri'}.`);
+    return kosong;
+  }
+  if (status === 'Dikerjakan' && selesai) { peringatan.push('selesaiKerja diabaikan: task berstatus Dikerjakan belum selesai.'); selesai = ''; }
+  const harinya = v => I.hariWib(I.bacaWaktuKerja(v));
+  const awal = mulai, akhir = selesai;
+  if (!awal) mulai = akhir && harinya(akhir) < tanggal ? harinya(akhir) : lampau ? tanggal : '';
+  if (status === 'Selesai' && !akhir && lampau) selesai = awal && harinya(awal) > tanggal ? harinya(awal) : tanggal;
+  const batas = I.tambahHari(hari, -I.BATAS_MUNDUR_KERJA);
+  for (const [nama, v] of [['mulaiKerja', mulai], ['selesaiKerja', selesai]]) {
+    if (!v) continue;
+    if (I.bacaWaktuKerja(v) > waktu) galat.push(`${nama} ${v} belum terjadi.`);
+    else if (harinya(v) < batas) galat.push(`${nama} ${v} lebih dari ${I.BATAS_MUNDUR_KERJA} hari yang lalu; ProductTrack menerima tanggal kerja sejak ${batas}.`);
+  }
+  if (!galat.length && mulai && selesai) {
+    const a = I.bacaWaktuKerja(mulai), z = I.bacaWaktuKerja(selesai);
+    if (I.adaJamKerja(a) && I.adaJamKerja(z) ? z < a : harinya(selesai) < harinya(mulai)) galat.push(`selesaiKerja ${selesai} lebih awal dari mulaiKerja ${mulai}.`);
+  }
+  // Hari ini tanpa jam sama dengan waktu input: tak perlu dikirim.
+  const perlu = v => (v && !I.adaJamKerja(I.bacaWaktuKerja(v)) && harinya(v) === hari ? '' : v);
+  return galat.length ? kosong : { mulai: perlu(mulai), selesai: perlu(selesai), peringatan, galat };
+}
 
 /* ---------- Status awal ---------- */
 
@@ -140,6 +185,8 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
     hari: I.isoHari(sekarang),
     mode: k.mode,
     bisaBuat: k.mode === 'real',
+    // Penanda untuk Agent Office (2.63.0): server ini menerima mulaiKerja dan selesaiKerja per butir.
+    ...(dukungTanggalKerja(k) ? { tanggalKerja: true } : {}),
     profil: { id: me, nama: diri.nama, pendek, peran: diri.peran, jabatan: diri.jabatan, tim: kodeTim, timSingkat: timLabel, timNama: kodeTim && I.TIM[kodeTim] ? I.TIM[kodeTim].nama : '' },
     jalur: [
       { kode: 'proyek', label: 'Proyek', jalurButir: 'proyek', tersedia: proyek.length > 0, wajib: ['proyek', 'sub'], opsional: [], subJenis: 'proyek',
@@ -186,6 +233,7 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
       'Rutin: tanpa proyek, sub-stage rutin (R1–R4 dari Master). Tanpa tinjauan, jadi boleh langsung Selesai.',
       `Inisiatif: kirim sebagai jalur rutin dengan isian inisiatif (id INI-xxx). Tanpa proyek dan tanpa tinjauan; jenis rutin boleh kosong. Hanya inisiatif yang belum selesai (dipilih: aktif; yang ditunda diterima dengan peringatan). Khusus tim ${I.TIM_INISIATIF.map(I.singkatTim).join(', ')} dan Manager.`,
       `PIC bawaan ${pendek}. PIC lain hanya yang sah untuk sub-stage itu; status selain Antre hanya untuk task yang PIC-nya ${pendek}.`,
+      ...(dukungTanggalKerja(k) ? [`Tanggal kerja: isi mulaiKerja dan selesaiKerja ("YYYY-MM-DDTHH:MM", waktu Asia/Jakarta) untuk task rutin dan inisiatif yang PIC-nya ${pendek}. Kosong dan tanggal rekapnya sudah lewat = tanggal rekap. Paling lama ${I.BATAS_MUNDUR_KERJA} hari ke belakang, tidak mendatang. Selesai memakai keduanya, Dikerjakan hanya mulaiKerja. Task proyek memakai waktu input.`] : []),
       'Bukti (hash commit atau path file) ditulis di Keterangan task; ProductTrack hanya menyimpan tautan web sebagai bukti terpisah.',
       'Sub-stage yang dinonaktifkan atau dihapus di Master dan proyek yang diarsipkan tidak bisa dipakai.',
     ],
@@ -277,7 +325,7 @@ function susunKeterangan(deskripsi, bukti, tanggal) {
    { ok: false, id, alasan }. Semua kesalahan isian dikumpulkan sekaligus, supaya Ali memperbaikinya
    dalam satu putaran. Aturan Inti (proyek, sub-stage, PIC, inisiatif, urutan tunggu) dicoba
    terpisah di simulasi(), atas salinan data. */
-function periksaButir(k, b, { tanggal, hari }) {
+function periksaButir(k, b, { tanggal, hari, waktu = Date.now() }) {
   const me = k.me;
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { ok: false, id: '', alasan: 'Butir harus berupa objek.' };
   const id = idButir(b);
@@ -398,6 +446,16 @@ function periksaButir(k, b, { tanggal, hari }) {
   // (jalur tak sah: statusnya belum bisa dinilai; galat jalurnya sudah dicatat)
   if (status !== 'Antre' && pic !== me) galat.push(`Status ${status} hanya untuk task yang PIC-nya ${I.orang(me).pendek}. Task untuk ${I.orang(pic).pendek} dibuat di Antre.`);
 
+  // Tanggal kerja (2.63.0). Tenggat bawaan ikut mundur ke hari selesainya kalau itu sesudah tanggal rekap.
+  const kerja = jalurSah ? tanggalKerjaButir({
+    mulai: satuBaris(teks('mulaiKerja', b.mulaiKerja)), selesai: satuBaris(teks('selesaiKerja', b.selesaiKerja)),
+    jalur, status, milikSaya: pic === me, tanggal, waktu,
+  }) : { mulai: '', selesai: '', peringatan: [], galat: [] };
+  galat.push(...kerja.galat);
+  peringatan.push(...kerja.peringatan);
+  if ((kerja.mulai || kerja.selesai) && !dukungTanggalKerja(k)) galat.push(SERVER_TANPA_TANGGAL);
+  if (!tenggatMentah && kerja.selesai.slice(0, 10) > tenggat) tenggat = I.hariKerjaBerikut(kerja.selesai.slice(0, 10));
+
   // Teks: deskripsi, output, bukti.
   const deskripsi = teksPanjang(teks('deskripsi', b.deskripsi));
   if (deskripsi.length > BATAS.deskripsi) galat.push(`Deskripsi paling panjang ${BATAS.deskripsi} karakter (sekarang ${deskripsi.length}).`);
@@ -419,20 +477,24 @@ function periksaButir(k, b, { tanggal, hari }) {
   if (asing.length) peringatan.push(`Kolom tak dikenal diabaikan: ${asing.join(', ')}.`);
   if (galat.length) return { ok: false, id, alasan: galat.join(' ') };
 
-  if (!tenggatMentah && tenggat !== tanggal) peringatan.push(`Tanggal rekap ${tanggal} jatuh di akhir pekan, jadi tenggat bawaan digeser ke ${tenggat} (Senin).`);
+  if (!tenggatMentah && tenggat !== tanggal && I.akhirPekan(tanggal)) peringatan.push(`Tanggal rekap ${tanggal} jatuh di akhir pekan, jadi tenggat bawaan digeser ke ${tenggat} (Senin).`);
   if (tenggat < tanggal) peringatan.push('Tenggat lebih awal dari tanggal rekap.');
   if (tenggat < hari && (status === 'Antre' || status === 'Dikerjakan')) peringatan.push('Tenggat sudah lewat, jadi task langsung terbaca terlambat.');
   const ket = susunKeterangan(deskripsi, bukti, tanggal);
   if (ket.luput) peringatan.push(`${ket.luput} bukti tidak muat di Keterangan task.`);
   return {
     ok: true, id, kunci: kunciRekap(tanggal, id), judul, jalur, proyek: proyek ? proyek.id : '', inisiatif: inisiatif ? inisiatif.id : '', sub: kode, pic, pendukung,
-    tenggat, statusTask: status, rantai: rantaiStatus(jalur, status, me), peringatan,
+    tenggat, statusTask: status, rantai: rantaiStatus(jalur, status, me), mulaiKerja: kerja.mulai, selesaiKerja: kerja.selesai, peringatan,
     f: {
       title: judul, project: proyek ? proyek.id : '', sub: kode, pic, support: pendukung, due: tenggat, priority: 'Normal',
       output, detail: ket.teks, induk: '', inisiatif: inisiatif ? inisiatif.id : '',
+      ...(kerja.mulai ? { mulaiKerja: kerja.mulai } : {}),
     },
   };
 }
+
+/* Isi perintah satu langkah status; menandai selesai membawa tanggal selesainya. */
+const isiLangkah = (x, task, l) => ({ task, kunci: l.kunci, catatan: '', ...(l.kunci === 'selesai' && x.selesaiKerja ? { selesaiKerja: x.selesaiKerja } : {}) });
 
 /* Mencoba rencana butir dengan aturan Inti atas salinan `kerja` (task baru lalu aksi statusnya,
    persis urutan penulisan sungguhan). Sah → { ok, data } (salinan sesudahnya, supaya butir
@@ -443,7 +505,7 @@ function simulasi(kerja, x, { me, tanggal, waktu }) {
   if (!r.ok) return { ok: false, galat: r.galat };
   let n = 0;
   for (const l of x.rantai) {
-    const s = I.jalankanPerintah(salinan, { id: 'uji', aksi: 'terapkanAksi', isi: { task: r.hasil.id, kunci: l.kunci, catatan: '' }, oleh: me, at: waktu + (++n), hari: tanggal });
+    const s = I.jalankanPerintah(salinan, { id: 'uji', aksi: 'terapkanAksi', isi: isiLangkah(x, r.hasil.id, l), oleh: me, at: waktu + (++n), hari: tanggal });
     if (!s.ok) return { ok: false, galat: `Status ${x.statusTask} belum bisa dicapai: ${tanpaTitik(s.galat)}.${/^Menunggu/.test(s.galat) ? ' Pakai status Antre kalau belum bisa dimulai.' : ''}` };
   }
   return { ok: true, data: salinan };
@@ -457,12 +519,12 @@ function periksaSemua(k, daftar, { tanggal, hari, waktu = Date.now(), sudah = {}
   const lihat = new Set();
   return daftar.map(b => {
     const id = idButir(b);
-    if (!id) return { status: 'ditolak', id: '', alasan: periksaButir(k, b, { tanggal, hari }).alasan };
+    if (!id) return { status: 'ditolak', id: '', alasan: periksaButir(k, b, { tanggal, hari, waktu }).alasan };
     if (lihat.has(id)) return { status: 'ditolak', id, alasan: 'id butir ganda di berkas; setiap butir perlu id sendiri.' };
     lihat.add(id);
     const ada = sudah[kunciRekap(tanggal, id)];
     if (ada) return { status: 'dilewati', id, task: ada.task, alasan: `Sudah dibuat sebagai ${ada.task} (${tglWaktu(ada.pada)}); tidak dibuat lagi.` };
-    const r = periksaButir(k, b, { tanggal, hari });
+    const r = periksaButir(k, b, { tanggal, hari, waktu });
     if (!r.ok) return { status: 'ditolak', id, alasan: r.alasan };
     const coba = simulasi(kerja, r, { me: k.me, tanggal, waktu });
     if (!coba.ok) return { status: 'ditolak', id, alasan: coba.galat };
@@ -513,11 +575,13 @@ function idTaskDari(e, judul) {
   return (baris.find(t => t.title === judul) || baris[0]).id;
 }
 
+const kolomKerja = x => ({ ...(x.mulaiKerja ? { mulaiKerja: x.mulaiKerja } : {}), ...(x.selesaiKerja ? { selesaiKerja: x.selesaiKerja } : {}) });
+
 /* Menulis satu butir yang sudah lolos periksaSemua: buat task, lalu aksi statusnya. Keadaan k
    (hasil klien.muat()) disamakan dengan perubahan yang dikembalikan server, jadi butir
    berikutnya tak perlu menarik data lagi. */
 async function tulisButir(klien, k, x, { tanggal, folder, rekap }) {
-  const hasil = { id: x.id, status: 'dibuat', judul: x.judul, jalur: x.jalur, proyek: x.proyek, inisiatif: x.inisiatif, sub: x.sub, pic: x.pic, task: '', statusTask: 'Antre', peringatan: [...x.peringatan] };
+  const hasil = { id: x.id, status: 'dibuat', judul: x.judul, jalur: x.jalur, proyek: x.proyek, inisiatif: x.inisiatif, sub: x.sub, pic: x.pic, task: '', statusTask: 'Antre', ...kolomKerja(x), peringatan: [...x.peringatan] };
   let e;
   try {
     e = await klien.ubah('taskBaru', { f: x.f }, { id: idPerintah(x.kunci, 'baru'), hari: tanggal, k });
@@ -542,7 +606,7 @@ async function tulisButir(klien, k, x, { tanggal, folder, rekap }) {
     if (!t) { hasil.peringatan.push(`Status tidak diubah: ${task} tidak ditemukan lagi di data.`); break; }
     if (urutStatus(t.status) >= urutStatus(l.ke)) continue;   // sudah sampai (atau lewat): jangan diulang
     try {
-      const e2 = await klien.ubah('terapkanAksi', { task, kunci: l.kunci, catatan: '' }, { id: idPerintah(x.kunci, l.kunci), hari: tanggal, k });
+      const e2 = await klien.ubah('terapkanAksi', isiLangkah(x, task, l), { id: idPerintah(x.kunci, l.kunci), hari: tanggal, k });
       if (e2.ulang) Object.assign(k, await klien.muat());
       else if (e2.ubah) I.terapkanUbah(k.data, e2.ubah);
       lanjut++;
@@ -558,6 +622,10 @@ async function tulisButir(klien, k, x, { tanggal, folder, rekap }) {
   const akhir = tugas();
   hasil.statusTask = akhir ? akhir.status : 'Antre';
   if (!ulang && hasil.statusTask !== x.statusTask && !hasil.peringatan.some(p => /^(Status|Terputus)/.test(p))) hasil.peringatan.push(`Status akhir ${hasil.statusTask}, bukan ${x.statusTask}.`);
+  // Jaring terakhir: tanggal kerja yang dikirim harus benar-benar tersimpan di task-nya.
+  if (akhir && ((x.mulaiKerja && !akhir.mulaiKerja) || (x.selesaiKerja && I.selesai(akhir) && !akhir.selesaiKerja))) {
+    hasil.peringatan.push(`Tanggal kerja tidak tersimpan di ${task}, jadi task ini terhitung pada waktu inputnya. Perbaiki lewat "Isi tanggal kerja" di ProductTrack.`);
+  }
   // Tercatat sebagai selesai kecuali terputus: yang terputus dilanjutkan jalan ulang (ID perintahnya tetap).
   if (!hasil.bisaDiulang) {
     rekap.butir[x.kunci] = { task, status: hasil.statusTask, diminta: x.statusTask, pada: klien.jam() };
@@ -584,7 +652,7 @@ async function proses(klien, { tanggal, butir, uji = false, folder }) {
     if (p.status === 'ditolak') hasil.push({ id: p.id, status: 'ditolak', alasan: p.alasan });
     else if (p.status === 'dilewati') hasil.push({ id: p.id, status: 'dilewati', task: p.task, alasan: p.alasan });
     else if (uji) {
-      hasil.push({ id: p.id, status: 'sah', judul: p.judul, jalur: p.jalur, proyek: p.proyek, inisiatif: p.inisiatif, sub: p.sub, pic: p.pic, statusTask: p.statusTask, ...(p.peringatan.length ? { peringatan: p.peringatan } : {}) });
+      hasil.push({ id: p.id, status: 'sah', judul: p.judul, jalur: p.jalur, proyek: p.proyek, inisiatif: p.inisiatif, sub: p.sub, pic: p.pic, statusTask: p.statusTask, ...kolomKerja(p), ...(p.peringatan.length ? { peringatan: p.peringatan } : {}) });
     } else hasil.push(await tulisButir(klien, k, p, { tanggal, folder, rekap }));
   }
   return { tanggal, uji, hasil };
@@ -599,7 +667,7 @@ async function buatSatu(klien, a) {
   const butir = {
     id: a.id ? String(a.id) : 'mcp-' + crypto.createHash('sha1').update(dasar).digest('hex').slice(0, 12),
     judul: a.judul, jalur: a.jalur, proyek: a.proyek, inisiatif: a.inisiatif, sub: a.sub, pic: a.pic, tenggat: a.tenggat, status: a.status,
-    deskripsi: a.deskripsi, output: a.output, bukti: a.bukti, pendukung: a.pendukung,
+    deskripsi: a.deskripsi, output: a.output, bukti: a.bukti, pendukung: a.pendukung, mulaiKerja: a.mulaiKerja, selesaiKerja: a.selesaiKerja,
   };
   const r = await proses(klien, { tanggal, butir: [butir], uji: false, folder: klien.folderData });
   const x = r.hasil[0];
@@ -610,12 +678,17 @@ async function buatSatu(klien, a) {
 /* ---------- Teks hasil ---------- */
 
 const NAMA_JALUR = { proyek: 'proyek', rutin: 'rutin' };
+const teksKerja = x => {
+  const a = x.mulaiKerja, z = x.selesaiKerja;
+  const isi = a && z && a !== z ? `${a} s.d. ${z}` : a || z;
+  return isi ? ` · dikerjakan ${isi.split('T').join(' ')}` : '';
+};
 function barisButir(x) {
   const judul = x.judul ? ` · ${K.potong(x.judul, 60)}` : '';
   const letak = x => [x.inisiatif ? `inisiatif ${x.inisiatif}` : NAMA_JALUR[x.jalur], x.proyek, x.sub].filter(Boolean).join(' ');
   const baris = [];
-  if (x.status === 'dibuat') baris.push(`  • ${x.id} · dibuat ${x.task} · ${x.statusTask}${judul}`);
-  else if (x.status === 'sah') baris.push(`  • ${x.id} · sah (${letak(x)}) · akan ${x.statusTask}${judul}`);
+  if (x.status === 'dibuat') baris.push(`  • ${x.id} · dibuat ${x.task} · ${x.statusTask}${teksKerja(x)}${judul}`);
+  else if (x.status === 'sah') baris.push(`  • ${x.id} · sah (${letak(x)}) · akan ${x.statusTask}${teksKerja(x)}${judul}`);
   else if (x.status === 'dilewati') baris.push(`  • ${x.id || '(tanpa id)'} · dilewati · ${x.alasan}`);
   else baris.push(`  • ${x.id || '(tanpa id)'} · DITOLAK · ${x.alasan}`);
   for (const p of x.peringatan || []) baris.push(`      ! ${p}`);
@@ -633,7 +706,7 @@ function teksHasilSatu(x) {
   if (x.status === 'dilewati') return `Butir ini sudah dibuat sebagai ${x.task}; tidak dibuat lagi.`;
   const orang = I.orang(x.pic).pendek;
   const letak = [x.inisiatif ? `inisiatif ${x.inisiatif}` : x.jalur === 'proyek' ? `proyek ${x.proyek}` : 'rutin', x.sub].filter(Boolean).join(' · ');
-  const out = [`${x.task} dibuat untuk ${orang} · ${letak} · status ${x.statusTask}. Tampil di ProductTrack dengan tanda AI.`];
+  const out = [`${x.task} dibuat untuk ${orang} · ${letak} · status ${x.statusTask}${teksKerja(x)}. Tampil di ProductTrack dengan tanda AI.`];
   for (const p of x.peringatan || []) out.push('Peringatan: ' + p);
   return out.join('\n');
 }
@@ -709,6 +782,6 @@ function tujuanKeluaran(arg, bawaan) {
 }
 
 module.exports = {
-  BATAS, KOLOM, tanggalSah, statusJalur, rantaiStatus, susunPilihan, ringkasPilihan, teksPilihan, periksaButir, periksaSemua, simulasi, kunciRekap, idPerintah,
+  BATAS, KOLOM, tanggalSah, dukungTanggalKerja, tanggalKerjaButir, statusJalur, rantaiStatus, susunPilihan, ringkasPilihan, teksPilihan, periksaButir, periksaSemua, simulasi, kunciRekap, idPerintah,
   bacaRekap, tulisRekap, tulisJson, tulisButir, proses, buatSatu, barisButir, barisHasil, teksHasilSatu, bacaBerkasButir, hasilBerkas, bacaArgumen, opsiKlien, tujuanKeluaran,
 };

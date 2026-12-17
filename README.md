@@ -537,7 +537,8 @@ Halaman pendukung, setara v1:
 Permintaan user: rekap apa yang sudah dikerjakan, untuk dibaca sendiri, dikirim staff ke Lead dan
 Lead ke Manager, dan jadi bahan KPI. Semuanya dari data yang sudah ada: task selesai, hasil kerja,
 tautan bukti, setoran ke rancangan paket, serta pembaruan Pengembangan beserta angka kerja dan
-tanggapannya. Tak ada isian baru dan tak ada data baru yang disimpan.
+tanggapannya. Tak ada isian baru dan tak ada data baru yang disimpan. Sejak 2.63.0 harinya mengikuti
+tanggal kerja; lihat bagian berikutnya.
 
 - **Halaman Rekap Saya** (Ruang Saya, semua peran). Periode minggu ini, minggu lalu, bulan ini,
   bulan lalu, atau rentang pilihan sendiri. Seperti Laporan, yang selesai dihitung dalam periode,
@@ -564,6 +565,33 @@ tanggapannya. Tak ada isian baru dan tak ada data baru yang disimpan.
   dengan PDF catatan (`cetakPdf`), jadi hitam-putih di tema apa pun.
 - Aturannya `Inti.rekapKerja`, `kelompokRekap`, `rentangRekap`, `wadahTask`; diuji di
   `test/rekap.test.js`.
+
+### Tanggal kerja untuk input susulan (2.63.0)
+
+Permintaan user: pekerjaan yang diinput belakangan terhitung pada hari ia dikerjakan. Contohnya
+pekerjaan 25 November yang diinput 17 Desember masuk rekap November, bukan Desember, dan tidak
+ditandai lewat tenggat.
+
+- **Datanya** dua isian opsional di task, `mulaiKerja` dan `selesaiKerja` (epoch ms, dibaca sebagai
+  waktu Asia/Jakarta; pukul 00.00 = tanpa jam). `createdAt` dan `selesaiAt` tetap waktu input yang
+  asli. Tanpa kolom baru dan tanpa migrasi: tersimpan di jurnal data real dan `_payload` MySQL.
+  Ekspor-impor data contoh lewat spreadsheet tidak membawanya.
+- **Satu fungsi** untuk tanggal efektif, `Inti.waktuEfektif(t, 'mulai' | 'selesai')` (dan harinya,
+  `hariEfektif`): tanggal kerja kalau ada, selain itu waktu input. Dipakai semua rekap, Laporan,
+  Dashboard, kolom Selesai di Kanban, Timeline, riwayat dan *terakhir diperbarui* inisiatif, ekspor
+  CSV, dan tepat waktu (`lewatTenggat`). **Notifikasi, log, dan penomoran tetap memakai waktu input.**
+  Tampilan atau hitungan baru yang bertanya "kapan dikerjakan" harus lewat fungsi ini.
+- **Mengisinya**: **Tanggal pengerjaan** di form Tambah pembaruan dan task rutin; **Kapan selesai
+  dikerjakan?** saat task yang dikerjakan sebelum hari ini ditandai selesai (bawaannya tanggal
+  kerjanya); **Ubah tanggal kerja** di detail task. Koreksi dicatat di log beserta nilai lama dan
+  baru, dan tidak memajukan `updatedAt`. Membuka kembali task menghapus tanggal selesainya.
+- **Batasan** (`bolehTanggalKerja`, `periksaWaktuKerja`), diperiksa di server terhadap jam server:
+  hanya pembaruan Pengembangan dan task rutin, hanya PIC-nya sendiri, tidak mendatang, selesai tidak
+  sebelum mulai, paling lama 60 hari ke belakang. Task proyek, hasil permintaan ke tim DAE, dan
+  penugasan Manager tidak termasuk karena ditinjau orang lain.
+- **Agen**: server mengumumkan kemampuannya di `muatContoh` (`fitur`, dari `Inti.FITUR`). Agen hanya
+  menulis penanda `tanggalKerja` dan mengirim tanggal kerja kalau server menyebutnya. Rinciannya di
+  `agen/README.md`.
 
 ### Komunikasi bersama
 

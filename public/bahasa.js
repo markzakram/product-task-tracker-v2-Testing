@@ -27,6 +27,33 @@
   'use strict';
 
   const EN = {
+    /* Tanggal kerja untuk input susulan (2.63.0). */
+    'Diinput {tanggal}': 'Entered {tanggal}',
+    'Dikerjakan {tanggal}': 'Worked on {tanggal}',
+    'Ubah tanggal kerja': 'Edit work date',
+    'Isi tanggal kerja': 'Set work date',
+    'Tanggal pengerjaan (opsional)': 'Work date (optional)',
+    'Untuk pekerjaan yang baru diinput sekarang, isi tanggal mulai dikerjakan (paling lama {n} hari ke belakang). Rekap dan laporan memakai tanggal ini; waktu input tetap tercatat.': 'For work you are only entering now, set the date it was started (up to {n} days back). Recaps and reports use this date; the entry time is still kept.',
+    'Kapan selesai dikerjakan?': 'When was the work finished?',
+    'Task ini dikerjakan mulai {tanggal}. Rekap dan laporan memakai tanggal selesai yang Anda isi; waktu input tetap tercatat.': 'This task was started on {tanggal}. Recaps and reports use the finish date you set; the entry time is still kept.',
+    'Tanggal kerja': 'Work dates',
+    'Tanggal ini dipakai di rekap, laporan, dan riwayat pembaruan. Paling lama {n} hari ke belakang, waktu Jakarta. Kosongkan tanggalnya untuk kembali memakai waktu input. Perubahannya dicatat di Riwayat.': 'These dates are used in recaps, reports, and the update history. Up to {n} days back, Jakarta time. Clear a date to go back to the entry time. Changes are logged in History.',
+    'Jam (opsional)': 'Time (optional)',
+    'Mulai dikerjakan': 'Work started',
+    'Selesai dikerjakan': 'Work finished',
+    'Tanggal selesai ditanyakan saat task ditandai selesai.': 'The finish date is asked when the task is marked done.',
+    'Isi tanggal selesainya dulu.': 'Set the finish date first.',
+    'Tanggal kerja {id} disimpan.': 'Work dates for {id} saved.',
+    'Tanggal pengerjaan': 'The work date',
+    'Tanggal mulai': 'The start date',
+    'Tanggal selesai': 'Finish date',
+    '{tanggal} tidak boleh mendatang.': '{tanggal} can\'t be in the future.',
+    '{tanggal} paling lama {n} hari ke belakang.': '{tanggal} can be at most {n} days back.',
+    '{tanggal} tidak valid.': '{tanggal} isn\'t valid.',
+    'Tanggal pengerjaan hanya untuk pembaruan Pengembangan dan task rutin. Task yang perlu ditinjau memakai waktu input.': 'Work dates are only for Development updates and routine tasks. Tasks that need a review use the entry time.',
+    'Tanggal pengerjaan hanya bisa diisi PIC task itu sendiri.': 'Only the task\'s own PIC can set its work dates.',
+    'Tanggal selesai tidak boleh sebelum tanggal mulai.': 'The finish date can\'t be before the start date.',
+    'Tanggal selesai diisi setelah task ditandai selesai.': 'Set the finish date after the task is marked done.',
     /* Rekap kerja (2.62.0): Rekap Saya, rekap tim/divisi, rekap inisiatif, salin teks dan PDF. */
     'Rekap inisiatif hanya untuk yang bisa membuka Pengembangan.': 'Initiative recaps are only for people who can open Development.',
     'Rekap {nama}': '{nama} recap',

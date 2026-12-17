@@ -268,6 +268,8 @@ const ALAT = [
         output: { ...teks, description: 'ringkasan hasil kerja (maks. 200 karakter; wajib untuk status Ditinjau)' },
         bukti: { type: 'array', items: teks, description: 'hash commit atau path file; ditulis di Keterangan task' },
         tanggal: { ...teks, description: 'tanggal pekerjaan YYYY-MM-DD; bawaan hari ini' },
+        mulaiKerja: { ...teks, description: 'kapan mulai dikerjakan, YYYY-MM-DDTHH:MM waktu Asia/Jakarta (hanya rutin dan inisiatif, PIC Ali, paling lama 60 hari ke belakang). Kosong dan tanggal sudah lewat = tanggal itu' },
+        selesaiKerja: { ...teks, description: 'kapan selesai dikerjakan, format sama; hanya untuk status Selesai' },
       },
       required: ['judul', 'jalur'], additionalProperties: false,
     },

@@ -1,15 +1,41 @@
 # Changelog — ProductTrack v2
 
-## Belum dirilis — Agen mencoba ulang sendiri saat koneksi tersendat (2026-11-29)
+## Ikut 2.63.0 — Agen mencoba ulang sendiri saat koneksi tersendat (2026-11-29)
 
 - Klien agen (`agen/klien.js`, dipakai Agent Office untuk **Muat pilihan**, mengirim usulan task, ringkasan, dan pengingat) mencoba ulang sendiri bila sambungan ke ProductTrack tak sempat terbuka atau DNS tak menjawab (`UND_ERR_CONNECT_TIMEOUT`, `ENOTFOUND`, `EAI_AGAIN`, jaringan tak terjangkau): jeda 1 lalu 3 detik, paling banyak 3 kali. Kalau tetap gagal, pesannya menyebut `sudah dicoba 3 kali`.
 - Hanya galat yang pasti terjadi sebelum permintaan terkirim yang diulang, jadi aksi yang menulis tak pernah tergandakan. Batas waktu, sambungan putus di tengah, dan server menolak tetap langsung dilaporkan.
 
-## Belum dirilis — Agen rekap mengikuti hierarki Pengembangan (2026-10-22)
+## Ikut 2.63.0 — Agen rekap mengikuti hierarki Pengembangan (2026-10-22)
 
 - Pilihan task agen (CLI dan MCP yang dipakai Piastri/Agent Office) menampilkan jalur inisiatif/subinisiatif lengkap dalam urutan pohon. Format JSON v2 menambah `induk`, `tingkat`, dan `namaJalur`; task tetap memakai `jalur: rutin` dan ID `inisiatif` tujuan.
 - Nama anak yang sama dapat dibedakan dengan jalur lengkap; nama pendek ambigu tetap ditolak. Status setiap wadah tetap mandiri. Pemindahan wadah memperbarui jalur pilihan tanpa mengganti ID atau menggandakan task rekap.
 - Petunjuk agen, metadata pekerjaan Agent Office, dokumentasi kontrak, serta tes CLI/MCP dan pembuatan task ikut diperbarui.
+
+## 2.63.0 — Tanggal kerja untuk input susulan (2026-12-17)
+
+Permintaan user: pekerjaan November yang baru diinput Desember terhitung di Desember dan ditandai
+lewat tenggat, karena ProductTrack hanya mengenal waktu input.
+
+- **Tanggal kerja.** Task bisa membawa kapan pekerjaannya dimulai dan selesai (tanggal, jam
+  opsional, waktu Jakarta). Rekap Saya, rekap tim, rekap inisiatif, Laporan, Dashboard, riwayat
+  pembaruan, *terakhir diperbarui*, Timeline, ekspor CSV, dan hitungan tepat waktu memakai tanggal
+  itu. Waktu input yang asli tetap tersimpan dan tetap dipakai notifikasi, log, dan penomoran.
+- **Tambah pembaruan** (dan task rutin) punya isian **Tanggal pengerjaan**, bawaannya hari ini.
+- Task yang dikerjakan sebelum hari ini ditanya **Kapan selesai dikerjakan?** saat ditandai selesai.
+  Bawaannya tanggal kerjanya (keputusan user).
+- Tanggal kerja tampil sebagai tanggal utama, dengan **Diinput 17 Des 2026** kalau harinya berbeda.
+- **Ubah tanggal kerja** di detail task untuk mengoreksinya. Nilai lama dan baru tercatat di Riwayat.
+- **Batasan, diperiksa di server**: hanya pembaruan Pengembangan dan task rutin, hanya PIC-nya
+  sendiri, tidak mendatang, selesai tidak sebelum mulai, dan paling lama 60 hari ke belakang. Task
+  proyek, hasil permintaan ke tim DAE, dan penugasan Manager tetap memakai waktu input karena
+  ditinjau orang lain.
+- **Agen**: berkas usulan dan alat `buat_task` menerima `mulaiKerja` dan `selesaiKerja`. Kalau
+  kosong dan tanggal rekapnya sudah lewat, dipakai tanggal rekap. `pilihan-task.json` memuat
+  `"tanggalKerja": true` hanya kalau servernya mendukung; server yang belum mendukung membuat butir
+  bertanggal lampau ditolak dengan alasannya, bukan dibuat dengan tanggal yang salah.
+- Data lama tidak berubah, dan tidak ada migrasi: tanggal kerja tersimpan di jurnal data real.
+- Aturannya di `public/inti.js` (`waktuEfektif`, `hariEfektif`, `ubahTanggalKerja`), diuji di
+  `test/tanggal-kerja.test.js`, `test/agen-task.test.js`, dan `test/agen-task-e2e.test.js`.
 
 ## 2.62.0 — Rekap kerja: Rekap Saya, rekap tim, dan rekap inisiatif (2026-12-11)
 

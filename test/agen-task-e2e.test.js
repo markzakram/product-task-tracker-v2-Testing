@@ -389,6 +389,52 @@ test('buat-task.js terhadap server yang belum diperbarui: GAGAL dengan petunjuk 
   assert.ok(I.AKSI_AGEN.includes('taskBaru'));
 });
 
+test('tanggal kerja (2.63.0): butir rekap lama dibuat pada tanggal pengerjaannya lewat server; penanda di pilihan-task.json mengikuti server', async () => {
+  sheetV2();
+  const { nynda } = await siapkanReal();
+  const { srv, alamat } = await nyalakanServer();
+  const folder = folderSementara();
+  const lalu = I.tambahHari(HARI, -22);
+  const butir = [
+    { id: `${lalu}:skd-generator:revisi`, judul: 'Revisi generator', jalur: 'rutin', inisiatif: 'INI-001', status: 'Selesai', mulaiKerja: `${lalu}T09:00`, selesaiKerja: `${lalu}T15:30` },
+    { id: `${lalu}:skd-generator:fitur`, judul: 'Fitur generator', jalur: 'rutin', inisiatif: 'INI-001', status: 'Selesai' },
+  ];
+  try {
+    const env = { PT_ALAMAT: alamat, AGEN_KUNCI: KUNCI, AGEN_DATA: path.join(folder, 'data') };
+    const berkas = tulisBerkas(folder, 'u.json', { tanggal: lalu, butir });
+    const pilihan = path.join(folder, 'p.json');
+    // Server sebelum 2.63.0: tanpa penanda, dan tak ada task yang dibuat dengan tanggal yang salah.
+    I.FITUR.tanggalKerja = undefined;
+    try {
+      assert.equal((await jalankanSkrip('pilihan-task.js', ['--keluaran', pilihan], env)).kode, 0);
+      assert.equal('tanggalKerja' in bacaJson(pilihan), false);
+      const seq = await nomorTerakhir(nynda);
+      const lama = await jalankanSkrip('buat-task.js', ['--berkas', berkas], env);
+      assert.match(lama.keluar, /HASIL: 0 task dibuat, 2 ditolak\n$/, lama.keluar);
+      assert.match(lama.keluar, /belum mendukung tanggal kerja/);
+      assert.equal(await nomorTerakhir(nynda), seq);
+    } finally { I.FITUR.tanggalKerja = true; }
+
+    assert.equal((await jalankanSkrip('pilihan-task.js', ['--keluaran', pilihan], env)).kode, 0);
+    assert.equal(bacaJson(pilihan).tanggalKerja, true);
+    const r = await jalankanSkrip('buat-task.js', ['--berkas', berkas], env);
+    assert.match(r.keluar, /HASIL: 2 task dibuat, 0 ditolak\n$/, r.keluar);
+    assert.match(r.keluar, /dibuat PRD-002 · Selesai · dikerjakan \d{4}-\d\d-\d\d 09:00 s\.d\. \d{4}-\d\d-\d\d 15:30 · Revisi generator/);
+    const d = await dataServer(nynda);
+    const [a, b] = ['PRD-002', 'PRD-003'].map(id => d.tasks.find(t => t.id === id));
+    assert.deepEqual([I.teksWaktuKerja(a.mulaiKerja), I.teksWaktuKerja(a.selesaiKerja), I.teksWaktuKerja(b.mulaiKerja), I.teksWaktuKerja(b.selesaiKerja)], [`${lalu}T09:00`, `${lalu}T15:30`, lalu, lalu]);
+    assert.ok([a, b].every(t => I.isoHari(t.selesaiAt) === HARI && !I.lewatTenggat(t) && I.hariEfektif(t) === lalu));
+    const rekap = (dari, sampai) => I.rekapKerja(d, { ids: ['ali'], dari, sampai, hariIni: HARI }).butir.map(x => x.t.id).sort();
+    assert.deepEqual([rekap(lalu, lalu), rekap(HARI, HARI)], [['PRD-002', 'PRD-003'], []]);
+    const ulang = await jalankanSkrip('buat-task.js', ['--berkas', berkas], env);
+    assert.match(ulang.keluar, /HASIL: 0 task dibuat, 0 ditolak \(2 dilewati\)\n$/);
+    assert.equal((await dataServer(nynda)).tasks.length, d.tasks.length);
+  } finally {
+    srv.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('buat-task.js: butir yang menunggu fase sebelumnya ditolak dengan alasannya, berlaku juga terhadap butir lain di berkas yang sama', async () => {
   sheetV2();
   const { nynda } = await siapkanReal();

@@ -73,7 +73,7 @@ function rekapTim(k) {
   const revisi = aktif.filter(t => label(t) === 'Revisi').sort(urutTenggat);
   const ditinjau = aktif.filter(t => t.status === 'Ditinjau').sort(urutTenggat);
   const { dari } = I.rentang('minggu', k.hari);
-  const selesaiMinggu = semua.filter(t => I.selesai(t) && I.isoHari(t.selesaiAt) >= dari);
+  const selesaiMinggu = semua.filter(t => I.selesai(t) && I.hariEfektif(t) >= dari);
 
   const w = penulis(`Rekap tim ${l.label} · ${K.tglPanjang(k.hari)} · ${sumber(k)}`);
   w.baris.push('', `Anggota: ${l.anggota.map(K.pendek).join(', ')}${l.staff.length ? '' : ' (belum ada staff di ProductTrack)'}${l.nonaktif.length ? ` · nonaktif: ${l.nonaktif.map(K.pendek).join(', ')}` : ''}`);
@@ -225,7 +225,7 @@ function laporanMingguan(k, kunci = 'minggu') {
   const tinjauan = semua.flatMap(t => (t.tinjauan || []).filter(r => dalam(r.at)).map(r => ({ t, r })));
   const diajukan = tinjauan.filter(x => x.r.action === 'Diajukan' && l.anggota.includes(x.r.by));
   const ditinjauSaya = k.data.tasks.flatMap(t => (t.tinjauan || []).filter(r => dalam(r.at) && r.by === k.me && (r.action === 'Disetujui' || r.action === 'Dikembalikan')).map(r => ({ t, r })));
-  const selesai = lp.baris.flatMap(b => b.selesai).sort((a, b) => a.selesaiAt - b.selesaiAt);
+  const selesai = lp.baris.flatMap(b => b.selesai).sort((a, b) => I.waktuEfektif(a) - I.waktuEfektif(b));
   const telat = lp.baris.flatMap(b => b.telat).sort(urutTenggat);
   const tertahan = lp.baris.flatMap(b => b.tertahan).sort(urutTenggat);
   const dasar = kunci === 'lalu' ? sampai : k.hari;
@@ -246,7 +246,7 @@ function laporanMingguan(k, kunci = 'minggu') {
     ] } },
     { judul: 'Per orang', tabel: { kolom: ['Orang', 'Selesai', 'Tepat waktu', 'Baru', 'Aktif', 'Telat'],
       baris: lp.baris.filter(b => !l.nonaktif.includes(b.id) || b.aktif || b.selesai.length).map(b => [K.pendek(b.id) + (l.nonaktif.includes(b.id) ? ' (nonaktif)' : ''), String(b.selesai.length), String(b.tepat), String(b.baru), String(b.aktif), String(b.telat.length)]) } },
-    { judul: 'Selesai', daftar: selesai.map(t => `${t1(t)} (${K.pendek(t.pic)}, ${K.tglPendek(I.isoHari(t.selesaiAt))})`), kosong: 'Belum ada task yang selesai di periode ini.' },
+    { judul: 'Selesai', daftar: selesai.map(t => `${t1(t)} (${K.pendek(t.pic)}, ${K.tglPendek(I.hariEfektif(t))})`), kosong: 'Belum ada task yang selesai di periode ini.' },
     { judul: 'Diajukan, menunggu tinjauan', daftar: diajukan.filter(x => x.t.status === 'Ditinjau').map(x => `${t1(x.t)} (${K.pendek(x.r.by)}, ${ditinjauOleh(x.t, k)})`), kosong: 'Tidak ada.' },
     { judul: `Tinjauan oleh ${K.pendek(k.me)}`, daftar: ditinjauSaya.map(x => `${t1(x.t)}: ${x.r.action.toLowerCase()}${x.r.note ? ` ("${K.potong(x.r.note, 90)}")` : ''}`), kosong: 'Tidak ada tinjauan di periode ini.' },
     { judul: 'Terlambat & tertahan', daftar: [

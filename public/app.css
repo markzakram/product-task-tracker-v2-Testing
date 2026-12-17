@@ -2830,6 +2830,12 @@ a.ini-chip:hover { border-color: var(--biru-garis); }
 .rkp-butir-judul:hover { color: var(--biru); text-decoration: underline; text-underline-offset: 2px; }
 .rkp-butir-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; font-size: calc(12px * var(--skala-huruf)); color: var(--redup); }
 .rkp-lewat { color: var(--kuning); font-weight: 600; }
+
+/* Tanggal kerja (2.63.0): waktu pengerjaan task yang diinput belakangan. */
+.diinput { font-style: italic; }
+.tanggal-kerja > span { display: inline-flex; align-items: flex-start; gap: 6px; }
+.tanggal-kerja > span svg { flex: none; margin-top: 2px; }
+.tanggal-kerja .tautan-kecil { display: inline-flex; align-items: center; gap: 4px; }
 .rkp-hasil { margin: 0; font-size: calc(13px * var(--skala-huruf)); color: var(--tinta-2); line-height: 1.5; overflow-wrap: anywhere; }
 .rkp-hasil b { color: var(--tinta); }
 .rkp-hasil.kosong { color: var(--kuning); font-style: italic; }

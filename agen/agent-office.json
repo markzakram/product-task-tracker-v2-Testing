@@ -88,7 +88,7 @@
       "kata_kunci": ["pilihan form task", "pilihan task", "form tambah task", "pilihan tambah task", "pilihan form tambah task"],
       "wajib_salah_satu": ["pilihan form task", "pilihan task", "form tambah task", "pilihan tambah task"],
       "perintah": ["pilihan-task.js"],
-      "catatan": ["hanya membaca ProductTrack: proyek aktif, sub-stage proyek dan rutin, Pengembangan DAE (inisiatif/subinisiatif beserta jalur lengkap), orang yang boleh jadi PIC, status awal yang sah, dan aturan tenggat; ditulis ke agen/.data/pilihan-task.json"],
+      "catatan": ["hanya membaca ProductTrack: proyek aktif, sub-stage proyek dan rutin, Pengembangan DAE (inisiatif/subinisiatif beserta jalur lengkap), orang yang boleh jadi PIC, status awal yang sah, aturan tenggat, dan penanda tanggalKerja bila servernya mendukung tanggal kerja; ditulis ke agen/.data/pilihan-task.json"],
       "hasil": "^(?:BERKAS|HASIL): (.+)$",
       "ringkasan": "Pilihan form task",
       "batas_menit": 2

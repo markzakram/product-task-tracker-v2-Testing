@@ -385,6 +385,138 @@
     if (d && d !== String(lama == null ? '' : lama).trim() && /^\d{4}-\d{2}-\d{2}$/.test(d) && akhirPekan(d)) throw new Error(TENGGAT_AKHIR_PEKAN);
   }
 
+  /* ---------- Tanggal kerja (2.63.0, permintaan user) ----------
+     Pekerjaan yang diinput belakangan (mis. rekap November yang baru dimasukkan Desember) boleh
+     membawa waktu pengerjaannya: t.mulaiKerja dan t.selesaiKerja (epoch ms, dibaca sebagai waktu
+     Asia/Jakarta). createdAt dan selesaiAt tetap waktu input yang asli; notifikasi, log, dan
+     penomoran memakai yang asli. Semua yang menghitung KAPAN pekerjaan terjadi (Laporan, rekap,
+     linimasa Pengembangan, grafik mingguan, tepat waktu, urutan) lewat waktuEfektif/hariEfektif.
+     Tersimpan di jurnal data real dan _payload MySQL, tanpa kolom baru (seperti penugasan).
+     Hari selalu dihitung di WIB, bukan zona mesin: server berjalan di UTC, jadi pukul 00.00–07.00
+     WIB di sana masih hari sebelumnya. Jam 00:00 berarti "tanggalnya saja, tanpa jam". */
+  const GESER_WIB = 7 * 36e5;
+  const BATAS_MUNDUR_KERJA = 60;
+  const isoWib = ms => (Number(ms) > 0 ? new Date(Number(ms) + GESER_WIB).toISOString() : '');
+  const hariWib = ms => isoWib(ms).slice(0, 10);
+  const jamWib = ms => isoWib(ms).slice(11, 16);
+  /* "YYYY-MM-DDTHH:MM" atau "YYYY-MM-DD" (waktu Asia/Jakarta) → epoch ms; 0 kalau tak sah. */
+  function bacaWaktuKerja(nilai) {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:T([01]\d|2[0-3]):([0-5]\d))?$/.exec(String(nilai == null ? '' : nilai).trim());
+    if (!m) return 0;
+    const ms = Date.parse(`${m[1]}T${m[2] || '00'}:${m[3] || '00'}:00+07:00`);
+    return Number.isFinite(ms) && hariWib(ms) === m[1] ? ms : 0;
+  }
+  const adaJamKerja = ms => !!ms && jamWib(ms) !== '00:00';
+  /* Kebalikan bacaWaktuKerja; yang tanpa jam ditulis tanggalnya saja. '' bila kosong. */
+  const teksWaktuKerja = ms => (!ms ? '' : adaJamKerja(ms) ? `${hariWib(ms)}T${jamWib(ms)}` : hariWib(ms));
+  const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const tanggalCatat = ms => {
+    const [y, b, h] = hariWib(ms).split('-').map(Number);
+    return y ? `${h} ${BULAN_PENDEK[b - 1]} ${y}${adaJamKerja(ms) ? ' ' + jamWib(ms).replace(':', '.') : ''}` : '—';
+  };
+  /* Hanya task di luar proyek yang tanpa tinjauan: pembaruan Pengembangan dan task rutin. Task
+     proyek, hasil permintaan ke tim DAE, dan penugasan Manager ditinjau orang lain, jadi waktunya
+     selalu waktu input (memundurkannya akan mengubah hitungan tepat waktunya). */
+  const jenisTanggalKerja = t => !!t && t.lane !== 'proyek' && !t.project && !t.permintaanDae && !t.penugasan;
+  const bolehTanggalKerja = (t, me) => jenisTanggalKerja(t) && t.status !== 'Ditinjau' && t.pic === me && ORANG_PER_ID.has(me) && !menungguAmbil(t);
+  /* SATU fungsi untuk tanggal efektif: waktu pengerjaan kalau ada, selain itu waktu input.
+     sisi = 'mulai' atau 'selesai'. 0 bila belum. */
+  function waktuEfektif(t, sisi = 'selesai') {
+    const kerja = jenisTanggalKerja(t) ? Number(sisi === 'mulai' ? t.mulaiKerja : t.selesaiKerja) || 0 : 0;
+    return kerja || Number(sisi === 'mulai' ? t.createdAt : t.selesaiAt) || 0;
+  }
+  const pakaiTanggalKerja = (t, sisi = 'selesai') => jenisTanggalKerja(t) && !!Number(sisi === 'mulai' ? t.mulaiKerja : t.selesaiKerja);
+  /* Harinya (YYYY-MM-DD): waktu pengerjaan di WIB, waktu input seperti biasa. */
+  const hariEfektif = (t, sisi = 'selesai') => (pakaiTanggalKerja(t, sisi) ? hariWib(waktuEfektif(t, sisi)) : isoHari(waktuEfektif(t, sisi)));
+  /* Hari input yang perlu disebut di samping tanggal kerja ("Diinput 17 Des 2026"); '' bila sama. */
+  function hariInput(t, sisi = selesai(t) ? 'selesai' : 'mulai') {
+    if (!pakaiTanggalKerja(t, sisi)) return '';
+    const input = isoHari(sisi === 'mulai' ? t.createdAt : t.selesaiAt);
+    return input && input !== hariEfektif(t, sisi) ? input : '';
+  }
+  /* Terakhir bergerak, menurut tanggal kerjanya. Task yang masih berjalan dan disentuh lagi pada
+     hari lain sesudah diinput memang bergerak hari itu, jadi dihitung apa adanya. */
+  function terakhirEfektif(t) {
+    const asli = Math.max(Number(t.updatedAt) || 0, Number(t.selesaiAt) || 0);
+    if (selesai(t)) return pakaiTanggalKerja(t) ? waktuEfektif(t) : asli;
+    if (!pakaiTanggalKerja(t, 'mulai') || hariWib(asli) > hariWib(t.createdAt)) return asli;
+    return waktuEfektif(t, 'mulai');
+  }
+  /* Satu isian tanggal kerja yang baru atau diubah: format, tidak mendatang, paling lama 60 hari ke
+     belakang. waktu = jam server (bukan p.hari, yang dikirim pengirimnya). */
+  function periksaWaktuKerja(nilai, nama, waktu) {
+    const ms = bacaWaktuKerja(nilai);
+    if (!ms) throw new Error(`${nama} tidak valid. Pakai format YYYY-MM-DD atau YYYY-MM-DDTHH:MM (waktu Asia/Jakarta).`);
+    if (ms > waktu) throw new Error(`${nama} tidak boleh mendatang.`);
+    if (hariWib(ms) < tambahHari(hariWib(waktu), -BATAS_MUNDUR_KERJA)) throw new Error(`${nama} paling lama ${BATAS_MUNDUR_KERJA} hari ke belakang.`);
+    return ms;
+  }
+  /* Selesai sebelum mulai? Jamnya dibandingkan hanya kalau keduanya memang jam pengerjaan; waktu
+     input bukan jam mulai, jadi terhadapnya cukup harinya. */
+  function urutKerjaSalah(mulaiKerja, createdAt, selesaiKerja, selesaiAt) {
+    const akhir = selesaiKerja || selesaiAt;
+    if (adaJamKerja(mulaiKerja) && (!selesaiKerja || adaJamKerja(selesaiKerja))) return akhir < mulaiKerja;
+    return hariWib(akhir) < hariWib(mulaiKerja || createdAt);
+  }
+  const TOLAK_JENIS_KERJA = 'Tanggal pengerjaan hanya untuk pembaruan Pengembangan dan task rutin. Task yang perlu ditinjau memakai waktu input.';
+  const TOLAK_PIC_KERJA = 'Tanggal pengerjaan hanya bisa diisi PIC task itu sendiri.';
+  const TOLAK_URUT_KERJA = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+  /* Isian "Tanggal pengerjaan" saat task dibuat. Hari ini tanpa jam = tak ada yang perlu dicatat. */
+  function mulaiKerjaBaru(f, p, me, waktu) {
+    if (!teks(f.mulaiKerja)) return 0;
+    if (p) throw new Error(TOLAK_JENIS_KERJA);
+    if (f.pic !== me) throw new Error(TOLAK_PIC_KERJA);   // termasuk penugasan Manager ke orang lain
+    const ms = periksaWaktuKerja(f.mulaiKerja, 'Tanggal pengerjaan', waktu);
+    return !adaJamKerja(ms) && hariWib(ms) === hariWib(waktu) ? 0 : ms;
+  }
+  /* "Kapan selesai dikerjakan?" saat task ditandai selesai. */
+  function selesaiKerjaBaru(t, nilai, me, waktu) {
+    if (!teks(nilai)) return 0;
+    if (!jenisTanggalKerja(t)) throw new Error(TOLAK_JENIS_KERJA);
+    if (!bolehTanggalKerja(t, me)) throw new Error(TOLAK_PIC_KERJA);
+    const ms = periksaWaktuKerja(nilai, 'Tanggal selesai', waktu);
+    if (urutKerjaSalah(Number(t.mulaiKerja) || 0, t.createdAt, ms, waktu)) throw new Error(TOLAK_URUT_KERJA);
+    return !adaJamKerja(ms) && hariWib(ms) === hariWib(waktu) ? 0 : ms;
+  }
+  /* Perlu ditanya kapan selesainya? Task yang dikerjakan sebelum hari ini dan baru ditandai selesai
+     sekarang; bawaannya tanggal kerjanya (hari ini bila itu sudah lewat batas 60 hari). */
+  const perluTanyaSelesai = (t, me, waktu) => bolehTanggalKerja(t, me) && !!t.mulaiKerja && hariWib(t.mulaiKerja) < hariWib(waktu);
+  const bawaanSelesaiKerja = (t, waktu) => {
+    const h = hariEfektif(t, 'mulai');
+    return h < tambahHari(hariWib(waktu), -BATAS_MUNDUR_KERJA) ? hariWib(waktu) : h;
+  };
+  /* Koreksi oleh PIC. f = { mulai, selesai } ("YYYY-MM-DD[THH:MM]"; '' = kembali ke waktu input;
+     tak disebut = tetap). Yang tak diubah tak diperiksa batas 60 harinya lagi. Nilai lama dan baru
+     dicatat di log; updatedAt sengaja tak disentuh supaya "terakhir diperbarui" tak ikut maju. */
+  function ubahTanggalKerja(data, t, f, me, waktu) {
+    if (!jenisTanggalKerja(t) || t.status === 'Ditinjau') throw new Error(TOLAK_JENIS_KERJA);
+    if (!bolehTanggalKerja(t, me)) throw new Error(TOLAK_PIC_KERJA);
+    const baru = (kunci, nama, lama, input) => {
+      if (f[kunci] === undefined) return lama;
+      const isi = teks(f[kunci]);
+      if (!isi) return 0;
+      if (lama && isi === teksWaktuKerja(lama)) return lama;
+      // Sama dengan hari inputnya dan tanpa jam: tak ada yang berbeda dari waktu input.
+      const ms = bacaWaktuKerja(isi);
+      if (ms && !adaJamKerja(ms) && hariWib(ms) === hariWib(input)) return 0;
+      return periksaWaktuKerja(isi, nama, waktu);
+    };
+    const lama = { mulai: Number(t.mulaiKerja) || 0, selesai: Number(t.selesaiKerja) || 0 };
+    if (!selesai(t) && teks(f.selesai)) throw new Error('Tanggal selesai diisi setelah task ditandai selesai.');
+    const mulai = baru('mulai', 'Tanggal mulai', lama.mulai, t.createdAt);
+    const akhir = selesai(t) ? baru('selesai', 'Tanggal selesai', lama.selesai, t.selesaiAt) : 0;
+    if (selesai(t) && urutKerjaSalah(mulai, t.createdAt, akhir, t.selesaiAt)) throw new Error(TOLAK_URUT_KERJA);
+    const ubah = [];
+    const catat = (nama, dari, ke, input) => { if (dari !== ke) ubah.push(`${nama} ${tanggalCatat(dari || input)} → ${tanggalCatat(ke || input)}`); };
+    catat('mulai', lama.mulai, mulai, bacaWaktuKerja(hariWib(t.createdAt)));
+    if (selesai(t)) catat('selesai', lama.selesai, akhir, bacaWaktuKerja(hariWib(t.selesaiAt)));
+    if (!ubah.length) return t;
+    if (mulai) t.mulaiKerja = mulai; else delete t.mulaiKerja;
+    if (akhir) t.selesaiKerja = akhir; else delete t.selesaiKerja;
+    catatLog(data, 'update', `${t.id} · ${t.title}`, `Tanggal kerja diubah: ${ubah.join(', ')}`, me, waktu);
+    return t;
+  }
+
   /* ---------- Keadaan task ---------- */
 
   const selesai = t => t.status === 'Selesai';
@@ -539,9 +671,13 @@
   function waktuKumpul(t) {
     if (t.status === 'Ditinjau') return waktuDiajukan(t);
     if (!selesai(t)) return 0;
+    if (pakaiTanggalKerja(t)) return waktuEfektif(t);
     const aju = (t.tinjauan || []).filter(r => r.action === 'Diajukan' && (r.at || 0) <= (t.selesaiAt || Infinity)).map(r => r.at || 0);
     return aju.length ? Math.max(...aju) : t.selesaiAt || 0;
   }
+  const hariKumpul = t => (selesai(t) && pakaiTanggalKerja(t) ? hariEfektif(t) : isoHari(waktuKumpul(t)));
+  /* Dikumpulkan sesudah tenggatnya? Dipakai Laporan, rekap, dan penandanya di layar. */
+  const lewatTenggat = t => !!t.due && hariKumpul(t) > t.due;
 
   /* Siapa yang meninjau task ini sebelum selesai. null = tanpa tinjauan.
      Task rutin tak perlu ditinjau; yang terlanjur Ditinjau (bawaan "Review PM"
@@ -887,30 +1023,31 @@
   };
 
   /* Menjalankan aksi. Melempar galat kalau aksi itu tak tersedia bagi `me`. */
-  function terapkanAksi(data, t, kunci, me, waktu, catatan) {
+  function terapkanAksi(data, t, kunci, me, waktu, catatan, { selesaiKerja = '' } = {}) {
     const perId = indeks(data);
     const a = aksiUntuk(t, me, perId).find(x => x.kunci === kunci);
     if (!a) throw new Error('Aksi ini tidak tersedia untuk Anda.');
     if (a.nonaktif) throw new Error(a.alasan);
     const teks = String(catatan || '').trim();
     if (a.perluCatatan && !teks) throw new Error('Tulis alasannya dulu.');
+    const kapan = kunci === 'selesai' ? selesaiKerjaBaru(t, selesaiKerja, me, waktu) : 0;
     const catatTinjau = action => t.tinjauan.push({ id: 'r' + waktu + t.tinjauan.length, by: me, action, note: teks, at: waktu });
 
     switch (kunci) {
       case 'mulai': t.status = 'Dikerjakan'; break;
       case 'ajukan': t.status = 'Ditinjau'; catatTinjau('Diajukan'); break;
-      case 'selesai': t.status = 'Selesai'; t.selesaiAt = waktu; break;
+      case 'selesai': t.status = 'Selesai'; t.selesaiAt = waktu; if (kapan) t.selesaiKerja = kapan; else delete t.selesaiKerja; break;
       case 'setujui': t.status = 'Selesai'; t.selesaiAt = waktu; catatTinjau('Disetujui'); break;
       case 'kembalikan': t.status = 'Dikerjakan'; catatTinjau('Dikembalikan'); break;
       case 'tarik': t.status = 'Dikerjakan'; catatTinjau('Ditarik'); break;
-      case 'buka': t.status = 'Dikerjakan'; t.selesaiAt = 0; break;
+      case 'buka': t.status = 'Dikerjakan'; t.selesaiAt = 0; delete t.selesaiKerja; break;
       case 'tahan': t.tertahan = true; t.alasanTertahan = teks; break;
       case 'lanjutkan': t.tertahan = false; t.alasanTertahan = ''; break;
     }
     if (['mulai', 'ajukan', 'selesai'].includes(kunci)) { delete t.bantuanDitolak; delete t.bantuanDitolakOleh; }
     t.updatedAt = waktu;
     catatLog(data, ['ajukan', 'setujui', 'kembalikan', 'tarik'].includes(kunci) ? 'tinjau' : 'update',
-      `${t.id} · ${t.title}`, DESKRIPSI[kunci] + (teks ? ': ' + teks : ''), me, waktu);
+      `${t.id} · ${t.title}`, DESKRIPSI[kunci] + (kapan ? ` · dikerjakan ${tanggalCatat(kapan)}` : '') + (teks ? ': ' + teks : ''), me, waktu);
     if (t.permintaanDae) selaraskanMintaDae(data, t, kunci, me, waktu);
   }
 
@@ -1015,6 +1152,7 @@
     }
     // Tautan awal pembaruan tersimpan bersama task dalam satu perintah (2.49.0).
     // Validasi sebelum task/nomor/riwayat dibuat; jalur lain mengabaikan isian yang tersembunyi.
+    const mulaiKerja = mulaiKerjaBaru(f, p, me, waktu);
     const buktiAwal = (ini || pb) && f.tautan && teks(f.tautan.url) ? bentukBukti(f.tautan, `e${waktu}-0`) : null;
     const t = {
       id: 'PRD-' + String(nomorBerikut(data.tasks, 'PRD', data)).padStart(3, '0'),
@@ -1030,11 +1168,12 @@
       ...(f.penugasan && ini && orang(me).peran === 'manager' && f.pic !== me ? { penugasan: me } : {}),
       ...isiBantuan(pInduk, f.pic, me),
       ...(p && ['perlu', 'tidak'].includes(f.setor) ? { setor: f.setor } : {}),
+      ...(mulaiKerja ? { mulaiKerja } : {}),
       createdAt: waktu, updatedAt: waktu, selesaiAt: 0,
       subtasks: [], comments: [], tinjauan: [], evidence: buktiAwal ? [buktiAwal] : [],
     };
     data.tasks.unshift(t);
-    catatLog(data, 'create', `${t.id} · ${t.title}`, `Dibuat untuk ${orang(t.pic).pendek}${s ? ' · ' + s.kode : ''}${pInduk ? ' · task turunan ' + pInduk.id : ''}`, me, waktu);
+    catatLog(data, 'create', `${t.id} · ${t.title}`, `Dibuat untuk ${orang(t.pic).pendek}${s ? ' · ' + s.kode : ''}${pInduk ? ' · task turunan ' + pInduk.id : ''}${mulaiKerja ? ' · dikerjakan ' + tanggalCatat(mulaiKerja) : ''}`, me, waktu);
     // Membagi task yang masih antre (dan tak menunggu apa pun) sekaligus memulainya.
     if (pInduk && pInduk.status === 'Antre' && !pInduk.tertahan && !depsBelum(pInduk, indeks(data)).length) {
       pInduk.status = 'Dikerjakan';
@@ -1719,7 +1858,7 @@
       // Pengawasan (2.46.0): hasil permintaan ke DAE yang menunggu peninjau tapi tak ada peninjau aktif; hanya dilihat, tak bisa disetujui.
       ['pantau', 'Menunggu peninjau · dipantau', pengawasDae(me) ? mintaDaeTanpaPeninjau(data, perId).map(t => mau(t, peringatanPeninjauDae(t, perId))) : []],
     ];
-    const selesaiHariIni = data.tasks.filter(t => t.pic === me && selesai(t) && isoHari(t.selesaiAt) === hariIni);
+    const selesaiHariIni = data.tasks.filter(t => t.pic === me && selesai(t) && hariEfektif(t) === hariIni);
     return {
       grup: grup.map(([kunci, judul, isi]) => ({ kunci, judul, isi: isi.sort(urutTenggat) })).filter(g => g.isi.length),
       selesaiHariIni,
@@ -1818,7 +1957,7 @@
     return STATUS.map(status => {
       let daftar = isi.filter(t => t.status === status);
       if (status === 'Selesai') {
-        daftar = daftar.filter(t => isoHari(t.selesaiAt) >= batas).sort((a, b) => b.selesaiAt - a.selesaiAt);
+        daftar = daftar.filter(t => hariEfektif(t) >= batas).sort((a, b) => waktuEfektif(b) - waktuEfektif(a));
       } else {
         daftar = daftar.map(t => ({ t })).sort(urutTenggat).map(x => x.t);
       }
@@ -1846,14 +1985,14 @@
     const dalam = t => menanggung(t, ids, setim);
     const tasks = data.tasks.filter(dalam);
     const tiga0 = tambahHari(hariIni, -29);
-    const dalam30 = t => selesai(t) && isoHari(t.selesaiAt) >= tiga0;
+    const dalam30 = t => selesai(t) && hariEfektif(t) >= tiga0;
     const aktifSemua = tasks.filter(aktif);
     const senin = seninDari(hariIni);
     const mingguan = [];
     for (let i = 7; i >= 0; i--) {
       const awal = tambahHari(senin, -7 * i);
       const akhir = tambahHari(awal, 6);
-      mingguan.push({ awal, jumlah: tasks.filter(t => selesai(t) && isoHari(t.selesaiAt) >= awal && isoHari(t.selesaiAt) <= akhir).length });
+      mingguan.push({ awal, jumlah: tasks.filter(t => selesai(t) && hariEfektif(t) >= awal && hariEfektif(t) <= akhir).length });
     }
     const perPlatform = {};
     for (const t of aktifSemua) perPlatform[t.platform || '—'] = (perPlatform[t.platform || '—'] || 0) + 1;
@@ -1915,22 +2054,25 @@
      keadaan HARI INI. Tepat waktu = dikumpulkan (diajukan, sejak 2.30.0) pada atau sebelum
      tenggatnya, walau disetujuinya sesudah tenggat. */
   function laporanPeriode(data, ids, dari, sampai, hariIni) {
-    const dalam = ms => { const h = isoHari(ms); return !!h && h >= dari && h <= sampai; };
+    const dalamHari = h => !!h && h >= dari && h <= sampai;
+    const dalam = ms => dalamHari(isoHari(ms));
+    const beresDalam = t => selesai(t) && dalamHari(hariEfektif(t));
+    const baruDalam = t => dalamHari(hariEfektif(t, 'mulai'));
     const daftar = ids || ORANG.map(o => o.id);
     // Bantuan dari tim lain ikut laporan tim pemiliknya (2.56.0), sebagai baris tambahan PIC-nya.
     const bantuanTim = t => !!ids && bantuanLuarTim(t) && !menungguAmbil(t) && ids.includes(t.bantuan) && !ids.includes(t.pic);
-    const pembantu = [...new Set(data.tasks.filter(t => bantuanTim(t) && (aktif(t) || dalam(t.selesaiAt) || dalam(t.createdAt))).map(t => t.pic))];
+    const pembantu = [...new Set(data.tasks.filter(t => bantuanTim(t) && (aktif(t) || beresDalam(t) || baruDalam(t))).map(t => t.pic))];
     const sumber = [...daftar.map(id => [id, t => penanggung(t) === id, false]), ...pembantu.map(id => [id, t => t.pic === id && bantuanTim(t), true])];
     const baris = sumber.map(([id, punya, bantuan]) => {
       const milik = data.tasks.filter(punya);
-      const beres = milik.filter(t => selesai(t) && dalam(t.selesaiAt)).sort((a, b) => b.selesaiAt - a.selesaiAt);
+      const beres = milik.filter(beresDalam).sort((a, b) => waktuEfektif(b) - waktuEfektif(a));
       return {
         id,
         ...(bantuan ? { bantuan: true } : {}),
         aktif: milik.filter(aktif).length,
         selesai: beres,
-        tepat: beres.filter(t => !t.due || isoHari(waktuKumpul(t)) <= t.due).length,
-        baru: milik.filter(t => dalam(t.createdAt)).length,
+        tepat: beres.filter(t => !lewatTenggat(t)).length,
+        baru: milik.filter(baruDalam).length,
         telat: milik.filter(t => telat(t, hariIni) && !t.tertahan).sort((a, b) => a.due.localeCompare(b.due)),
         tertahan: milik.filter(ditandaiTertahan),
       };
@@ -2002,7 +2144,7 @@
      diperbarui" di halamannya; peringatan hanya untuk yang masih aktif. */
   function diamInisiatif(data, x, hariIni, langsung = false) {
     const r = ringkasInisiatif(data, x, hariIni, langsung);
-    const hari = r.terakhir ? Math.max(0, selisihHari(isoHari(r.terakhir), hariIni)) : null;
+    const hari = r.terakhir ? Math.max(0, selisihHari(hariWib(r.terakhir), hariIni)) : null;
     return { hari, peringatan: x.status === 'aktif' && hari !== null && hari >= BATAS_DIAM_INISIATIF, ringkas: r };
   }
 
@@ -2011,7 +2153,7 @@
      (inisiatif tanpa turunannya), perRuang (susunObrolan().perRuang, untuk tanggapan) }. */
   function rekapKerja(data, f) {
     const { dari, sampai, hariIni } = f;
-    const dalam = ms => { const h = isoHari(ms); return !!h && h >= dari && h <= sampai; };
+    const dalam = t => { const h = hariEfektif(t); return !!h && h >= dari && h <= sampai; };
     const perId = indeks(data);
     const x = f.inisiatif ? (data.inisiatif || []).find(y => y.id === f.inisiatif) || null : null;
     let punya;
@@ -2037,7 +2179,7 @@
       const it = p ? (p.items || []).find(y => y.id === s.item) : null;
       return { paket: s.paket, item: s.item, jumlah: Number(s.jumlah) || 0, tahap: tahapSetoran(s.tahap), namaPaket: p ? p.namaPaket || p.id : s.paket, namaItem: it ? it.nama || it.kategori : '', satuan: it ? it.satuan || 'Paket' : '' };
     };
-    const butir = milik.filter(t => selesai(t) && dalam(t.selesaiAt)).sort((a, b) => b.selesaiAt - a.selesaiAt).map(t => {
+    const butir = milik.filter(t => selesai(t) && dalam(t)).sort((a, b) => waktuEfektif(b) - waktuEfektif(a)).map(t => {
       const setoran = (setoranPer.get(t.id) || []).map(isiSetoran);
       const pembaruan = !t.project && !!(t.inisiatif || t.pembaruanProyek);
       const pesan = pembaruan ? pesanRuang(t) : [];
@@ -2046,8 +2188,8 @@
       })) : [];
       const proj = t.project || t.pembaruanProyek;
       return {
-        t, hari: isoHari(t.selesaiAt),
-        tepat: !t.due || isoHari(waktuKumpul(t)) <= t.due,
+        t, hari: hariEfektif(t), diinput: hariInput(t),
+        tepat: !lewatTenggat(t),
         wadah: wadahTask(data, t),
         paket: setoran.length ? setoran[0].paket : proj ? paketDari(proj) : '',
         setoran, pembaruan, tanggapan,
@@ -2094,7 +2236,7 @@
     const daftarIni = x ? [x, ...turunanInisiatif(data, x.id)] : f.ids ? (data.inisiatif || []).filter(y => f.ids.includes(y.pic) && y.status !== 'selesai') : [];
     const inisiatif = daftarIni.map(y => {
       const d = diamInisiatif(data, y, hariIni, !!x);
-      return { x: y, jalur: namaJalurInisiatif(data, y.id), pembaruan: d.ringkas.beres.filter(t => dalam(t.selesaiAt)).length, hari: d.hari, peringatan: d.peringatan };
+      return { x: y, jalur: namaJalurInisiatif(data, y.id), pembaruan: d.ringkas.beres.filter(dalam).length, hari: d.hari, peringatan: d.peringatan };
     });
 
     const angka = jumlahAngka(butir.map(b => b.t));
@@ -2159,9 +2301,9 @@
     return isi.sort((a, b) => arah * banding(a, b) || a.id.localeCompare(b.id, 'id', { numeric: true }));
   }
 
-  /* Rentang jadwal task: mulai = tanggal mulai (atau tanggal dibuat), akhir = tenggat. */
+  /* Rentang jadwal task: mulai = tanggal kerja, tanggal mulai, atau tanggal dibuat; akhir = tenggat. */
   function rentangTask(t) {
-    const mulai = t.start || isoHari(t.createdAt) || t.due || '';
+    const mulai = (pakaiTanggalKerja(t, 'mulai') && hariEfektif(t, 'mulai')) || t.start || isoHari(t.createdAt) || t.due || '';
     const akhir = t.due || mulai;
     return mulai && akhir < mulai ? { mulai: akhir, akhir: mulai } : { mulai, akhir };
   }
@@ -2413,6 +2555,9 @@
      rekap. Aturannya sama dengan form Tambah task atas nama profil agen (taskBaru memeriksa
      proyek, sub-stage, dan PIC); yang tampil sebagai AI adalah aktivitas "Dibuat untuk …". */
   const KODE_AI = 'ai';
+  /* Kemampuan yang diumumkan server ke klien agen (muatContoh → fitur). Agen dan server dirilis
+     terpisah: agen memakai tanggal kerja hanya kalau server menyebutnya di sini (2.63.0). */
+  const FITUR = { tanggalKerja: true };
   const AKSI_AGEN = ['terapkanAksi', 'isiOutput', 'tambahBukti', 'tambahSubtask', 'ubahSubtask', 'centangSubtask', 'taskBaru'];
   const PESAN_AGEN = ['pesan', 'ubah', 'hapus', 'reaksi', 'lepas', 'beres'];
 
@@ -3608,16 +3753,16 @@
   /* Sejak 2.45.0 dipakai juga untuk pembaruan proyek. awal = waktu terakhir wadahnya diubah. */
   function ringkasPembaruan(tasks, hariIni, awal = 0) {
     const buka = tasks.filter(aktif);
-    const beres = tasks.filter(selesai).sort((a, b) => b.selesaiAt - a.selesaiAt);
+    const beres = tasks.filter(selesai).sort((a, b) => waktuEfektif(b) - waktuEfektif(a));
     const batas = tambahHari(hariIni, -29);
     const batas7 = tambahHari(hariIni, -6);
     return {
       tasks, buka, beres, telat: buka.filter(t => telat(t, hariIni)).length,
-      selesai30: beres.filter(t => isoHari(t.selesaiAt) >= batas).length,
+      selesai30: beres.filter(t => hariEfektif(t) >= batas).length,
       // Angka kerja 7 hari terakhir (2.39.0), dan apakah pembaruannya memang mencatat angka itu.
-      angka7: jumlahAngka(beres.filter(t => isoHari(t.selesaiAt) >= batas7)),
+      angka7: jumlahAngka(beres.filter(t => hariEfektif(t) >= batas7)),
       adaAngka: beres.some(t => { const a = angkaKerja(t.output); return !!(a.commit || a.file || a.sesi); }),
-      terakhir: Math.max(awal || 0, ...tasks.map(t => Math.max(t.updatedAt || 0, t.selesaiAt || 0))),
+      terakhir: Math.max(awal || 0, ...tasks.map(terakhirEfektif)),
     };
   }
 
@@ -3687,12 +3832,12 @@
   function linimasaInisiatif(tasks) {
     const grup = new Map();
     for (const t of tasks) {
-      const hari = isoHari(t.selesaiAt);
+      const hari = hariEfektif(t);
       if (!grup.has(hari)) grup.set(hari, []);
       grup.get(hari).push(t);
     }
     return [...grup.entries()].sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([hari, isi]) => ({ hari, tasks: isi.sort((a, b) => b.selesaiAt - a.selesaiAt), angka: jumlahAngka(isi) }));
+      .map(([hari, isi]) => ({ hari, tasks: isi.sort((a, b) => waktuEfektif(b) - waktuEfektif(a)), angka: jumlahAngka(isi) }));
   }
   /* Tanggapan atas satu pembaruan: pesan di ruangnya dari orang selain PIC (yang belum dihapus). */
   const tanggapanPembaruan = (t, pesan) => (pesan || []).filter(m => !m.dihapus && m.oleh && m.oleh !== t.pic);
@@ -4252,6 +4397,7 @@
       selesaiAt: status === 'Selesai' ? Number(a.selesaiAt) || waktu : 0, createdAt: Number(a.createdAt) || waktu, updatedAt: waktu,
       subtasks: daftar(a.subtasks), comments: daftar(a.comments), tinjauan: daftar(a.tinjauan), evidence: daftar(a.evidence),
     };
+    if (status !== 'Selesai') delete t.selesaiKerja;
     data.tasks.unshift(t);
     catatLog(data, 'create', `${t.id} · ${t.title}`,
       `Dipulihkan sebagai task rutin${asalProyek ? ` (sebelumnya di proyek ${asalProyek})` : ''}${ini ? ` · inisiatif ${ini.nama}` : ''}${m ? ` · tetap tertaut ke permintaan ${m.id}` : ''}`, me, waktu);
@@ -5805,7 +5951,9 @@
     ambilBantuan: (d, x, me, w) => ambilBantuan(d, tugas(d, x), me, w),
     tolakBantuan: (d, x, me, w) => tolakBantuan(d, tugas(d, x), x.alasan, me, w),
     ubahTask: (d, x, me, w) => ubahTask(d, tugas(d, x), x.f || {}, me, w),
-    terapkanAksi: (d, x, me, w) => terapkanAksi(d, tugas(d, x), x.kunci, me, w, x.catatan),
+    terapkanAksi: (d, x, me, w) => terapkanAksi(d, tugas(d, x), x.kunci, me, w, x.catatan, { selesaiKerja: x.selesaiKerja }),
+    // Tanggal kerja untuk input susulan (2.63.0): koreksi oleh PIC-nya.
+    ubahTanggalKerja: (d, x, me, w) => ubahTanggalKerja(d, tugas(d, x), x.f || {}, me, w),
     setujuiBanyak: (d, x, me, w) => setujuiBanyak(d, x.tasks, x.versi, me, w),
     isiOutput: (d, x, me, w) => isiOutput(d, tugas(d, x), x.isi, me, w),
     tambahBukti: (d, x, me, w) => tambahBukti(d, tugas(d, x), x.f || {}, me, w),
@@ -5967,7 +6115,9 @@
     JENIS_MASTER, PLATFORM, PRIORITAS, KATEGORI_SEMUA, aturMaster, periksaMaster, susunMaster, salahMaster, daftarMaster, labelPrioritas,
     ORANG_BAWAAN, DEV, PERAN_ORANG, TIM_LEAD, susunOrang, salahOrganogram, periksaOrang, aturOrang, nonaktif,
     orang, timDari, inisial, isoHari, selisihHari, tambahHari, akhirPekan, jarakHariKerja, hariKerjaBerikut, tambahHariKerja, hariTelat, wajibHariKerja, TENGGAT_AKHIR_PEKAN,
-    selesai, aktif, indeks, depsBelum, duplikatPaket, duplikatProyek, waktuKumpul,
+    selesai, aktif, indeks, depsBelum, duplikatPaket, duplikatProyek, waktuKumpul, hariKumpul, lewatTenggat,
+    BATAS_MUNDUR_KERJA, hariWib, jamWib, bacaWaktuKerja, teksWaktuKerja, adaJamKerja, waktuEfektif, hariEfektif, pakaiTanggalKerja, hariInput, terakhirEfektif,
+    jenisTanggalKerja, bolehTanggalKerja, perluTanyaSelesai, bawaanSelesaiKerja, ubahTanggalKerja, FITUR,
     TIM_INISIATIF, STATUS_INISIATIF, bolehLihatInisiatif, bolehKelolaInisiatif, cariInisiatif, inisiatifBaru, ubahInisiatif, hapusInisiatif, tempelInisiatif, ringkasInisiatif, terhambat, ditandaiTertahan, telat, peninjau, bolehUbah, picBoleh, bolehBuatTask, subBolehBagi, bolehUbahTask, alasanTunggu,
     anakInisiatif, turunanInisiatif, jejakInisiatif, namaJalurInisiatif, urutInisiatif,
     pindahPembaruan, MAKS_PINDAH_PEMBARUAN,

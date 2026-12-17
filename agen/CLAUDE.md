@@ -59,7 +59,9 @@ Mulai dari `pekerjaan_saya` atau `pesan_menunggu`.
 1. Baca `pilihan_task` dulu: proyek aktif, sub-stage, Pengembangan (inisiatif/subinisiatif beserta jalur lengkap), orang, dan status yang sah. Muat ulang sebelum menyusun rekap baru agar perpindahan cabang terbaca.
 2. Satu `buat_task` per pekerjaan, isinya hanya dari yang Ali sampaikan: judul, jalur, proyek atau
    sub-stage atau inisiatif, deskripsi, output, bukti (hash commit atau path file). Jangan
-   mengarang output, bukti, atau tenggat.
+   mengarang output, bukti, atau tenggat. Pekerjaan hari lain: isi `tanggal`, dan bila jamnya
+   diketahui `mulaiKerja` serta `selesaiKerja` (waktu Jakarta, paling lama 60 hari ke belakang).
+   Jangan menebak jam. Task proyek selalu memakai waktu input.
 3. Jalur:
    - `proyek`: proyek aktif + sub-stage ADDIE. Ditinjau sebelum selesai, jadi status tertingginya
      `Ditinjau` dan wajib output;

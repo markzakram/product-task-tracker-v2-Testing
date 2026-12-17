@@ -35,7 +35,7 @@ function keadaanUji({ staff = false, me = 'ali' } = {}) {
   ini({ nama: 'ProductKnowledge' });
   ini({ nama: 'ProductFreelance', status: 'ditunda' });
   ini({ nama: 'Arsip lama', status: 'selesai' });
-  return { k: { mode: 'real', me, data: d }, d };
+  return { k: { mode: 'real', me, data: d, fitur: I.FITUR }, d };
 }
 const periksa = (k, butir, ctx = CTX) => T.periksaSemua(k, butir, ctx);
 const satu = (k, b, ctx) => periksa(k, [b], ctx)[0];
@@ -345,7 +345,7 @@ function folderSementara() { return fs.mkdtempSync(path.join(os.tmpdir(), 'agen-
 /* Klien tiruan yang meniru server: menjalankan perintah dengan aturan Inti, menyimpan perubahannya, dan
    membuang perintah ber-ID sama (ulang: true, tanpa `hasil` seperti baris yang tersimpan). gagal[langkah] =
    [galat, ...]: galat yang dilempar berturut-turut pada langkah itu (baru, mulai, ajukan, selesai). */
-function klienPalsu(data, { folder, gagal = {}, mode = 'real' } = {}) {
+function klienPalsu(data, { folder, gagal = {}, mode = 'real', fitur = I.FITUR } = {}) {
   const tersimpan = new Map();
   const panggilan = [];
   let seq = 0;
@@ -353,7 +353,7 @@ function klienPalsu(data, { folder, gagal = {}, mode = 'real' } = {}) {
   const jam = () => WAKTU + 60000 + (tik++);
   return {
     panggilan, folderData: folder, jam,
-    async muat() { return { mode, data: structuredClone(data), me: 'ali', seq }; },
+    async muat() { return { mode, data: structuredClone(data), me: 'ali', seq, fitur }; },
     async ubah(aksi, isi, { id, hari }) {
       const langkah = aksi === 'terapkanAksi' ? isi.kunci : 'baru';
       panggilan.push({ langkah, id, hari });
@@ -522,6 +522,114 @@ test('proses: data contoh dan tanggal yang belum terjadi dihentikan sebelum menu
     // Judul sama untuk PIC yang berbeda = task yang berbeda.
     const review = { judul: 'Review soal', jalur: 'rutin', sub: 'R1' };
     assert.deepEqual([(await T.buatSatu(klien, { ...review, pic: 'dhea' })).status, (await T.buatSatu(klien, { ...review, pic: 'ali' })).status, (await T.buatSatu(klien, { ...review, pic: 'dhea' })).status], ['dibuat', 'dibuat', 'dilewati']);
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
+
+/* ---------- Tanggal kerja (2.63.0) ---------- */
+
+const KEMARIN = '2026-10-15';
+const ini = (f = {}) => ({ id: 'i', judul: 'Generator SKD', jalur: 'rutin', inisiatif: 'INI-001', status: 'Selesai', ...f });
+const susulan = (k, b, tanggal = KEMARIN) => satu(k, b, { ...CTX, tanggal });
+
+test('pilihan-task.json: penanda tanggalKerja di tingkat atas hanya kalau server mendukungnya', () => {
+  const { k } = keadaanUji();
+  const p = T.susunPilihan(k, { sekarang: WAKTU });
+  assert.equal(p.tanggalKerja, true);
+  assert.ok(p.aturan.some(a => /mulaiKerja dan selesaiKerja/.test(a)));
+  for (const fitur of [undefined, {}, { tanggalKerja: false }]) {
+    const lama = T.susunPilihan({ ...k, fitur }, { sekarang: WAKTU });
+    assert.equal('tanggalKerja' in lama, false, 'penandanya tidak ditulis sama sekali');
+    assert.ok(!lama.aturan.some(a => /mulaiKerja/.test(a)));
+  }
+  assert.ok(T.KOLOM.includes('mulaiKerja') && T.KOLOM.includes('selesaiKerja'));
+});
+
+test('tanggal kerja bawaan: rekap yang sudah lewat memakai tanggal rekap; rekap hari ini memakai waktu input', () => {
+  const { k } = keadaanUji();
+  const kerja = x => [x.status, x.f.mulaiKerja, x.selesaiKerja];
+  assert.deepEqual(kerja(susulan(k, ini())), ['sah', KEMARIN, KEMARIN]);
+  assert.deepEqual(kerja(susulan(k, ini({ status: 'Dikerjakan' }))), ['sah', KEMARIN, ''], 'Dikerjakan hanya mengisi mulaiKerja');
+  assert.deepEqual(kerja(susulan(k, ini({ status: 'Antre' }))), ['sah', undefined, ''], 'Antre belum dikerjakan');
+  assert.deepEqual(kerja(satu(k, ini())), ['sah', undefined, '']);
+  assert.deepEqual(kerja(satu(k, ini({ mulaiKerja: HARI, selesaiKerja: HARI }))), ['sah', undefined, ''], 'hari ini tanpa jam = waktu input');
+});
+
+test('tanggal kerja per butir: jam dipakai, isian yang kurang dilengkapi, dan tenggat bawaan ikut hari selesainya', () => {
+  const { k } = keadaanUji();
+  const a = susulan(k, ini({ mulaiKerja: '2026-10-14T09:00', selesaiKerja: '2026-10-15T16:30' }));
+  assert.deepEqual([a.f.mulaiKerja, a.selesaiKerja, a.tenggat, a.peringatan], ['2026-10-14T09:00', '2026-10-15T16:30', KEMARIN, []]);
+  assert.deepEqual(a.rantai.map(l => l.kunci), ['mulai', 'selesai']);
+  // Hanya selesai: mulainya tanggal rekap, atau hari selesainya kalau itu lebih awal.
+  assert.deepEqual([susulan(k, ini({ selesaiKerja: '2026-10-15T16:30' })).f.mulaiKerja, susulan(k, ini({ selesaiKerja: '2026-10-13T16:30' })).f.mulaiKerja], [KEMARIN, '2026-10-13']);
+  // Selesai sesudah tanggal rekap: tenggat bawaan (tanggal rekap) ikut, supaya tak langsung terlambat.
+  const b = susulan(k, ini({ selesaiKerja: '2026-10-15' }), '2026-10-13');
+  assert.deepEqual([b.status, b.f.mulaiKerja, b.tenggat], ['sah', '2026-10-13', '2026-10-15']);
+  const teks = x => x.peringatan.join(' ');
+  assert.match(teks(susulan(k, ini({ status: 'Dikerjakan', selesaiKerja: KEMARIN }))), /selesaiKerja diabaikan: task berstatus Dikerjakan/);
+  assert.match(teks(satu(k, ini({ status: 'Antre', mulaiKerja: KEMARIN }))), /mulaiKerja diabaikan: task Antre/);
+  assert.match(teks(satu(k, rutin({ pic: 'dhea', mulaiKerja: KEMARIN }))), /hanya diisi PIC-nya sendiri/);
+});
+
+test('tanggal kerja yang tak sah menolak butirnya: format, mendatang, lebih dari 60 hari, dan terbalik', () => {
+  const { k } = keadaanUji();
+  const alasan = (b, tanggal) => { const x = susulan(k, ini(b), tanggal); assert.equal(x.status, 'ditolak'); return x.alasan; };
+  assert.match(alasan({ mulaiKerja: '15 Oktober' }), /mulaiKerja "15 Oktober" tidak sah/);
+  assert.match(alasan({ selesaiKerja: '2026-10-16T23:00' }), /belum terjadi/);
+  assert.match(alasan({ mulaiKerja: '2026-08-16', selesaiKerja: KEMARIN }), /lebih dari 60 hari yang lalu; ProductTrack menerima tanggal kerja sejak 2026-08-17/);
+  assert.match(alasan({}, '2026-08-14'), /lebih dari 60 hari/, 'tanggal rekap yang terlalu lama juga tak dibuat diam-diam');
+  assert.match(alasan({ mulaiKerja: '2026-10-15T15:00', selesaiKerja: '2026-10-15T09:00' }), /lebih awal dari mulaiKerja/);
+});
+
+test('task proyek: tanggal kerja tak berlaku, dan itu disebut', () => {
+  const { k } = keadaanUji();
+  const a = susulan(k, proyek({ status: 'Dikerjakan', mulaiKerja: KEMARIN }));
+  assert.deepEqual([a.status, a.f.mulaiKerja], ['sah', undefined]);
+  assert.match(a.peringatan[0], /^Task proyek memakai waktu input \(2026-10-16\); mulaiKerja diabaikan/);
+  assert.match(susulan(k, proyek({ status: 'Dikerjakan' })).peringatan[0], /bukan tanggal rekap 2026-10-15/);
+});
+
+test('server tanpa tanggal kerja: butir bertanggal lampau ditolak, tak ada yang ditulis; butir hari ini tetap dibuat', async () => {
+  const { d } = keadaanUji();
+  const folder = folderSementara();
+  try {
+    const klien = klienPalsu(d, { folder, fitur: {} });
+    const r = await T.proses(klien, { tanggal: KEMARIN, butir: [ini(), ini({ id: 'antre', judul: 'Nanti', status: 'Antre' })], folder });
+    assert.deepEqual(r.hasil.map(x => x.status), ['ditolak', 'dibuat']);
+    assert.match(r.hasil[0].alasan, /belum mendukung tanggal kerja \(butuh versi 2\.63\.0/);
+    assert.equal(d.tasks.some(t => t.title === 'Generator SKD'), false);
+    const kini = await T.proses(klien, { tanggal: HARI, butir: [ini({ judul: 'Hari ini' })], folder });
+    assert.equal(kini.hasil[0].status, 'dibuat');
+    // Sesudah server diperbarui, butir yang tadi ditolak bisa dibuat.
+    const baru = await T.proses(klienPalsu(d, { folder }), { tanggal: KEMARIN, butir: [ini()], folder });
+    assert.deepEqual([baru.hasil[0].status, baru.hasil[0].selesaiKerja], ['dibuat', KEMARIN]);
+    // Server yang mengaku mendukung tetapi membuang isiannya: diperingatkan, tak diam-diam.
+    const palsu = klienPalsu(d, { folder });
+    const asli = palsu.ubah;
+    palsu.ubah = (aksi, isi, o) => { const s = structuredClone(isi); if (s.f) delete s.f.mulaiKerja; delete s.selesaiKerja; return asli(aksi, s, o); };
+    const buang = await T.proses(palsu, { tanggal: KEMARIN, butir: [ini({ id: 'buang' })], folder });
+    assert.match(buang.hasil[0].peringatan.join(' '), /Tanggal kerja tidak tersimpan/);
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('id butir berakhiran jenis: dua butir dari project dan hari yang sama = dua task; input ulang tak menggandakan', async () => {
+  const { d } = keadaanUji();
+  const folder = folderSementara();
+  try {
+    const klien = klienPalsu(d, { folder });
+    const butir = [ini({ id: '2026-10-15:skd-generator:revisi', judul: 'Revisi generator' }), ini({ id: '2026-10-15:skd-generator:fitur', judul: 'Fitur generator' })];
+    const awal = d.tasks.length;
+    const r = await T.proses(klien, { tanggal: KEMARIN, butir, folder });
+    assert.deepEqual(r.hasil.map(x => x.status), ['dibuat', 'dibuat']);
+    assert.notEqual(r.hasil[0].task, r.hasil[1].task);
+    const t = d.tasks.find(x => x.id === r.hasil[0].task);
+    assert.deepEqual([I.hariEfektif(t, 'mulai'), I.hariEfektif(t), I.isoHari(t.selesaiAt), I.lewatTenggat(t)], [KEMARIN, KEMARIN, HARI, false]);
+    const ulang = await T.proses(klien, { tanggal: KEMARIN, butir, folder });
+    assert.deepEqual(ulang.hasil.map(x => x.status), ['dilewati', 'dilewati']);
+    // Catatan lokal hilang: server mengenali perintahnya, juga kalau tanggal kerjanya kini ditulis lain.
+    fs.rmSync(path.join(folder, 'rekap-terkirim.json'));
+    const hilang = await T.proses(klien, { tanggal: KEMARIN, butir: [{ ...butir[0], mulaiKerja: '2026-10-14' }, butir[1]], folder });
+    assert.deepEqual(hilang.hasil.map(x => [x.status, x.task]), r.hasil.map(x => ['dilewati', x.task]));
+    assert.equal(d.tasks.length, awal + 2);
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 

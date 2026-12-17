@@ -31,6 +31,10 @@
        angka. Isian yang diketik orang (judul, nama, kode) tetap; frasa tetap di dalamnya ikut tr(). */
     // Izin per peran (tolakIzin): "Hanya Lead atau Manager yang membuat paket."
     [/^Hanya ((?:Staff|Lead|Manager|mode Dev)(?:, (?:Staff|Lead|Manager|mode Dev))*(?:,? atau (?:Staff|Lead|Manager|mode Dev))?) yang ([a-z][A-Za-z ]*)\.$/, m => tr('Hanya {peran} yang {aksi}.', { peran: m[1].split(' atau ').join(' ' + tr('atau') + ' ').replace('mode Dev', tr('mode Dev')), aksi: tr(m[2]) })],
+    // Tanggal kerja (2.63.0).
+    [/^(Tanggal pengerjaan|Tanggal mulai|Tanggal selesai) tidak boleh mendatang\.$/, m => tr('{tanggal} tidak boleh mendatang.', { tanggal: tr(m[1]) })],
+    [/^(Tanggal pengerjaan|Tanggal mulai|Tanggal selesai) paling lama (\d+) hari ke belakang\.$/, m => tr('{tanggal} paling lama {n} hari ke belakang.', { tanggal: tr(m[1]), n: m[2] })],
+    [/^(Tanggal pengerjaan|Tanggal mulai|Tanggal selesai) tidak valid\. Pakai format .+$/, m => tr('{tanggal} tidak valid.', { tanggal: tr(m[1]) })],
     // Permintaan lanjutan (2.36.0).
     [/^Sub-stage (\S+) tidak ada di Master\.$/, m => tr('Sub-stage {kode} tidak ada di Master.', { kode: m[1] })],
     [/^Permintaan ini sudah untuk (.+)\.$/, m => tr('Permintaan ini sudah untuk {nama}.', { nama: m[1] })],
@@ -1021,6 +1025,7 @@
   // Tanggal, jam, dan angka mengikuti bahasa yang dipilih (2.28.0).
   const fmtTanggal = iso => (iso ? keDate(iso).toLocaleDateString(B.lokal(), { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
   const fmtTanggalPendek = iso => (iso ? keDate(iso).toLocaleDateString(B.lokal(), { day: 'numeric', month: 'short' }) : '—');
+  const fmtTanggalTahun = iso => (iso ? keDate(iso).toLocaleDateString(B.lokal(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
   const fmtTanggalPanjang = iso => (iso ? keDate(iso).toLocaleDateString(B.lokal(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—');
   const fmtWaktu = ms => (ms ? new Date(ms).toLocaleString(B.lokal(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
   const fmtWaktuPanjang = ms => (ms ? new Date(ms).toLocaleString(B.lokal(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -1034,6 +1039,10 @@
     if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return `${a.getDate()}–${akhir}`;
     return `${a.toLocaleDateString(B.lokal(), { day: 'numeric', month: 'short' })} – ${akhir}`;
   }
+  /* Tanggal kerja (2.63.0): waktu pengerjaan di WIB, jamnya hanya kalau memang diisi. "Diinput …"
+     disebut kalau harinya berbeda dari hari input. Aturannya di I.waktuEfektif dan I.hariInput. */
+  const fmtWaktuKerja = ms => fmtTanggalTahun(I.hariWib(ms)) + (I.adaJamKerja(ms) ? (B.bahasa() === 'en' ? ', ' + I.jamWib(ms) : ' pukul ' + I.jamWib(ms).replace(':', '.')) : '');
+  const teksDiinput = (t, sisi) => { const h = I.hariInput(t, sisi); return h ? tr('Diinput {tanggal}', { tanggal: fmtTanggalTahun(h) }) : ''; };
   function relatif(ms) {
     if (!ms) return '';
     const d = (Date.now() - ms) / 1000;
@@ -1043,6 +1052,8 @@
     if (d < 7 * 86400) return tr('{n} hari lalu', { n: Math.floor(d / 86400) });
     return fmtWaktu(ms);
   }
+  /* Sama, tetapi tanggal kerja tanpa jam tak tampil sebagai "25 Nov, 00.00". */
+  const relatifKerja = ms => (!I.adaJamKerja(ms) && Date.now() - ms >= 7 * 864e5 ? fmtTanggalPendek(I.hariWib(ms)) : relatif(ms));
   function namaSitus(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
 
   const pillStatus = s => `<span class="pill st-${String(s).toLowerCase()}">${esc(tr(s))}</span>`;
@@ -3751,7 +3762,7 @@
     let kelas = 'biru', judul, isi = '', tombol = '', ekstra = '';
     if (I.selesai(t)) {
       kelas = 'hijau'; judul = tr('Selesai');
-      isi = t.selesaiAt ? tr('Selesai {waktu}.', { waktu: esc(relatif(t.selesaiAt)) }) : '';
+      isi = I.pakaiTanggalKerja(t) ? tr('Selesai {waktu}.', { waktu: esc(fmtWaktuKerja(t.selesaiKerja)) }) : t.selesaiAt ? tr('Selesai {waktu}.', { waktu: esc(relatif(t.selesaiAt)) }) : '';
     } else if (t.tertahan) {
       kelas = 'merah'; judul = tr('Tertahan');
       isi = tr('Tertahan: {alasan}', { alasan: esc(t.alasanTertahan || tr('tanpa alasan')) });
@@ -3822,6 +3833,19 @@
       </div>
       <p class="hint">${tr('Atau tekan Setujui di bawah tanpa setoran.')}</p>
     </form>`;
+  }
+  /* Kapan dikerjakan (2.63.0): tanggal kerja sebagai tanggal utama, waktu inputnya di sampingnya
+     kalau harinya berbeda. PIC bisa mengoreksinya (I.ubahTanggalKerja). */
+  function barisTanggalKerja(t) {
+    if (!I.jenisTanggalKerja(t)) return '';
+    const mulai = I.pakaiTanggalKerja(t, 'mulai'), akhir = I.pakaiTanggalKerja(t);
+    const boleh = I.bolehTanggalKerja(t, S.me);
+    if (!mulai && !akhir && !boleh) return '';
+    const isi = [mulai ? tr('Dikerjakan {tanggal}', { tanggal: fmtWaktuKerja(t.mulaiKerja) }) : '',
+      akhir ? tr('Selesai {tanggal}', { tanggal: fmtWaktuKerja(t.selesaiKerja) }) : '',
+      teksDiinput(t) || (mulai ? teksDiinput(t, 'mulai') : '')].filter(Boolean);
+    return `<div class="detail-orang tanggal-kerja">${isi.length ? `<span>${ikon('kalender', 14)} ${esc(isi.join(' · '))}</span>` : ''}
+      ${boleh ? `<button type="button" class="tautan-kecil" data-aksi="tanggal-kerja" data-id="${esc(t.id)}">${isi.length ? tr('Ubah tanggal kerja') : `${ikon('kalender', 14)} ${tr('Isi tanggal kerja')}`}</button>` : ''}</div>`;
   }
   function detailHtml(t, diLaci) {
     const me = S.me;
@@ -3899,6 +3923,7 @@
         <div class="detail-orang">${avatar(t.pic)} ${tr('PIC')} ${nama(t.pic)}${statusHtml(t.pic)}
           ${t.support.length ? ` · ${tr('bantuan')} ${t.support.map(nama).join(', ')}` : ''}
           · ${tinjau ? tr('ditinjau {nama}', { nama: nama(tinjau) }) + (tinjau === I.peninjauMinta(t) || (t.permintaanDae && tinjau !== t.peminta) ? ' ' + tr('(tim peminta; Manager memantau)') : t.permintaanDae ? ' ' + tr('(pengirim permintaan; Manager memantau)') : '') : t.permintaanDae ? tr('belum ada peninjau aktif') : jenis === 'proyek' ? tr('tanpa tinjauan') : tr('tanpa tinjauan (di luar proyek)')}</div>
+        ${barisTanggalKerja(t)}
         ${pilihSambungTask(t, bisaSub)}
         ${bannerMintaDae(t)}
         ${bannerPanjang(t)}
@@ -4101,7 +4126,7 @@
           ${ikon(buka ? 'bawah' : 'kanan', 18)}
         </button>
         ${buka ? `<div class="kartu-orang-isi">
-          ${daftar(tr('Selesai dalam periode'), b.selesai, t => `Selesai ${fmtTanggal(I.isoHari(t.selesaiAt))}${t.due && I.isoHari(I.waktuKumpul(t)) > t.due ? ' · lewat tenggat' : ''}`)}
+          ${daftar(tr('Selesai dalam periode'), b.selesai, t => [tr('Selesai {tanggal}', { tanggal: fmtTanggal(I.hariEfektif(t)) }), I.lewatTenggat(t) ? tr('lewat tenggat') : '', teksDiinput(t)].filter(Boolean).join(' · '))}
           ${daftar(tr('Terlambat'), b.telat)}
           ${daftar(tr('Tertahan'), b.tertahan, t => 'Tertahan: ' + (t.alasanTertahan || 'tanpa alasan'))}
           ${!b.selesai.length && !b.telat.length && !b.tertahan.length ? `<p class="hint">${tr('Tidak ada yang selesai, terlambat, atau tertahan dalam periode ini.')}</p>` : ''}
@@ -4241,6 +4266,7 @@
       susun !== 'hari' ? esc(fmtTanggal(b.hari)) : '',
       rekapBanyak(c) && susun !== 'orang' ? `${avatar(t.pic, 'kecil')} ${nama(t.pic)}` : '',
       b.tepat ? '' : `<span class="rkp-lewat">${tr('lewat tenggat')}</span>`,
+      b.diinput ? `<span class="diinput">${esc(teksDiinput(t))}</span>` : '',
     ].filter(Boolean).join(' · ');
     const hasil = b.pembaruan && adaAngkaKerja(b.angka) ? '' : String(t.output || '').trim();
     return `<article class="rkp-butir">
@@ -4420,7 +4446,7 @@
       for (const b of g.isi) {
         const t = b.t;
         const hasil = b.pembaruan && adaAngkaKerja(b.angka) ? teksAngka(b.angka) : potong(String(t.output || '').trim(), 160);
-        const ket = [susun !== 'hari' ? fmtTanggalPendek(b.hari) : '', b.tepat ? '' : tr('lewat tenggat')].filter(Boolean).join(', ');
+        const ket = [susun !== 'hari' ? fmtTanggalPendek(b.hari) : '', b.tepat ? '' : tr('lewat tenggat'), b.diinput ? kecilDepan(teksDiinput(t)) : ''].filter(Boolean).join(', ');
         baris.push(`• ${t.id} ${judulButirRekap(b)}${siapa(t)}${hasil ? ' — ' + hasil : ''}${ket ? ` (${ket})` : ''}`);
         for (const s of b.setoran) baris.push(`  ${tr('Setor')}: ${teksSetoran(s)}`);
         if (opsi.tautan) for (const e of (t.evidence || []).filter(x => tautanAman(x.url))) baris.push(`  ${e.url}`);
@@ -4476,7 +4502,7 @@
             ${susun !== 'proyek' ? `<div class="cetak-rkp-ket">${esc(b.wadah.jalur || (b.wadah.jenis === 'rutin' ? t.kategori || tr('Rutin') : b.wadah.nama))}</div>` : ''}
             ${hasil ? `<div>${esc(potong(hasil, 400))}</div>` : ''}${b.setoran.map(s => `<div class="cetak-rkp-ket">${tr('Setor')}: ${esc(teksSetoran(s))}</div>`).join('')}
             ${tautan ? `<div class="cetak-rkp-ket">${tautan}</div>` : ''}</td>
-            <td>${esc(fmtTanggalPendek(b.hari))}${b.tepat ? '' : `<br><small>${tr('lewat tenggat')}</small>`}</td></tr>`;
+            <td>${esc(fmtTanggalPendek(b.hari))}${b.tepat ? '' : `<br><small>${tr('lewat tenggat')}</small>`}${b.diinput ? `<br><small>${esc(teksDiinput(t))}</small>` : ''}</td></tr>`;
         }).join('')}</tbody></table></section>`;
     }).join('');
     const daftar = (judul, isi, ket) => (isi.length ? `<section class="cetak-rkp-grup"><h2>${esc(judul)} <small>${isi.length}</small></h2><ul>${isi.map(t => `<li>${esc(t.id)} ${esc(t.title)}${rekapBanyak(c) ? ` · ${esc(I.orang(I.penanggung(t)).pendek)}` : ''} — ${esc(ket(t))}</li>`).join('')}</ul></section>` : '');
@@ -4640,7 +4666,7 @@
     const akhir = hari[HARI_JENDELA - 1];
     const isi = I.daftarTask(S.data, { ...saringTask(), status: '' }, h)
       .map(t => ({ t, ...I.rentangTask(t) }))
-      .filter(x => x.mulai && x.mulai <= akhir && x.akhir >= mulai && (I.aktif(x.t) || I.isoHari(x.t.selesaiAt) >= mulai))
+      .filter(x => x.mulai && x.mulai <= akhir && x.akhir >= mulai && (I.aktif(x.t) || I.hariEfektif(x.t) >= mulai))
       .sort((a, b) => a.mulai.localeCompare(b.mulai) || a.akhir.localeCompare(b.akhir));
     const alat = `<div class="alat baris-info">
         <button type="button" class="tombol kecil" data-aksi="jadwal-geser" data-n="-7">${ikon('kiri', 16)} ${tr('Minggu sebelumnya')}</button>
@@ -4789,12 +4815,12 @@
   function eksporCsv(daftar) {
     const sel = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const perId = perIdKini();
-    const judul = ['ID', 'Judul', 'Jalur', 'Proyek', 'Kategori', 'Tahap', 'Sub-stage', 'Tim', 'Platform', 'PIC', 'Status', 'Keadaan', 'Tenggat', 'Selesai', 'Task induk'];
+    const judul = ['ID', 'Judul', 'Jalur', 'Proyek', 'Kategori', 'Tahap', 'Sub-stage', 'Tim', 'Platform', 'PIC', 'Status', 'Keadaan', 'Tenggat', 'Selesai', 'Task induk', 'Dikerjakan', 'Diinput'];
     const baris = daftar.map(t => {
       const s = I.subTahap(t.sub);
       return [t.id, t.title, I.jenisJalur(t), t.project ? asal(t) : '', t.kategori, s && s.tahap !== 'R' ? I.namaTahap(s.tahap) : t.stage ? I.namaTahap(t.stage) : '',
         s ? I.namaSub(s.kode) : '', I.singkatTim(I.timTask(t)), t.platform, I.orang(t.pic).nama, t.status, I.labelKeadaan(t, perId),
-        t.due, t.selesaiAt ? I.isoHari(t.selesaiAt) : '', t.induk || ''];
+        t.due, I.selesai(t) ? I.hariEfektif(t) : '', t.induk || '', I.hariEfektif(t, 'mulai'), I.isoHari(t.createdAt)];
     });
     const csv = '﻿' + [judul, ...baris].map(b => b.map(sel).join(',')).join('\n');
     const a = document.createElement('a');
@@ -5361,7 +5387,7 @@
     // pembaruannya, atau bagi yang boleh menambahkannya (tim DAE dan Manager).
     const pembaruan = I.pembaruanProyek(S.data, p);
     const adaTabPembaruan = pembaruan.length > 0 || (I.bolehPembaruanProyek(S.me) && !p.arsip);
-    const belumTanggap = isM ? I.belumDitanggapi(pembaruan.filter(t => I.selesai(t) && I.isoHari(t.selesaiAt) >= I.tambahHari(h, -29)), susunan().perRuang, S.me).length : 0;
+    const belumTanggap = isM ? I.belumDitanggapi(pembaruan.filter(t => I.selesai(t) && I.hariEfektif(t) >= I.tambahHari(h, -29)), susunan().perRuang, S.me).length : 0;
     const barisTab = `<div class="baris-tab tab-tim"><div class="tab-fokus-daftar" role="group" aria-label="${tr('Tim di proyek ini')}">
       <button type="button" class="tab-fokus" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="ringkas" aria-pressed="${tab === 'ringkas'}">${tr('Ringkasan')}</button>
       ${fase.map(f => `<button type="button" class="tab-fokus ${f.telat || f.tertahan ? 'perlu' : ''}" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="${f.kode}" aria-pressed="${tab === f.kode}" title="${esc(I.labelTim(f.kode))}">
@@ -5906,7 +5932,7 @@
     // Manager melihat berapa pembaruan 30 hari terakhir yang belum ia tanggapi (2.39.0).
     const perRuang = I.orang(S.me).peran === 'manager' ? susunan().perRuang : null;
     const batas30 = I.tambahHari(h, -29);
-    const belumSaya = r => (perRuang ? I.belumDitanggapi(r.beres.filter(t => I.isoHari(t.selesaiAt) >= batas30), perRuang, S.me).length : 0);
+    const belumSaya = r => (perRuang ? I.belumDitanggapi(r.beres.filter(t => I.hariEfektif(t) >= batas30), perRuang, S.me).length : 0);
     const semua = S.data.inisiatif || [];
     const cocok = new Set(semua.filter(y => S.ini.status === 'semua' || y.status === S.ini.status).map(y => y.id));
     const tampil = new Set([...cocok].flatMap(id => I.jejakInisiatif(S.data, id).map(y => y.id)));
@@ -5989,7 +6015,7 @@
         </div>
       </div>
       <div class="ini-ubin-baris">
-        ${ubin(r.selesai30, tr('pembaruan · 30 hari'))}${ubinTengah}${ubin(r.terakhir ? esc(relatif(r.terakhir)) : '—', tr('terakhir diperbarui'), true)}
+        ${ubin(r.selesai30, tr('pembaruan · 30 hari'))}${ubinTengah}${ubin(r.terakhir ? esc(relatifKerja(r.terakhir)) : '—', tr('terakhir diperbarui'), true)}
       </div>
       ${anak.length ? `<div class="ini-cakupan"><span class="hint">${tr('Cakupan ringkasan dan pembaruan')}</span><div class="segmen kecil" role="group" aria-label="${tr('Cakupan pembaruan')}">${[['semua', tr('Termasuk turunan')], ['langsung', tr('Di sini saja')]].map(([k, l]) => `<button type="button" data-aksi="ini-cakupan" data-nilai="${k}" aria-pressed="${S.ini.cakupan === k}">${l}</button>`).join('')}</div></div>` : ''}
       ${r.tasks.some(bolehPindahPembaruan) ? `<div class="ini-cakupan"><button type="button" class="tombol kecil" data-aksi="pindah-pembaruan" data-inisiatif="${esc(x.id)}">${ikon('serah', 16)} ${tr('Pindahkan pembaruan')}</button><span class="hint">${tr('Pilih satu atau beberapa task dalam cakupan ini untuk dipindahkan.')}</span></div>` : ''}
@@ -6060,7 +6086,7 @@
     const buka = S.ini.tanggap === t.id;
     // PIC tak menanggapi pembaruannya sendiri; ia membalas kalau sudah ada pesan.
     const sendiri = t.pic === S.me;
-    const meta = [esc(t.id), t.selesaiAt ? tr('selesai {jam}', { jam: esc(fmtJam(t.selesaiAt)) }) : '', t.pic !== x.pic ? nama(t.pic) : '',
+    const meta = [esc(t.id), I.pakaiTanggalKerja(t) ? [I.adaJamKerja(t.selesaiKerja) ? tr('selesai {jam}', { jam: esc(fmtJam(t.selesaiKerja)) }) : '', teksDiinput(t) ? `<span class="diinput">${esc(teksDiinput(t))}</span>` : ''].filter(Boolean).join(' · ') : t.selesaiAt ? tr('selesai {jam}', { jam: esc(fmtJam(t.selesaiAt)) }) : '', t.pic !== x.pic ? nama(t.pic) : '',
       nManager ? tr('{n} tanggapan Manager', { n: nManager }) : tg.length ? tr('{n} tanggapan', { n: tg.length }) : ''].filter(Boolean).join(' · ');
     return `<article class="ini-pembaruan" id="pb-${esc(t.id)}">
       <div class="ini-task-kepala"><p class="ini-pembaruan-meta">${meta}</p>${tombolAksiPembaruan(t)}</div>
@@ -11313,6 +11339,17 @@
     if (ket) ket.textContent = saran === 'perlu' ? tr('Disarankan: sub-stage ini membawa capaian paket.') : tr('Pilih ini bila task ini memang menaikkan progres paket.');
     if (blok.dataset.otomatis === '1') for (const r of $$('input[name="setor"]', blok)) r.checked = r.value === saran;
   }
+  /* Tanggal pengerjaan (2.63.0): hanya task di luar proyek yang PIC-nya pengisi form ini sendiri. */
+  function isianTanggalKerja(tampil) {
+    const h = I.hariWib(Date.now());
+    return `<label class="isian" data-tanggal-kerja ${tampil ? '' : 'hidden'}>${tr('Tanggal pengerjaan (opsional)')}
+      <input type="date" name="mulaiKerja" value="${h}" min="${I.tambahHari(h, -I.BATAS_MUNDUR_KERJA)}" max="${h}">
+      <small>${tr('Untuk pekerjaan yang baru diinput sekarang, isi tanggal mulai dikerjakan (paling lama {n} hari ke belakang). Rekap dan laporan memakai tanggal ini; waktu input tetap tercatat.', { n: I.BATAS_MUNDUR_KERJA })}</small></label>`;
+  }
+  function segarkanTanggalKerja(form) {
+    const kotak = $('[data-tanggal-kerja]', form);
+    if (kotak) kotak.hidden = isianForm(form, 'jalur').value === 'proyek' || isianForm(form, 'pic').value !== S.me;
+  }
   function segarkanFormTask(form) {
     const kode = kodeFormTask(form);
     const hint = $('[data-hint-sub]', form);
@@ -11326,6 +11363,7 @@
     const indukLama = lama && lama.induk ? perIdKini().get(lama.induk) : null;
     pic.innerHTML = indukLama ? opsiPicTurunan(daftar, daftar.includes(pilih) ? pilih : daftar[0], I.picTurunan(indukLama)) : opsiPic(daftar, daftar.includes(pilih) ? pilih : daftar[0], kode);
     segarkanInduk(form);
+    segarkanTanggalKerja(form);
   }
   /* Lead yang memberi task proyek ke staff-nya bisa memasangnya sebagai task turunan dari task yang
      ia pegang di proyek, siklus, dan tahap yang sama. */
@@ -11428,6 +11466,7 @@
         <label class="isian">${tr('PIC')} <select name="pic" data-otomatis="${picPreset ? '0' : '1'}">${opsiPic(pilihanPic(kode), picPreset || picBawaan(kode), kode)}</select></label>
         <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(preset.due ? tglKerja(preset.due) : '')}"></label>
       </div>
+      ${isianTanggalKerja(jalur !== 'proyek' && (picPreset || picBawaan(kode)) === S.me)}
       ${lead ? `<label class="isian" data-bagian-induk hidden>${tr('Task induk')} <select name="induk"><option value="">${tr('— tanpa task induk —')}</option></select>
         <small>${tr('Task untuk staff Anda, atau untuk Anda sendiri, bisa dipasang di bawah task yang Anda pegang di tahap ini sebagai task turunan: tampil menjorok di bawahnya, dan task induknya baru bisa diajukan setelah semua turunannya selesai.')}</small></label>` : ''}
       <details class="lainnya-form"><summary>${tr('Lainnya: prioritas dan output')}</summary>
@@ -11902,6 +11941,7 @@
             penugasan: ini && !keProyek && f.penugasan === 'ya',
             ...(proyek && f.setor && !$('[data-setor-blok]', form).hidden ? { setor: f.setor } : {}),
             ...(ini ? { tautan: { url: f.tautanUrl, label: f.tautanLabel } } : {}),
+            ...(!proyek && f.mulaiKerja && !$('[data-tanggal-kerja]', form).hidden ? { mulaiKerja: f.mulaiKerja } : {}),
           } });
           // Dibuat dari baris catatan: nomor task-nya ditempel di ujung baris itu.
           const asal = m.catatan && S.data.notes.find(x => x.id === m.catatan && x.user === S.me);
@@ -12074,6 +12114,20 @@
           tutupModal();
           if (t) jalankanAksi(t, m.kunci, true);
           return;
+        }
+        case 'selesai-kapan': {
+          if (!f.selesaiKerja) throw new Error(tr('Isi tanggal selesainya dulu.'));
+          ubahData('terapkanAksi', { task: m.id, kunci: 'selesai', selesaiKerja: f.selesaiKerja });
+          const t = S.data.tasks.find(x => x.id === m.id);
+          tutupModal();
+          return selesaiUbah(pesanAksi('selesai') + pesanSetoran(t, 'selesai'));
+        }
+        case 'tanggal-kerja': {
+          const isi = { mulai: gabungWaktuKerja(f.mulai, f.mulaiJam) };
+          if (f.selesai !== undefined) isi.selesai = gabungWaktuKerja(f.selesai, f.selesaiJam);
+          ubahData('ubahTanggalKerja', { task: m.id, f: isi });
+          tutupModal();
+          return selesaiUbah(tr('Tanggal kerja {id} disimpan.', { id: m.id }));
         }
         case 'catatan': {
           ubahData('terapkanAksi', { task: m.id, kunci: m.kunci, catatan: f.catatan });
@@ -12278,6 +12332,41 @@
       ${kakiModal(tombol)}
     </form>`;
   }
+  /* "Kapan selesai dikerjakan?" (2.63.0): task yang dikerjakan sebelum hari ini dan baru ditandai
+     selesai sekarang. Bawaannya tanggal kerjanya; hari ini = memakai waktu input seperti biasa. */
+  function formSelesaiKapan(t) {
+    const h = I.hariWib(Date.now());
+    const batas = I.tambahHari(h, -I.BATAS_MUNDUR_KERJA), mulai = I.hariEfektif(t, 'mulai');
+    return `<form data-form="modal" novalidate>
+      <h2>${tr('Kapan selesai dikerjakan?')}</h2>
+      <p class="konfirmasi-task"><b>${esc(t.title)}</b></p>
+      <p class="hint">${esc(tr('Task ini dikerjakan mulai {tanggal}. Rekap dan laporan memakai tanggal selesai yang Anda isi; waktu input tetap tercatat.', { tanggal: fmtWaktuKerja(t.mulaiKerja) }))}</p>
+      <label class="isian">${tr('Tanggal selesai')} <input type="date" name="selesaiKerja" required value="${I.bawaanSelesaiKerja(t, Date.now())}" min="${mulai > batas ? mulai : batas}" max="${h}"></label>
+      ${kakiModal(tr('Tandai selesai'))}
+    </form>`;
+  }
+  /* Koreksi tanggal kerja oleh PIC. Isian yang belum pernah diisi menampilkan hari inputnya. */
+  function formTanggalKerja(t) {
+    const h = I.hariWib(Date.now());
+    const batas = I.tambahHari(h, -I.BATAS_MUNDUR_KERJA);
+    const baris = (kunci, label, sisi) => {
+      const ms = I.pakaiTanggalKerja(t, sisi) ? t[kunci + 'Kerja'] : 0;
+      const hari = I.hariEfektif(t, sisi);
+      return `<div class="dua-isian">
+        <label class="isian">${label} <input type="date" name="${kunci}" value="${esc(hari)}" min="${hari < batas ? hari : batas}" max="${h}"></label>
+        <label class="isian">${tr('Jam (opsional)')} <input type="time" name="${kunci}Jam" value="${I.adaJamKerja(ms) ? I.jamWib(ms) : ''}"></label>
+      </div>`;
+    };
+    return `<form data-form="modal" novalidate>
+      <h2>${tr('Tanggal kerja')}</h2>
+      <p class="konfirmasi-task"><b>${esc(t.title)}</b></p>
+      <p class="hint">${esc(tr('Tanggal ini dipakai di rekap, laporan, dan riwayat pembaruan. Paling lama {n} hari ke belakang, waktu Jakarta. Kosongkan tanggalnya untuk kembali memakai waktu input. Perubahannya dicatat di Riwayat.', { n: I.BATAS_MUNDUR_KERJA }))}</p>
+      ${baris('mulai', tr('Mulai dikerjakan'), 'mulai')}
+      ${I.selesai(t) ? baris('selesai', tr('Selesai dikerjakan'), 'selesai') : `<p class="hint">${tr('Tanggal selesai ditanyakan saat task ditandai selesai.')}</p>`}
+      ${kakiModal(tr('Simpan'))}
+    </form>`;
+  }
+  const gabungWaktuKerja = (tanggal, jam) => (tanggal ? tanggal + (jam ? 'T' + jam : '') : '');
   function jalankanAksi(t, kunci, sudahYakin = false) {
     const a = I.aksiUntuk(t, S.me, I.indeks(S.data)).find(x => x.kunci === kunci);
     if (a && a.perluCatatan) return mintaCatatan(t, kunci);
@@ -12286,6 +12375,7 @@
       setTimeout(() => { const batal = $('#modal-panel [data-aksi="tutup-modal"]'); if (batal) batal.focus(); }, 30);
       return;
     }
+    if (a && !a.nonaktif && kunci === 'selesai' && I.perluTanyaSelesai(t, S.me, Date.now())) return bukaModal({ jenis: 'selesai-kapan', id: t.id }, formSelesaiKapan(t));
     try {
       ubahData('terapkanAksi', { task: t.id, kunci });
       selesaiUbah(pesanAksi(kunci) + pesanSetoran(S.data.tasks.find(x => x.id === t.id) || t, kunci));
@@ -12515,6 +12605,7 @@
         break;
       }
       case 'ubah-task': if (t) bukaModal({ jenis: 'ubah', id: t.id }, formTask(t)); break;
+      case 'tanggal-kerja': if (t) bukaModal({ jenis: 'tanggal-kerja', id: t.id }, formTanggalKerja(t)); break;
       case 'atur-tunggu': if (t) bukaModal({ jenis: 'tunggu', id: t.id }, formTunggu(t)); break;
       case 'tambah-task':
         if (!I.bolehBuatTask(S.me)) return toast(tr('Pilih profil dulu.'), true);
@@ -13614,7 +13705,7 @@
         if (ada) ada.value = '1';
         return;
       }
-      if (el.name === 'pic') { el.dataset.otomatis = ''; segarkanInduk(form); return; }
+      if (el.name === 'pic') { el.dataset.otomatis = ''; segarkanInduk(form); segarkanTanggalKerja(form); return; }
       if (el.name === 'induk') { el.dataset.disentuh = '1'; return; }
       segarkanFormTask(form);
     }
