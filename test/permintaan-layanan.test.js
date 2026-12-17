@@ -253,6 +253,23 @@ test('data lama: permintaan yang selesai sebelum fitur ini tetap terbaca, tak di
   assert.equal(I.belumDinilaiDae(m), true);
 });
 
+test('menerima: tujuan hanya inisiatif DAE yang Aktif, urut jalur, disaring per kata di jalur atau ID (2.65.1)', () => {
+  const d = I.dataKosong();
+  const baru = (nama, induk = '') => I.inisiatifBaru(d, { nama, pic: 'ali', ...(induk ? { induk } : {}) }, 'ali', AWAL).id;
+  const scraping = baru('Scraping'), generator = baru('Generator'), lain = baru('Permintaan Tim Lain');
+  const skd = baru('SKD', generator), ukp = baru('UKP', scraping), logo = baru('Logo', generator);
+  const ids = cari => I.tujuanMintaDae(d, cari).map(x => x.id);
+  assert.deepEqual(ids(), [generator, logo, skd, lain, scraping, ukp], 'subinisiatif tepat di bawah induknya');
+  assert.equal(I.tujuanMintaDae(d, 'skd')[0].jalur, 'Generator › SKD');
+  assert.deepEqual(ids('Generator › SKD'), [skd], 'jalur lengkap bisa diketik atau ditempel');
+  assert.deepEqual(ids('  skd   gen '), [skd], 'urutan kata dan spasi bebas');
+  assert.deepEqual(ids(skd.toLowerCase()), [skd], 'menurut ID');
+  assert.deepEqual(ids('tidak ada'), []);
+  d.inisiatif.find(x => x.id === skd).status = 'ditunda';
+  assert.deepEqual(ids('skd'), [], 'yang ditunda tak bisa dituju');
+  assert.deepEqual(I.tujuanMintaDae({}), []);
+});
+
 test('kuota: 4 diterima per bulan menurut waktu Jakarta; ke-5 perlu konfirmasi dan ditandai; bulan berikutnya mulai dari nol', () => {
   const b = dasar(), { d } = b;
   const w = wib('2026-12-31T23:30');

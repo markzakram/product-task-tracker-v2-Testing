@@ -5768,9 +5768,7 @@
       <p class="ini-pesan-kepala"><b>${nama(u.oleh)}</b>${I.orang(u.oleh).peran === 'manager' ? ` <span class="lencana-manager">${tr('Manager')}</span>` : ''}
         <small>${u.jenis === 'tanya' ? tr('bertanya') : u.jenis === 'balas' ? tr('membalas') : u.jenis === 'komentar' ? tr('berkomentar') : tr('catatan')} · ${esc(relatif(u.at))}</small></p>
       <div class="ini-pesan-isi"><p>${teksBertaut(u.teks)}</p></div></div></div>`;
-  const pilihanInisiatifTerima = () => (S.data.inisiatif || []).filter(x => x.tim === I.TIM_DAE && x.status === 'aktif').sort(urutIdInisiatif);
   function formTerimaMintaDae(m) {
-    const daftar = pilihanInisiatifTerima();
     const bawaan = I.petaMintaDae(S.data)[m.jenis] || '';
     const anggota = I.anggotaDae().filter(id => I.picBoleh(S.me).includes(id) || I.orang(S.me).peran === 'manager');
     const picAwal = anggota.includes(S.me) ? S.me : anggota[0] || '';
@@ -5779,11 +5777,14 @@
       <p class="subjudul">${tr('Terima permintaan')}</p>
       <div class="kotak-minta-info ${k.penuh ? 'peringatan' : ''}"><p><b>${tr('Kuota {bulan}: {n} dari {kuota}', { bulan: esc(namaBulan(k.bulan)), n: k.dalam, kuota: k.kuota })}</b>${k.luar ? ' · ' + tr('{n} di luar kuota', { n: k.luar }) : ''}</p>
         ${k.penuh ? `<p>${tr('Sudah penuh. Permintaan ini tetap bisa diterima setelah konfirmasi, lalu ditandai Di luar kuota.')}</p>` : ''}</div>
-      <label class="isian">${tr('Cari inisiatif')} <input type="search" data-cari-inisiatif-terima placeholder="${tr('Nama, subinisiatif, atau ID — mis. SKD')}" autocomplete="off" aria-describedby="cari-ini-${esc(m.id)}"></label>
-      <label class="isian">${tr('Masuk ke inisiatif')}
-        <select name="inisiatif" data-pilih-inisiatif-terima required><option value="" ${bawaan ? '' : 'selected'}>${tr('— pilih inisiatif —')}</option>${opsiHtml(daftar.map(x => [x.id, `${namaJalurIni(x.id)} (${x.id})`]), bawaan)}</select>
-        <small>${bawaan ? tr('Dari jenis {jenis}, bisa diganti.', { jenis: labelJenis(m.jenis) }) : tr('Jenis {jenis} belum dipetakan ke inisiatif: pilih sendiri.', { jenis: labelJenis(m.jenis) })}</small></label>
-      <p class="hint" id="cari-ini-${esc(m.id)}" data-hasil-inisiatif-terima role="status" aria-live="polite">${tr('{n} inisiatif tersedia.', { n: daftar.length })}</p>
+      <div class="isian"><label for="ini-terima-${esc(m.id)}">${tr('Masuk ke inisiatif')}</label>
+        <div class="pilih-cari" data-jenis="${esc(m.jenis)}" data-bawaan="${esc(bawaan)}" data-semula="${esc(bawaan)}">
+          <input type="text" id="ini-terima-${esc(m.id)}" data-ini-terima role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="daftar-ini-${esc(m.id)}" aria-describedby="ket-ini-${esc(m.id)}" autocomplete="off" spellcheck="false" placeholder="${tr('Pilih, atau ketik nama — mis. SKD')}" value="${esc(bawaan ? namaJalurIni(bawaan) : '')}">
+          ${ikon('bawah', 16)}
+          <input type="hidden" name="inisiatif" value="${esc(bawaan)}">
+          <div class="pilih-cari-daftar" id="daftar-ini-${esc(m.id)}" role="listbox" aria-label="${tr('Masuk ke inisiatif')}" hidden></div>
+        </div>
+        <small id="ket-ini-${esc(m.id)}" role="status">${ketIniTerima(m.jenis, bawaan, bawaan)}</small></div>
       <div class="dua-isian">
         <label class="isian">${tr('PIC')} <select name="pic">${anggota.map(id => `<option value="${esc(id)}" ${id === picAwal ? 'selected' : ''}>${esc(id === S.me ? tr('Saya ({nama})', { nama: I.orang(id).pendek }) : I.orang(id).pendek)}</option>`).join('')}</select></label>
         <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(m.due ? tglKerja(m.due) : '')}"></label>
@@ -5805,23 +5806,107 @@
   function pulihkanTerimaMintaDae(lama) {
     const baru = $('#isi [data-form="minta-dae-terima"]');
     if (!baru || baru.dataset.id !== lama.dataset.id || baru.dataset.oleh !== lama.dataset.oleh) return;
-    $('[data-cari-inisiatif-terima]', baru).value = $('[data-cari-inisiatif-terima]', lama).value;
-    baru.elements.inisiatif.value = lama.elements.inisiatif.value;
+    const kotak = $('.pilih-cari', baru), dulu = $('.pilih-cari', lama), dipilih = lama.elements.inisiatif.value;
+    const ada = id => I.tujuanMintaDae(S.data).some(x => x.id === id);
+    kotak.dataset.semula = ada(dulu.dataset.semula) ? dulu.dataset.semula : '';
+    if (dipilih && ada(dipilih)) pasangIniTerima(kotak, dipilih);
+    else if (!dipilih) { baru.elements.inisiatif.value = ''; $('[data-ini-terima]', kotak).value = $('[data-ini-terima]', dulu).value; }
     if ([...baru.elements.pic.options].some(x => x.value === lama.elements.pic.value)) baru.elements.pic.value = lama.elements.pic.value;
     baru.elements.due.value = lama.elements.due.value;
-    saringInisiatifTerima(baru);
+    segarkanKetIniTerima(kotak);
   }
-  function saringInisiatifTerima(form) {
-    const kata = $('[data-cari-inisiatif-terima]', form).value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const select = form.elements.inisiatif, lama = select.value;
-    const daftar = pilihanInisiatifTerima();
-    const cocok = daftar.filter(x => { const teks = `${namaJalurIni(x.id)} ${x.id}`.toLocaleLowerCase(); return kata.every(k => teks.includes(k)); });
-    const tetap = daftar.find(x => x.id === lama && !cocok.some(y => y.id === x.id));
-    const opsi = [...(tetap ? [tetap] : []), ...cocok];
-    select.innerHTML = `<option value="">${tr('— pilih inisiatif —')}</option>` + opsiHtml(opsi.map(x => [x.id, `${namaJalurIni(x.id)} (${x.id})${tetap && tetap.id === x.id ? ' · ' + tr('pilihan saat ini') : ''}`]), lama);
-    select.value = opsi.some(x => x.id === lama) ? lama : '';
-    const hasil = !kata.length ? tr('{n} inisiatif tersedia.', { n: cocok.length }) : cocok.length ? tr('{n} inisiatif cocok.', { n: cocok.length }) : tr('Tidak ada inisiatif yang cocok. Coba nama lain atau kosongkan pencarian.');
-    $('[data-hasil-inisiatif-terima]', form).textContent = hasil + (tetap ? ' ' + tr('Pilihan saat ini tetap {nama}.', { nama: namaJalurIni(tetap.id) }) : '');
+  /* Satu kotak untuk mencari dan memilih inisiatif tujuan (2.65.1, permintaan user; dulu kotak cari dan
+     daftar terpisah). Yang tertulis di kotak selalu yang akan dipakai: mulai mengetik melepas pilihan
+     lama, dan baru terpilih lagi lewat klik atau Enter di daftar. Esc kembali ke pilihan semula. */
+  const ketIniTerima = (jenis, bawaan, dipilih) => (dipilih ? (dipilih === bawaan ? tr('Dari jenis {jenis}, bisa diganti.', { jenis: labelJenis(jenis) }) : '')
+    : tr('Jenis {jenis} belum dipetakan ke inisiatif: pilih sendiri.', { jenis: labelJenis(jenis) }));
+  // Teks di kotak masih nama pilihannya: daftar tampil utuh. Selain itu teksnya kata pencarian.
+  const hasilIniTerima = kotak => I.tujuanMintaDae(S.data, $('[name="inisiatif"]', kotak).value ? '' : $('[data-ini-terima]', kotak).value);
+  function segarkanKetIniTerima(kotak) {
+    const dipilih = $('[name="inisiatif"]', kotak).value, ketik = $('[data-ini-terima]', kotak).value.trim();
+    const n = !dipilih && ketik ? hasilIniTerima(kotak).length : 0;
+    $('[role="status"]', kotak.parentElement).textContent = !dipilih && ketik ? (n ? tr('Belum dipilih. {n} inisiatif cocok, pilih salah satu dari daftar.', { n }) : tr('Belum dipilih. Tidak ada inisiatif yang cocok.'))
+      : !dipilih && kotak.dataset.bawaan ? tr('Belum dipilih.') : ketIniTerima(kotak.dataset.jenis, kotak.dataset.bawaan, dipilih);
+  }
+  function pasangIniTerima(kotak, id) {
+    $('[name="inisiatif"]', kotak).value = id;
+    $('[data-ini-terima]', kotak).value = id ? namaJalurIni(id) : '';
+    if (id) kotak.dataset.semula = id;
+  }
+  const terbukaIniTerima = kotak => !$('.pilih-cari-daftar', kotak).hidden;
+  function gambarIniTerima(kotak) {
+    const daftar = $('.pilih-cari-daftar', kotak), hasil = hasilIniTerima(kotak), dipilih = $('[name="inisiatif"]', kotak).value;
+    daftar.innerHTML = hasil.map(x => {
+      const jalur = x.jalur.split(' › '), nama = jalur.pop();
+      return `<div role="option" class="pilih-cari-butir" id="${daftar.id}-${esc(x.id)}" data-aksi="ini-terima-pilih" data-id="${esc(x.id)}" aria-selected="${x.id === dipilih}">
+        <span>${jalur.length ? `<i>${esc(jalur.join(' › '))} › </i>` : ''}<b>${esc(nama)}</b></span><small>${esc(x.id)}</small></div>`;
+    }).join('') || `<p class="pilih-cari-kosong">${tr('Tidak ada inisiatif yang cocok. Coba nama lain.')}</p>`;
+    daftar.hidden = false;
+    letakkanIniTerima(kotak);
+    $('[data-ini-terima]', kotak).setAttribute('aria-expanded', 'true');
+    // Sorotan awal: pilihan sekarang, atau hasil pertama saat mencari.
+    sorotIniTerima(kotak, Math.max(0, hasil.findIndex(x => x.id === dipilih)));
+  }
+  function sorotIniTerima(kotak, i) {
+    const butir = $$('.pilih-cari-butir', kotak), isian = $('[data-ini-terima]', kotak);
+    butir.forEach((b, k) => b.classList.toggle('aktif', k === i));
+    if (!butir[i]) return isian.removeAttribute('aria-activedescendant');
+    isian.setAttribute('aria-activedescendant', butir[i].id);
+    const daftar = butir[i].parentElement;   // digulir di dalam daftarnya saja, halaman tetap di tempat
+    if (butir[i].offsetTop < daftar.scrollTop) daftar.scrollTop = butir[i].offsetTop - 4;
+    else if (butir[i].offsetTop + butir[i].offsetHeight > daftar.scrollTop + daftar.clientHeight) daftar.scrollTop = butir[i].offsetTop + butir[i].offsetHeight - daftar.clientHeight + 4;
+  }
+  function bukaIniTerima(kotak) {
+    if (!terbukaIniTerima(kotak)) gambarIniTerima(kotak);
+  }
+  /* Daftar membuka ke bawah, atau ke atas bila ruang di sana lebih lega. Halaman tak digeser, jadi yang
+     ada di bawah kursor tetap kotaknya (klik ganda tak jatuh di salah satu pilihan). */
+  function letakkanIniTerima(kotak) {
+    const daftar = $('.pilih-cari-daftar', kotak), r = $('[data-ini-terima]', kotak).getBoundingClientRect();
+    const nav = $('#nav-bawah').getBoundingClientRect(), layar = (window.visualViewport || {}).height || window.innerHeight;
+    const bawah = Math.min(layar, nav.height ? nav.top : layar) - r.bottom - 12, atas = r.top - $('#kepala').getBoundingClientRect().bottom - 12;
+    const keAtas = bawah < 220 && atas > bawah;
+    daftar.classList.toggle('ke-atas', keAtas);
+    daftar.style.maxHeight = Math.max(120, Math.min(288, keAtas ? atas : bawah)) + 'px';
+  }
+  function tutupIniTerima(kotak) {
+    $('.pilih-cari-daftar', kotak).hidden = true;
+    const isian = $('[data-ini-terima]', kotak);
+    isian.setAttribute('aria-expanded', 'false');
+    isian.removeAttribute('aria-activedescendant');
+    segarkanKetIniTerima(kotak);
+  }
+  function pilihIniTerima(kotak, id) {
+    pasangIniTerima(kotak, id);
+    tutupIniTerima(kotak);
+    const isian = $('[data-ini-terima]', kotak);
+    if (document.activeElement !== isian) return;
+    // Layar sentuh: papan ketik ditutup. Selain itu namanya disorot, siap diganti dengan mengetik.
+    if (window.matchMedia('(pointer: coarse)').matches) isian.blur(); else isian.select();
+  }
+  /* Panah, Enter, dan Esc di kotak itu. true = sudah ditangani. Enter tak pernah menerima permintaan. */
+  function tombolIniTerima(e) {
+    const kotak = e.target.closest('.pilih-cari'), buka = terbukaIniTerima(kotak);
+    if (e.isComposing) return false;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!buka) { bukaIniTerima(kotak); return true; }
+      const n = $$('.pilih-cari-butir', kotak).length, i = $$('.pilih-cari-butir', kotak).findIndex(b => b.classList.contains('aktif'));
+      if (n) sorotIniTerima(kotak, (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
+      return true;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const aktif = $('.pilih-cari-butir.aktif', kotak);
+      if (!buka) bukaIniTerima(kotak); else if (aktif) pilihIniTerima(kotak, aktif.dataset.id);
+      return true;
+    }
+    if (e.key === 'Escape' && (buka || !$('[name="inisiatif"]', kotak).value)) {
+      e.preventDefault();
+      pilihIniTerima(kotak, kotak.dataset.semula);
+      return true;
+    }
+    return false;
   }
   function detailMintaDae(m) {
     const p = proyekDari(m.proyek);
@@ -6050,7 +6135,7 @@
     if (!m) return;
     const f = Object.fromEntries(new FormData(form).entries());
     try {
-      if (!f.inisiatif) throw new Error(tr('Pilih inisiatif tujuannya.'));
+      if (!f.inisiatif) { $('[data-ini-terima]', form).focus(); bukaIniTerima($('.pilih-cari', form)); throw new Error(tr('Pilih inisiatif tujuannya dari daftar.')); }
       // Kuota bulan ini penuh: konfirmasi dulu (2.64.0). Server memeriksanya lagi.
       const k = I.kuotaDae(S.data, Date.now());
       if (k.penuh) return bukaModal({ jenis: 'luar-kuota', id: m.id, f }, formLuarKuota(m, k));
@@ -13138,6 +13223,7 @@
         break;
       /* Permintaan ke tim DAE (2.46.0). */
       case 'minta-dae': bukaFormMintaDae(d.proyek || ''); break;
+      case 'ini-terima-pilih': pilihIniTerima(el.closest('.pilih-cari'), d.id); break;
       case 'nilai-dae': { const x = cariMintaDae(d.id); if (x && I.bolehNilaiDae(x, S.me, Date.now())) bukaNilaiDae(x); break; }
       case 'setujui-tanpa-nilai': {
         const m = S.modal;
@@ -13862,7 +13948,6 @@
       segarkanSetujuiBanyak(form);
       return;
     }
-    if (el.matches('[data-pilih-inisiatif-terima]')) { saringInisiatifTerima(el.closest('form')); return; }
     if (el.matches('[data-rkp-opsi]')) { S.rkp[el.dataset.rkpOpsi] = el.checked; simpanPref('rkp'); segarkanSalinRekap(); return; }
     if (el.matches('[data-pindah-induk]')) { $('.modal-kaki .utama', el.closest('form')).disabled = el.value === el.dataset.asal; return; }
     if (el.closest('.form-pindah-pembaruan')) {
@@ -14090,7 +14175,13 @@
   document.addEventListener('input', e => {
     const el = e.target;
     if (el.matches('[data-setujui-cari]')) { segarkanSetujuiBanyak(el.closest('form')); return; }
-    if (el.matches('[data-cari-inisiatif-terima]')) { saringInisiatifTerima(el.closest('form')); return; }
+    if (el.matches('[data-ini-terima]')) {
+      const kotak = el.closest('.pilih-cari');
+      $('[name="inisiatif"]', kotak).value = '';
+      gambarIniTerima(kotak);
+      segarkanKetIniTerima(kotak);
+      return;
+    }
     if (el.matches('[data-pindah-cari]')) { segarkanPindahPembaruan(el.closest('form')); return; }
     if (el.classList && el.classList.contains('ne-teks')) { inputBlok(el, e); return; }
     if (el.id === 'foto-zoom') { if (kerat) aturZoom(Number(el.value)); return; }
@@ -14156,12 +14247,7 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches('[data-setujui-cari]')) { e.preventDefault(); return; }
-    // Enter pada kotak cari hanya menyiapkan pilihan, tidak menerima permintaan tanpa klik.
-    if (e.key === 'Enter' && e.target.matches('[data-cari-inisiatif-terima]')) {
-      e.preventDefault();
-      e.target.closest('form').elements.inisiatif.focus();
-      return;
-    }
+    if (e.target.matches('[data-ini-terima]') && tombolIniTerima(e)) return;
     const tombol = String(e.key || '').toLowerCase();
     const aplikasi = !$('#app').hidden && !!S.data;
     // Editor blok Catatan: panah, Tab, menu "/", format, dan urungkan (Enter/Backspace lewat beforeinput).
@@ -14260,6 +14346,8 @@
   document.addEventListener('mousedown', e => {
     if (!e.target.closest) return;
     if (e.target.closest('.ctt-toolbar button, .ne-tabel-alat button, .ne-menu button')) { e.preventDefault(); return; }
+    // Daftar inisiatif di form Terima: menekan atau menggulirnya tak menutupnya.
+    if (e.target.closest('.pilih-cari-daftar')) { e.preventDefault(); return; }
     // Memilih baris (2.34.0): Shift+klik memperluas pilihan, klik lain melepasnya, dan menekan lalu
     // menyeret melewati baris lain memilih baris utuh.
     const blokKlik = e.button === 0 ? e.target.closest('.ne[data-ne] > .ne-blok') : null;
@@ -14503,6 +14591,17 @@
       el.select();
     }
   });
+  // Papan ketik ponsel muncul: daftar yang terbuka menyesuaikan ruang yang tersisa.
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { const k = $('.pilih-cari'); if (k && terbukaIniTerima(k)) letakkanIniTerima(k); });
+  // Kotak inisiatif di form Terima: diklik membuka daftarnya, dan nama yang terpilih disorot supaya
+  // ketikan berikutnya menggantikannya. Sengaja bukan saat fokus, yaitu selagi tombol mouse baru ditekan.
+  document.addEventListener('click', e => {
+    const el = e.target;
+    if (!el.matches || !el.matches('[data-ini-terima]')) return;
+    const kotak = el.closest('.pilih-cari');
+    bukaIniTerima(kotak);
+    if ($('[name="inisiatif"]', kotak).value && el.selectionStart === el.selectionEnd) el.select();
+  });
   // Blok yang sedang diketik menampilkan teks mentah; yang ditinggalkan kembali berformat.
   document.addEventListener('focusin', e => {
     const el = e.target;
@@ -14514,6 +14613,7 @@
   });
   document.addEventListener('focusout', e => {
     const el = e.target;
+    if (el.matches && el.matches('[data-ini-terima]') && el.isConnected && document.hasFocus()) { tutupIniTerima(el.closest('.pilih-cari')); return; }
     if (!el.classList || !el.classList.contains('ne-teks') || !el.isConnected) return;
     if (!document.hasFocus()) return;   // pindah jendela atau aplikasi: kursor tetap di tempatnya
     const [a, z] = rentangKursor(el);

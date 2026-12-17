@@ -2662,6 +2662,24 @@ button.chip-kait:hover { border-color: var(--biru-garis); color: var(--biru-tua)
 /* Halaman Permintaan (DAE): bagian Terima di dalam kartu permintaan. */
 .minta-terima { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--garis-halus); }
 .minta-terima .dua-isian { align-items: start; }
+/* Kotak pilih yang bisa diketik (2.65.1): inisiatif tujuan di form Terima. */
+.pilih-cari { position: relative; }
+.pilih-cari > input[type="text"] { width: 100%; padding-right: 38px; text-overflow: ellipsis; cursor: pointer; }
+.pilih-cari > input[type="text"]:focus { cursor: text; }
+.pilih-cari > svg { position: absolute; right: 12px; top: 14px; color: var(--redup); pointer-events: none; }
+.pilih-cari > input[aria-expanded="true"] + svg { transform: rotate(180deg); }
+.pilih-cari-daftar { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; max-height: 288px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--garis-2); border-radius: 12px; background: var(--muka); box-shadow: 0 12px 32px rgba(16, 24, 40, .18); }
+.pilih-cari-daftar.ke-atas { top: auto; bottom: calc(100% + 4px); }
+.pilih-cari-daftar[hidden] { display: none; }
+.pilih-cari-butir { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 8px; font-size: calc(14px * var(--skala-huruf)); font-weight: 400; color: var(--tinta); cursor: pointer; }
+.pilih-cari-butir span { min-width: 0; overflow-wrap: anywhere; }
+.pilih-cari-butir i { font-style: normal; color: var(--redup); }
+.pilih-cari-butir b { font-weight: 600; }
+.pilih-cari-butir small { flex: none; font-size: calc(12px * var(--skala-huruf)); color: var(--samar); }
+.pilih-cari-butir[aria-selected="true"] b { color: var(--biru); }
+.pilih-cari-butir.aktif, .pilih-cari-butir:hover { background: var(--biru-muda); }
+.pilih-cari-kosong { margin: 0; padding: 10px; font-weight: 400; color: var(--redup); }
+.minta-terima .isian small:empty { display: none; }
 .tautan-pembaruan-form { display: flex; flex-direction: column; gap: 12px; }
 .minta-bahan { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .banner-minta p { margin: 0 0 4px; }

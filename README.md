@@ -1404,12 +1404,13 @@ hasil kerja DAE **wajib ditinjau pengirim permintaan**, dan **Manager hanya meng
      (bawaan: tenggat yang diharapkan). Terbentuk task DAE di jalur rutin yang menempel ke
      inisiatif itu, berjudul sama dengan permintaan, berketerangan kebutuhan + bahan riset,
      bertaut ke permintaan (`t.permintaanDae`) dan proyek asal (lewat permintaannya).
-     **Cari inisiatif (2.49.0)** menyaring tujuan berdasarkan nama, subinisiatif, jalur, atau ID;
-     misalnya `Generator SKD`. Jalur lengkap membedakan anak bernama sama. Jumlah hasil terlihat;
-     kosongkan pencarian untuk melihat semua tujuan Aktif. Pilihan saat ini tetap dipertahankan
-     meski di luar hasil, diberi penanda, dan tidak otomatis diganti hasil pertama. PIC dan tenggat
-     tetap terjaga, termasuk ketika ukuran layar berubah. Enter di pencarian hanya memindahkan
-     fokus ke pilihan tujuan; penerimaan tetap melalui **Terima, buat task**.
+     **Masuk ke inisiatif** satu kotak untuk mencari dan memilih (2.65.1; sejak 2.49.0 dua kotak
+     terpisah): diklik menampilkan semua tujuan Aktif menurut jalurnya, diketik menyaring menurut
+     nama, jalur, atau ID, misalnya `Generator SKD` (`Inti.tujuanMintaDae`). Dipilih lewat klik atau
+     panah dan Enter; Esc kembali ke pilihan semula. Mulai mengetik melepas pilihan lama, dan teks
+     yang belum dipilih dari daftar ditolak, jadi yang tertulis di kotak selalu yang dipakai. Isian
+     form terjaga ketika halaman digambar ulang. Enter tidak pernah menerima permintaan;
+     penerimaan tetap melalui **Terima, buat task**.
    - **Tanya dulu**: butir **tanya** di diskusi permintaan; status **ditanya** sampai pengirim
      membalas (kembali **menunggu**). Selama menunggu atau ditanya, pengirim bisa **Sunting**.
    - **Tolak**: alasan wajib; pengirim diberi tahu. Tak ada yang bisa dilakukan sesudahnya.

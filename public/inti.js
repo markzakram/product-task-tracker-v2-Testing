@@ -4114,6 +4114,14 @@
     const bahan = (m.bahan || []).map(l => `- ${l.label}: ${l.url}`);
     return [m.kebutuhan, m.hasil ? 'Hasil yang diharapkan:\n' + m.hasil : '', bahan.length ? 'Bahan riset:\n' + bahan.join('\n') : ''].filter(Boolean).join('\n\n');
   }
+  /* Inisiatif yang bisa dituju saat menerima (2.65.1): milik DAE dan Aktif, urut jalurnya supaya
+     subinisiatif berkumpul di bawah induknya. cari = tiap kata harus ada di jalur atau ID-nya. */
+  function tujuanMintaDae(data, cari = '') {
+    const kata = teks(cari).toLowerCase().split(/[\s›]+/).filter(Boolean);
+    return (data.inisiatif || []).filter(x => x.tim === TIM_DAE && x.status === 'aktif').map(x => ({ id: x.id, jalur: namaJalurInisiatif(data, x.id) }))
+      .filter(x => { const isi = `${x.jalur} ${x.id}`.toLowerCase(); return kata.every(k => isi.includes(k)); })
+      .sort((a, b) => a.jalur.localeCompare(b.jalur, 'id', { numeric: true }) || a.id.localeCompare(b.id, 'id', { numeric: true }));
+  }
   /* Menerima = membuat task DAE di inisiatif (jalur rutin) dengan PIC dan tenggat yang dipilih.
      f = { inisiatif, pic, due, luarKuota }; inisiatif wajib dan harus Aktif, PIC anggota DAE. Kuota bulan
      ini sudah penuh: hanya diterima dengan konfirmasi luarKuota, lalu ditandai m.luarKuota (2.64.0). */
@@ -6366,7 +6374,7 @@
     STATUS_MINTA, leadDari, anggotaTimLead, peninjauMinta, bolehMinta, bolehJawabMinta, bolehAlihkanMinta, bolehBatalMinta, mintaLanjutan, terimaPermintaan, tolakPermintaan,
     batalkanPermintaan, alihkanPermintaan, permintaanDari, asalPermintaan, permintaanMasuk, hariKerja, umurMinta, mintaLama, BATAS_MINTA, kolomPapan, bebanOrang, laporan, cari,
     TIM_DAE, JENIS_MINTA_DAE, perluTinjau, peringatanPeninjauDae, timPemintaDae, mintaDaeTanpaPeninjau, pengawasDae, alasanTakBisaPulihMintaDae, STATUS_MINTA_DAE, LANGKAH_MINTA_DAE, labelJenisMinta, peninjauDae, anggotaDae, bolehLihatMintaDae, bolehKelolaMintaDae,
-    bolehAturPetaMintaDae, bolehKomentarMintaDae, bolehUbahMintaDae, bolehCatatMintaDae, calonPemintaDae, bukaMintaDae, timPemilikProyek, alasanTakBisaMintaDae, bolehMintaDae, kirimMintaDae,
+    bolehAturPetaMintaDae, bolehKomentarMintaDae, bolehUbahMintaDae, bolehCatatMintaDae, calonPemintaDae, tujuanMintaDae, bukaMintaDae, timPemilikProyek, alasanTakBisaMintaDae, bolehMintaDae, kirimMintaDae,
     ubahMintaDae, terimaMintaDae, tolakMintaDae, tanyaMintaDae, balasMintaDae, komentariMintaDae, aturPetaMintaDae, petaMintaDae, cariMintaDae,
     mintaDaeProyek, asalMintaDae, taskMintaDae, mintaDaeMenunggu, langkahMintaDae, mintaDaeTerbuka, keteranganMintaDae, revisiTerakhir,
     KUOTA_DAE, TARGET_LAYANAN_DAE, MULAI_KPI_LAYANAN, KRITERIA_NILAI, PANDUAN_NILAI, HARI_UBAH_NILAI, NILAI_WAJIB_KOMENTAR, artiNilai, timPengirimDae, lihatSemuaMintaDae, lihatMintaDae,

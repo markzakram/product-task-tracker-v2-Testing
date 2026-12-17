@@ -1,5 +1,18 @@
 # Changelog — ProductTrack v2
 
+## 2.65.1 — Satu kotak untuk memilih inisiatif saat menerima permintaan (2026-12-17)
+
+Masukan user: **Cari inisiatif** dan **Masuk ke inisiatif** di form Terima memakan tempat dan
+sebaiknya digabung.
+
+- **Masuk ke inisiatif** kini satu kotak: diklik menampilkan semua inisiatif Aktif, diketik langsung
+  menyaring menurut nama, jalur, atau ID. Pilih dengan klik, atau panah dan Enter. Esc kembali ke
+  pilihan semula.
+- Daftarnya urut jalur, jadi subinisiatif berkumpul di bawah induknya (dulu urut ID).
+- Yang tertulis di kotak selalu yang dipakai. Teks yang baru diketik dan belum dipilih tidak
+  diterima: form meminta memilih dari daftar, bukan diam-diam memakai pilihan lama.
+- Keterangan "belum dipetakan" hilang begitu inisiatifnya dipilih.
+
 ## 2.65.0 — Lead DAE mencatat permintaan atas nama tim lain (2026-12-17)
 
 Permintaan user: permintaan ke DAE yang masuk lewat chat atau rapat perlu ikut tercatat.
