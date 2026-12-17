@@ -33,6 +33,17 @@ class GalatAgen extends Error {
   }
 }
 
+/* Galat fetch yang pasti terjadi sebelum permintaan terkirim: sambungan tak sempat dibuka
+   (UND_ERR_CONNECT_TIMEOUT), DNS gagal, atau jaringan tak terjangkau. Saat Node mencoba
+   beberapa alamat sekaligus, sebabnya AggregateError: semuanya harus galat jenis ini. */
+const KODE_BELUM_TERKIRIM = new Set(['UND_ERR_CONNECT_TIMEOUT', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ENETDOWN']);
+function belumTerkirim(e) {
+  const sebab = e && e.cause;
+  if (!sebab) return false;
+  if (KODE_BELUM_TERKIRIM.has(sebab.code)) return true;
+  return Array.isArray(sebab.errors) && sebab.errors.length > 0 && sebab.errors.every(x => x && KODE_BELUM_TERKIRIM.has(x.code));
+}
+
 /* KUNCI=nilai per baris; baris lain diabaikan. Tanda kutip di tepi nilai dibuang. */
 function bacaEnv(berkas) {
   const hasil = {};
@@ -157,18 +168,32 @@ function buatKlien(opsi = {}) {
     fs.renameSync(sementara, jalur(nama));
   }
 
+  /* Koneksi yang tersendat sesaat (sambungan lambat dibuka, DNS tak menjawab) dicoba ulang
+     sendiri: jeda 1 lalu 3 detik, jadi paling banyak 3 kali. Hanya untuk galat yang terjadi
+     SEBELUM permintaan terkirim, jadi aman juga untuk aksi yang menulis (server belum
+     menerima apa-apa, tak ada yang tergandakan). Batas waktu, sambungan putus di tengah,
+     dan server menolak (ECONNREFUSED) langsung dilaporkan seperti sebelumnya. */
+  const jedaUlang = Array.isArray(opsi.jedaUlangMs) ? opsi.jedaUlangMs : [1000, 3000];
   async function kirim(action, args, pakaiCookie = true) {
     let r;
-    try {
-      r = await fetch(alamat + '/api/rpc', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(pakaiCookie && cookie ? { cookie } : {}) },
-        body: JSON.stringify({ action, args }),
-        signal: AbortSignal.timeout(opsi.batasMs || 45000),
-      });
-    } catch (e) {
-      const sebab = (e.cause && (e.cause.code || e.cause.message)) || e.message;
-      throw new GalatAgen(`ProductTrack di ${alamat} tak terjangkau (${sebab}).`, 'JARINGAN');
+    for (let coba = 0; ; coba++) {
+      try {
+        r = await fetch(alamat + '/api/rpc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(pakaiCookie && cookie ? { cookie } : {}) },
+          body: JSON.stringify({ action, args }),
+          signal: AbortSignal.timeout(opsi.batasMs || 45000),
+        });
+        break;
+      } catch (e) {
+        if (belumTerkirim(e) && coba < jedaUlang.length) {
+          await new Promise(selesai => setTimeout(selesai, jedaUlang[coba]));
+          continue;
+        }
+        const sebab = (e.cause && (e.cause.code || e.cause.message)) || e.message;
+        const ulang = coba ? `, sudah dicoba ${coba + 1} kali` : '';
+        throw new GalatAgen(`ProductTrack di ${alamat} tak terjangkau (${sebab}${ulang}).`, 'JARINGAN');
+      }
     }
     const c = r.headers.get('set-cookie');
     if (c) cookie = c.split(';')[0];
@@ -299,4 +324,4 @@ function buatKlien(opsi = {}) {
   return { masuk, rpc, muat, obrolan, keadaan, ubah, kirimPesan, beres, jam, get me() { return me; }, alamat, folderData };
 }
 
-module.exports = { buatKlien, GalatAgen, bacaEnv, rapikan, judulRuang, barisTask, revisi, pesanMenunggu, barisPesan, tglPendek, tglPanjang, jamLalu, selisihHari, potong, pendek };
+module.exports = { buatKlien, GalatAgen, belumTerkirim, bacaEnv, rapikan, judulRuang, barisTask, revisi, pesanMenunggu, barisPesan, tglPendek, tglPanjang, jamLalu, selisihHari, potong, pendek };

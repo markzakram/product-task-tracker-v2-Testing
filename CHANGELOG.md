@@ -1,5 +1,10 @@
 # Changelog — ProductTrack v2
 
+## Belum dirilis — Agen mencoba ulang sendiri saat koneksi tersendat (2026-11-29)
+
+- Klien agen (`agen/klien.js`, dipakai Agent Office untuk **Muat pilihan**, mengirim usulan task, ringkasan, dan pengingat) mencoba ulang sendiri bila sambungan ke ProductTrack tak sempat terbuka atau DNS tak menjawab (`UND_ERR_CONNECT_TIMEOUT`, `ENOTFOUND`, `EAI_AGAIN`, jaringan tak terjangkau): jeda 1 lalu 3 detik, paling banyak 3 kali. Kalau tetap gagal, pesannya menyebut `sudah dicoba 3 kali`.
+- Hanya galat yang pasti terjadi sebelum permintaan terkirim yang diulang, jadi aksi yang menulis tak pernah tergandakan. Batas waktu, sambungan putus di tengah, dan server menolak tetap langsung dilaporkan.
+
 ## Belum dirilis — Agen rekap mengikuti hierarki Pengembangan (2026-10-22)
 
 - Pilihan task agen (CLI dan MCP yang dipakai Piastri/Agent Office) menampilkan jalur inisiatif/subinisiatif lengkap dalam urutan pohon. Format JSON v2 menambah `induk`, `tingkat`, dan `namaJalur`; task tetap memakai `jalur: rutin` dan ID `inisiatif` tujuan.

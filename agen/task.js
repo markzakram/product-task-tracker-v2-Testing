@@ -38,7 +38,7 @@ const K = require('./klien');
 const BATAS = { id: 80, judul: 200, deskripsi: 3000, keterangan: 4000, output: 200, bukti: 50, panjangBukti: 300, pendukung: 10, butir: 200, berkas: 2 * 1024 * 1024 };
 const JALUR = ['proyek', 'rutin'];
 const KOLOM = ['id', 'judul', 'jalur', 'proyek', 'inisiatif', 'sub', 'pic', 'pendukung', 'tenggat', 'status', 'deskripsi', 'output', 'bukti'];
-const FORMAT_PILIHAN = 1;
+const FORMAT_PILIHAN = 2;
 const BERKAS_REKAP = 'rekap-terkirim.json';
 const KODE_LANGKAH = { mulai: 'm', ajukan: 'a', selesai: 's' };
 
@@ -120,10 +120,11 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
   // Inisiatif (2.31.0): hanya yang belum selesai; dipilih hanya yang aktif. Khusus tim DAE dan Manager.
   const bolehIni = I.bolehLihatInisiatif(me);
   const namaStatusIni = st => (I.STATUS_INISIATIF.find(([kunci]) => kunci === st) || [st, st])[1];
-  const inisiatif = bolehIni ? (k.data.inisiatif || []).filter(x => x.status !== 'selesai').map(x => ({
+  const inisiatif = bolehIni ? I.urutInisiatif(k.data).filter(({ x }) => x.status !== 'selesai').map(({ x, tingkat }) => ({
     id: x.id, nama: x.nama, status: x.status, statusLabel: namaStatusIni(x.status), tim: x.tim, timSingkat: I.singkatTim(x.tim), pic: x.pic,
+    induk: x.induk || '', tingkat, namaJalur: I.namaJalurInisiatif(k.data, x.id),
     bisaDipilih: x.status === 'aktif',
-  })).sort(urutId) : [];
+  })) : [];
   const iniAda = inisiatif.some(x => x.bisaDipilih);
 
   const orang = I.ORANG.map(o => { const t = I.timOrang(o.id); return { id: o.id, nama: o.nama, pendek: o.pendek, peran: o.peran, jabatan: o.jabatan, tim: t ? t.kode : '', bolehPic: bolehPic.has(o.id) }; });
@@ -145,8 +146,8 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
         keterangan: 'Langkah di sebuah proyek: pilih proyek aktif dan sub-stage ADDIE. Ditinjau sebelum selesai.' },
       { kode: 'rutin', label: 'Rutin', jalurButir: 'rutin', tersedia: true, wajib: ['sub'], opsional: [], subJenis: 'rutin',
         keterangan: 'Pekerjaan harian di luar proyek: pilih jenis rutin (R1–R4). Tanpa tinjauan, jadi boleh langsung selesai.' },
-      { kode: 'inisiatif', label: 'Inisiatif', jalurButir: 'rutin', tersedia: iniAda, wajib: ['inisiatif'], opsional: ['sub'], subJenis: 'rutin',
-        keterangan: `Pembaruan pekerjaan berkelanjutan. Dikirim sebagai jalur rutin dengan isian inisiatif; jenis rutin boleh kosong. Tanpa tinjauan. Khusus tim ${I.TIM_INISIATIF.map(I.singkatTim).join(', ')} dan Manager.`,
+      { kode: 'inisiatif', label: 'Pengembangan', jalurButir: 'rutin', tersedia: iniAda, wajib: ['inisiatif'], opsional: ['sub'], subJenis: 'rutin',
+        keterangan: `Pembaruan pengembangan: pilih inisiatif atau subinisiatif sesuai jalur lengkapnya. Jenis rutin boleh kosong. Tanpa tinjauan. Khusus tim ${I.TIM_INISIATIF.map(I.singkatTim).join(', ')} dan Manager.`,
         ...(iniAda ? {} : { alasan: bolehIni ? 'Belum ada inisiatif aktif.' : `Inisiatif hanya untuk tim ${I.TIM_INISIATIF.map(I.singkatTim).join(', ')} dan Manager.` }) },
     ],
     proyek,
@@ -215,8 +216,8 @@ function teksPilihan(p) {
   const urut = [...p.substage.proyek.filter(x => x.timSaya), ...p.substage.proyek.filter(x => !x.timSaya)];
   for (const x of urut) baris.push(`- ${x.kode} ${x.nama} · ${x.namaTahap} · ${x.timSingkat || 'tim pemilik output'}${x.reviewManager ? ' · direview Manager' : ''}`);
   baris.push('', 'Sub-stage rutin: ' + (p.substage.rutin.map(x => `${x.kode} ${x.nama} (${x.timSingkat || '-'})`).join('; ') || '-'));
-  baris.push('', `Inisiatif (${p.inisiatif.length}):`);
-  for (const x of p.inisiatif) baris.push(`- ${x.id} · ${K.potong(x.nama, 60)} · ${x.statusLabel}${x.bisaDipilih ? '' : ' (tidak dipilih)'} · PIC ${I.orang(x.pic).pendek}`);
+  baris.push('', `Pengembangan — inisiatif dan subinisiatif (${p.inisiatif.length}):`);
+  for (const x of p.inisiatif) baris.push(`- ${x.id} · ${x.namaJalur || x.nama} · ${x.statusLabel}${x.bisaDipilih ? '' : ' (tidak dipilih)'} · PIC ${I.orang(x.pic).pendek}`);
   if (!p.inisiatif.length) baris.push('- (tidak ada)');
   baris.push('', 'Orang: ' + p.orang.map(o => `${o.id} (${o.pendek}${o.tim ? ', ' + I.singkatTim(o.tim) : ''}${o.bolehPic ? ', boleh jadi PIC' : ''})`).join('; '));
   baris.push(`PIC bawaan: ${p.pic.bawaan}. ${p.tenggat.keterangan}`);
@@ -235,6 +236,8 @@ function cariInisiatif(data, mentah) {
   const daftar = data.inisiatif || [];
   const lewatId = daftar.find(x => x.id === q.toUpperCase());
   if (lewatId) return lewatId;
+  const lewatJalur = daftar.filter(x => I.namaJalurInisiatif(data, x.id).toLowerCase() === q.toLowerCase());
+  if (q.includes('›') && lewatJalur.length === 1) return lewatJalur[0];
   const lewatNama = daftar.filter(x => String(x.nama).toLowerCase() === q.toLowerCase());
   return lewatNama.length === 1 ? lewatNama[0] : null;
 }

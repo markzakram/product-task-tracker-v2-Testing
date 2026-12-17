@@ -51,7 +51,7 @@ test('pilihan: proyek aktif beserta timnya, sub-stage (tim sendiri di atas), rut
     { jenis: 'substage', kunci: 'R5', nama: 'Laporan bulanan', tim: 'CO', aktif: true },
   ]);
   const p = T.susunPilihan(k, { sekarang: WAKTU });
-  assert.deepEqual([p.versi, p.hari, p.mode, p.bisaBuat, p.profil.id, p.profil.tim, p.profil.timSingkat], [1, HARI, 'real', true, 'ali', 'SI', 'DAE']);
+  assert.deepEqual([p.versi, p.hari, p.mode, p.bisaBuat, p.profil.id, p.profil.tim, p.profil.timSingkat], [2, HARI, 'real', true, 'ali', 'SI', 'DAE']);
   assert.equal(p.dibuat, new Date(WAKTU).toISOString());
   // Proyek: yang diarsipkan tak ditawarkan; yang melibatkan tim Ali di depan.
   assert.deepEqual(p.proyek.map(x => [x.id, x.nama, x.tim, x.timSingkat, x.timSaya]), [['PRJ-1', 'Otomasi laporan', ['SI'], ['DAE'], true], ['PRJ-2', 'Bank soal', ['AK'], ['RAD'], false]]);
@@ -68,7 +68,7 @@ test('pilihan: proyek aktif beserta timnya, sub-stage (tim sendiri di atas), rut
   assert.equal(p.orang.length, 13);
   assert.deepEqual(p.orang.find(o => o.id === 'budi'), { id: 'budi', nama: 'Budi', pendek: 'Budi', peran: 'staff', jabatan: 'Data', tim: 'SI', bolehPic: true });
   // Inisiatif: yang selesai tak ditawarkan; yang ditunda terlihat tapi tak dipilih.
-  assert.deepEqual(p.inisiatif.map(x => [x.id, x.nama, x.status, x.bisaDipilih, x.tim, x.pic]), [
+  assert.deepEqual([...p.inisiatif].sort((a, b) => a.id.localeCompare(b.id)).map(x => [x.id, x.nama, x.status, x.bisaDipilih, x.tim, x.pic]), [
     ['INI-001', 'ProductTrack', 'aktif', true, 'SI', 'ali'], ['INI-002', 'ProductKnowledge', 'aktif', true, 'SI', 'ali'], ['INI-003', 'ProductFreelance', 'ditunda', false, 'SI', 'ali']]);
   // Status awal per jalur, tenggat, dan jalur inisiatif yang dikirim sebagai rutin.
   assert.deepEqual([p.statusAwal.proyek, p.statusAwal.rutin, p.statusAwal.inisiatif, p.statusAwal.bawaan], [['Antre', 'Dikerjakan', 'Ditinjau'], ['Antre', 'Dikerjakan', 'Selesai'], ['Antre', 'Dikerjakan', 'Selesai'], 'Antre']);
@@ -109,6 +109,41 @@ test('pilihan: profil di luar tim DAE tak mendapat inisiatif; Manager tanpa peni
 });
 
 /* ---------- Pemetaan jalur ---------- */
+
+test('Pengembangan: jalur lengkap anak, nama kembar, status mandiri, dan pindah tanpa menggandakan task rekap', async () => {
+  const { k, d } = keadaanUji();
+  const buat = (f) => I.inisiatifBaru(d, f, 'ali', WAKTU);
+  const ojk = buat({ nama: 'Generator OJK' });
+  const skd = buat({ nama: 'Generator SKD' });
+  const anak = buat({ nama: 'Integrasi', induk: ojk.id });
+  buat({ nama: 'Integrasi', induk: skd.id });
+  const pil = T.susunPilihan(k);
+  const opsi = pil.inisiatif.find(x => x.id === anak.id);
+  assert.deepEqual([opsi.induk, opsi.tingkat, opsi.namaJalur], [ojk.id, 1, 'Generator OJK › Integrasi']);
+  assert.match(T.teksPilihan(pil), /Generator OJK › Integrasi/);
+  assert.ok(pil.inisiatif.findIndex(x => x.id === ojk.id) < pil.inisiatif.findIndex(x => x.id === anak.id));
+  assert.equal(satu(k, rutin({ sub: '', inisiatif: 'Integrasi' })).status, 'ditolak');
+  assert.equal(satu(k, rutin({ sub: '', inisiatif: 'Generator OJK › Integrasi' })).inisiatif, anak.id);
+  ojk.status = 'selesai';
+  const mandiri = T.susunPilihan(k).inisiatif.find(x => x.id === anak.id);
+  assert.equal(mandiri.bisaDipilih, true);
+  assert.equal(mandiri.namaJalur, 'Generator OJK › Integrasi');
+  const folder = folderSementara();
+  try {
+    const klien = klienPalsu(d, { folder });
+    const butir = [rutin({ id: 'anak', sub: '', inisiatif: anak.id, status: 'Selesai' })];
+    const r = await T.proses(klien, { tanggal: HARI, butir, folder });
+    assert.equal(r.hasil[0].status, 'dibuat');
+    const taskId = r.hasil[0].task;
+    assert.equal(d.tasks.find(x => x.id === taskId).inisiatif, anak.id);
+    const wadah = d.inisiatif.find(x => x.id === anak.id);
+    I.ubahInisiatif(d, wadah, { ...wadah, induk: 'INI-001' }, 'ali', WAKTU + 1);
+    assert.equal(T.susunPilihan(k).inisiatif.find(x => x.id === anak.id).namaJalur, 'ProductTrack › Integrasi');
+    const ulang = await T.proses(klien, { tanggal: HARI, butir, folder });
+    assert.deepEqual([ulang.hasil[0].status, ulang.hasil[0].task], ['dilewati', taskId]);
+    assert.equal(d.tasks.filter(x => x.inisiatif === anak.id).length, 1);
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
 
 test('pemetaan jalur: proyek → task proyek ber-tahap, rutin → kategori sub-stage, inisiatif → rutin yang tertaut ke inisiatif', () => {
   const { k, d } = keadaanUji();

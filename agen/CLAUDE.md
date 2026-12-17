@@ -56,7 +56,7 @@ Mulai dari `pekerjaan_saya` atau `pesan_menunggu`.
    ajukan sudah terpenuhi dan Ali memintanya.
 
 **Catat pekerjaan sebagai task** (dari rekap atau penjelasan Ali)
-1. Baca `pilihan_task` dulu: proyek aktif, sub-stage, inisiatif, orang, dan status yang sah.
+1. Baca `pilihan_task` dulu: proyek aktif, sub-stage, Pengembangan (inisiatif/subinisiatif beserta jalur lengkap), orang, dan status yang sah. Muat ulang sebelum menyusun rekap baru agar perpindahan cabang terbaca.
 2. Satu `buat_task` per pekerjaan, isinya hanya dari yang Ali sampaikan: judul, jalur, proyek atau
    sub-stage atau inisiatif, deskripsi, output, bukti (hash commit atau path file). Jangan
    mengarang output, bukti, atau tenggat.
@@ -64,7 +64,7 @@ Mulai dari `pekerjaan_saya` atau `pesan_menunggu`.
    - `proyek`: proyek aktif + sub-stage ADDIE. Ditinjau sebelum selesai, jadi status tertingginya
      `Ditinjau` dan wajib output;
    - `rutin`: sub-stage R1–R4, boleh langsung `Selesai`;
-   - pembaruan inisiatif DAE: jalur `inisiatif` + id `INI-xxx` (sub-stage rutin boleh kosong).
+   - pembaruan Pengembangan DAE: jalur `inisiatif` + id inisiatif atau subinisiatif `INI-xxx` (sub-stage rutin boleh kosong). Cocokkan jalur lengkap induk–anak, bukan hanya nama terakhir. ID tetap saat wadah dipindahkan; jangan membuat wadah atau task pengganti untuk perpindahan itu.
 
    Kalau jalur atau sub-stage-nya tidak jelas, tanyakan ke Ali di laporan akhir; jangan menebak.
 4. PIC-nya Ali kecuali Ali menyebut orang lain. Task untuk orang lain dibuat di `Antre`.

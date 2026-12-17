@@ -7,7 +7,7 @@ di README utama, bagian *Agen AI Ali*.
 
 | Berkas | Isi |
 |---|---|
-| `klien.js` | masuk dengan kunci agen, menyusun data real seperti browser, menulis lewat `simpanReal` dan `kirimObrolan` |
+| `klien.js` | masuk dengan kunci agen, menyusun data real seperti browser, menulis lewat `simpanReal` dan `kirimObrolan`; koneksi yang tersendat sebelum permintaan terkirim (sambungan lambat dibuka, DNS tak menjawab) dicoba ulang sendiri, paling banyak 3 kali |
 | `laporan.js` | isi ringkasan pagi dan pengingat (tanpa jaringan, tanpa AI) |
 | `ringkasan.js`, `pengingat.js` | pekerjaan tanpa token untuk Agent Office |
 | `tim.js` | pekerjaan Lead: rekap tim, laporan mingguan, antrean + saran PIC, cek kerapian data (tanpa jaringan, tanpa AI) |
@@ -211,13 +211,13 @@ Dipakai Agent Office untuk mengisi form usulan, supaya pilihannya selalu sama de
 
 | Kunci | Isi |
 |---|---|
-| `versi`, `dibuat`, `hari` | versi format (1), waktu dibuat (ISO), tanggal hari ini |
+| `versi`, `dibuat`, `hari` | versi format (2; menambahkan hierarki Pengembangan), waktu dibuat (ISO), tanggal hari ini |
 | `mode`, `bisaBuat` | `real` atau `contoh`; `bisaBuat` false bila data contoh (task belum bisa dibuat) |
 | `profil` | profil agen: `id` (`ali`), `nama`, `pendek`, `peran`, `jabatan`, `tim` (kode), `timSingkat` (DAE), `timNama` |
 | `jalur[]` | tiga cara mengisi form: `proyek`, `rutin`, `inisiatif`. Tiap jalur: `kode`, `label`, `jalurButir` (nilai `jalur` di butir; inisiatif → `rutin`), `tersedia` (+ `alasan` bila tidak), `wajib` dan `opsional` (kolom butir), `subJenis`, `keterangan` |
 | `proyek[]` | proyek aktif: `id`, `nama`, `platform`, `tahap`/`namaTahap`, `siklus`, `tim`/`timSingkat` (tim yang punya task terbuka), `timSaya`, `substage` (kode sub-stage proyek yang boleh dipakai, tim Ali di depan) |
 | `substage.proyek[]`, `substage.rutin[]` | `kode`, `nama`, `tahap`, `namaTahap`, `tim`, `timSingkat`, `timSaya`, `reviewManager`, `pic` (id orang yang sah sebagai PIC untuk sub-stage itu, Ali di depan) |
-| `inisiatif[]` | inisiatif yang belum selesai dan boleh dilihat Ali: `id` (`INI-001`), `nama`, `status` (`aktif`/`ditunda`), `statusLabel`, `tim`, `timSingkat`, `pic`, `bisaDipilih` (hanya `aktif`) |
+| `inisiatif[]` | inisiatif/subinisiatif yang belum selesai dan boleh dilihat Ali, urutan pohon: `id` (`INI-001`), `nama`, `induk` (kosong = utama), `tingkat`, `namaJalur` (mis. Aplikasi Internal › ProductTrack), `status` (`aktif`/`ditunda`), `statusLabel`, `tim`, `timSingkat`, `pic`, `bisaDipilih` (hanya `aktif`). Status tiap wadah mandiri; anak aktif tetap dapat dipilih walaupun induknya selesai. Jalur lengkap tetap memuat induk tersebut. |
 | `orang[]` | semua orang aktif: `id`, `nama`, `pendek`, `peran`, `jabatan`, `tim`, `bolehPic` (PIC umum bagi Ali) |
 | `pic` | `bawaan` (Ali) dan penjelasannya |
 | `statusAwal` | `bawaan` (`Antre`), status sah per jalur (`proyek`, `rutin`, `inisiatif`), `keterangan` per status |

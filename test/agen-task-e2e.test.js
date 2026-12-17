@@ -179,7 +179,7 @@ test('pilihan-task.js: membaca pilihan form dari server tanpa menulis apa pun, k
     assert.equal(p.tulisan.length, tulisSebelum, 'hanya membaca: tak ada tulisan ke spreadsheet');
 
     const pil = bacaJson(tujuan);
-    assert.deepEqual([pil.versi, pil.mode, pil.bisaBuat, pil.hari, pil.profil.id, pil.profil.peran, pil.profil.tim, pil.profil.timSingkat], [1, 'real', true, HARI, 'ali', 'lead', 'SI', 'DAE']);
+    assert.deepEqual([pil.versi, pil.mode, pil.bisaBuat, pil.hari, pil.profil.id, pil.profil.peran, pil.profil.tim, pil.profil.timSingkat], [2, 'real', true, HARI, 'ali', 'lead', 'SI', 'DAE']);
     assert.deepEqual(pil.proyek.map(x => [x.id, x.nama, x.tim, x.timSaya]), [['PRJ-1', 'Otomasi laporan', ['SI'], true]], 'proyek yang diarsipkan tak ditawarkan');
     assert.deepEqual(pil.proyek[0].substage.slice(0, 6), ['A3', 'D4', 'DV6', 'DV7', 'I5', 'E8'], 'sub-stage tim DAE di atas');
     assert.equal(pil.proyek[0].substage.length, pil.substage.proyek.length);
@@ -188,7 +188,7 @@ test('pilihan-task.js: membaca pilihan form dari server tanpa menulis apa pun, k
     assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'DV6').pic, ['ali']);
     assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'A1').pic, ['ali', 'nynda'], 'Lead tim pemilik sub-stage boleh jadi PIC');
     assert.ok(pil.substage.proyek.every(s => s.tahap !== 'R') && pil.substage.rutin.every(s => s.tahap === 'R'));
-    assert.deepEqual(pil.inisiatif, [{ id: 'INI-001', nama: 'ProductTrack', status: 'aktif', statusLabel: 'Aktif', tim: 'SI', timSingkat: 'DAE', pic: 'ali', bisaDipilih: true }]);
+    assert.deepEqual(pil.inisiatif, [{ id: 'INI-001', nama: 'ProductTrack', induk: '', tingkat: 0, namaJalur: 'ProductTrack', status: 'aktif', statusLabel: 'Aktif', tim: 'SI', timSingkat: 'DAE', pic: 'ali', bisaDipilih: true }]);
     assert.equal(pil.orang.length, 12);
     assert.deepEqual(pil.orang.filter(o => o.bolehPic).map(o => o.id), ['ali']);
     assert.deepEqual(pil.statusAwal.proyek, ['Antre', 'Dikerjakan', 'Ditinjau']);

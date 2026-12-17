@@ -178,7 +178,7 @@ const ALAT = [
   },
   {
     name: 'pilihan_task', title: 'Pilihan form Tambah task',
-    description: 'Pilihan form "Tambah task" untuk Ali: proyek aktif, sub-stage proyek (tim Ali di atas) dan rutin, inisiatif DAE, orang yang boleh jadi PIC, status awal yang sah, dan aturan tenggat. Baca ini dulu sebelum buat_task.',
+    description: 'Pilihan form "Tambah task" untuk Ali: proyek aktif, sub-stage proyek (tim Ali di atas) dan rutin, Pengembangan DAE (inisiatif/subinisiatif dengan jalur lengkap), orang yang boleh jadi PIC, status awal yang sah, dan aturan tenggat. Baca ini dulu sebelum buat_task.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     baca: true,
     jalankan: async c => T.teksPilihan(T.susunPilihan(await c.muat(), { sekarang: c.jam() })),
@@ -259,7 +259,7 @@ const ALAT = [
         judul: { ...teks, description: 'judul task (maks. 200 karakter)' },
         jalur: { type: 'string', enum: ['proyek', 'rutin', 'inisiatif'], description: 'proyek, rutin, atau inisiatif (pembaruan inisiatif, dikirim sebagai rutin)' },
         proyek: { ...teks, description: 'id proyek, mis. PRJ-1 (wajib untuk jalur proyek)' },
-        inisiatif: { ...teks, description: 'id inisiatif, mis. INI-001 (wajib untuk jalur inisiatif; hanya tanpa proyek)' },
+        inisiatif: { ...teks, description: 'id inisiatif atau subinisiatif dari pilihan_task, mis. INI-001; pilih berdasarkan jalur lengkap Pengembangan (wajib untuk jalur inisiatif; hanya tanpa proyek)' },
         sub: { ...teks, description: 'kode sub-stage: ADDIE untuk proyek, R1–R4 untuk rutin (boleh kosong untuk inisiatif)' },
         pic: { ...teks, description: 'id orang; bawaan Ali. Status selain Antre hanya untuk task yang PIC-nya Ali' },
         tenggat: { ...teks, description: 'YYYY-MM-DD; bawaan hari ini' },
