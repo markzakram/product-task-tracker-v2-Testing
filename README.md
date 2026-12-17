@@ -1379,15 +1379,17 @@ hasil kerja DAE **wajib ditinjau pengirim permintaan**, dan **Manager hanya meng
 
 **Alur**
 
-1. **Mengirim.** Di detail proyek, **Minta ke tim DAE** (di bawah judul). Boleh: Lead dan staff
-   sebuah tim yang punya task di proyek itu (semua siklus dan status; gerbang Manager tak
-   dihitung), selama proyeknya tak diarsipkan. Tidak boleh: anggota DAE (membuat task biasa),
-   Manager, dan Dev. Isian: yang diminta, jenis (Generator soal, Scraper, Dashboard, Lainnya),
-   kebutuhan, bahan riset (`Judul | https://…` satu per baris), tenggat yang diharapkan. Tercatat
-   `MDA-nnn` dengan proyek asal, tim peminta, pengirim, dan status **menunggu**.
-2. **Halaman Permintaan** (Pekerjaan, di bawah Inisiatif): untuk anggota DAE, Manager, dan Dev,
-   dengan lencana jumlah yang menunggu dan saringan Menunggu (termasuk Ditanya) · Diterima
-   (termasuk Selesai) · Ditolak. Panel detail memuat kebutuhan, bahan riset, proyek asal, dan
+1. **Mengirim.** **Minta ke tim DAE** di detail proyek (di bawah judul), halaman Permintaan, atau
+   Ruang Saya (dua yang terakhir sejak 2.64.0). Boleh: semua Lead dan staff RAD, LNA, dan CLO yang
+   aktif. Kalau sebuah proyek dipilih, timnya harus punya task di proyek itu (semua siklus dan
+   status; gerbang Manager tak dihitung) dan proyeknya tak diarsipkan. Tidak boleh: anggota DAE
+   (membuat task biasa), Manager, dan Dev. Isian: yang diminta, proyek (opsional), jenis, kebutuhan,
+   hasil yang diharapkan (opsional), bahan riset (`Judul | https://…` satu per baris), dan tenggat
+   yang diharapkan. Tercatat `MDA-nnn` dengan proyek asal (boleh kosong), tim peminta, pengirim,
+   dan status **menunggu**.
+2. **Halaman Permintaan** (Pekerjaan, di bawah Inisiatif): anggota DAE, Manager, dan Dev melihat
+   semuanya, dengan lencana jumlah yang menunggu; tim pengirim melihat permintaan timnya saja
+   (2.64.0). Saringan Semua · Menunggu (termasuk Ditanya) · Diterima (termasuk Selesai) · Ditolak. Panel detail memuat kebutuhan, bahan riset, proyek asal, dan
    diskusi. Yang berizin `permintaan.terima` melihat tiga aksi:
    - **Terima, buat task**: inisiatif (terisi dari peta jenis, hanya yang **Aktif**, boleh
      diganti; jenis yang belum dipetakan = kosong dan wajib dipilih), PIC (anggota DAE), tenggat
@@ -1413,7 +1415,7 @@ hasil kerja DAE **wajib ditinjau pengirim permintaan**, dan **Manager hanya meng
    pengirim tak bisa, lihat "Siapa yang meninjau" di bawah). Pengirim diberi tahu dan task masuk
    **Hari Ini**-nya ("Perlu Anda tinjau"). Pilihannya:
    - **Setujui**: task **Selesai**, permintaan **selesai**, output dan tautan bukti PIC tampil di
-     blok proyek asal.
+     blok proyek asal. Sejak 2.64.0 penyetujunya sekaligus menilai hasilnya (lihat di bawah).
    - **Kembalikan untuk revisi**: catatan wajib; task kembali **Dikerjakan** dengan label Revisi dan
      catatannya di kartu Langkah berikutnya, PIC dikabari, `revisi` pada permintaan bertambah.
      Bisa berulang.
@@ -1530,6 +1532,73 @@ Aturannya `Inti.kirimMintaDae`, `ubahMintaDae`, `terimaMintaDae`, `tolakMintaDae
 `test/permintaan-dae.test.js` (aturan, transisi, izin, notifikasi, data contoh, skema, dan jalur
 server data real). Panduan: **Meminta tim DAE membangun sesuatu** (Staff), **Menerima permintaan
 ke tim DAE** (Lead), **Mengawasi permintaan ke tim DAE** (Manager).
+
+### Layanan permintaan DAE: penilaian, kuota, dan Rekap KPI (2.64.0)
+
+Permintaan user: permintaan ke DAE tidak harus berasal dari proyek, dan pengirim menilai hasilnya,
+supaya KPI **Layanan Permintaan Tim Lain** terhitung otomatis mulai Januari 2027. Alur dasarnya
+(bagian di atas) tidak berubah.
+
+**Hak lihat per tim bukan pengaman data.** Tim pengirim hanya *ditampilkan* permintaan timnya, di
+halaman Permintaan, pencarian, dan alamat `#/permintaan/MDA-…`. Data real tetap dikirim utuh ke
+setiap browser yang masuk, jadi orang yang membuka alat pengembang masih bisa membaca permintaan tim
+lain (keputusan user: cukup dibatasi di tampilan). Yang diperiksa di server adalah semua perubahan:
+mengirim, menerima, menerima di luar kuota, menilai, dan mengubah nilai. Jangan menulis hal rahasia
+di permintaan.
+
+**Tanpa proyek.** `m.proyek` boleh kosong dan tampil sebagai "Tidak terkait proyek". Peninjaunya
+tetap pengirim → Lead tim peminta → anggota aktif lain tim itu. Notifikasi, log, pencarian, hapus,
+dan pulihkan task memakai aturan yang sama dengan permintaan berproyek.
+
+**Jenis.** Generator soal (`generator`), Generator materi & HTML (`materi`), Sistem/Dashboard
+(`dashboard`), Scraping & analisis data (`scraper`), Otomasi (`otomasi`), dan Lainnya
+(`lainnya`). Kunci lama tidak berubah, jadi permintaan lama dan peta jenis → inisiatif tetap
+terbaca. Jenis baru belum dipetakan sampai Lead DAE mengaturnya.
+
+**Penilaian**
+
+- Tiga kriteria, 1–10: ketepatan waktu, kesesuaian hasil, komunikasi. Panduannya 1–4 kurang, 5–7
+  cukup, 8 sesuai harapan, 9–10 melebihi harapan. Komentar wajib kalau ada nilai 5 ke bawah.
+- Yang menilai adalah orang yang menyetujui. PIC, anggota DAE, Manager, dan Dev tidak bisa mengisi
+  atau mengubah nilai.
+- **Setujui, nilai nanti** menyelesaikan task tanpa nilai. Permintaannya **Belum dinilai** dan tampil
+  di Hari Ini penyetujunya sampai diisi; tidak ada batas waktu untuk pengisian pertama.
+- Nilai bisa diubah penilainya selama 7 hari sejak diisi. Nilai sebelumnya masuk riwayat.
+- **Buka kembali** membatalkan nilai: tetap di riwayat, tidak dihitung, dan persetujuan berikutnya
+  meminta penilaian baru.
+- Yang ditolak atau belum selesai tidak dinilai. Yang selesai sebelum 2.64.0 juga tidak.
+
+**Kuota.** 4 permintaan diterima per bulan, menurut tanggal diterima di Jakarta. Sesudah penuh,
+Terima meminta konfirmasi dan permintaannya ditandai **Di luar kuota** (`m.luarKuota`). Yang di luar
+kuota dan selesai di bulan yang sama menjadi bahan Improvement nilai 1. Task yang dihapus
+mengembalikan permintaannya ke Menunggu, jadi kuotanya ikut kembali.
+
+**Rekap KPI** (`#/permintaan/rekap/2027-Q1`; DAE, Manager, dan Dev)
+
+- Nilai permintaan = rata-rata tiga kriteria. Nilai tim = rata-rata permintaan tim itu yang disetujui
+  di kuartal itu. Nilai DAE = rata-rata nilai tim yang sudah menilai. Pencapaian = nilai DAE / 8 ×
+  100%. Contoh: RAD 9, LNA 8, CLO 7 → 8,0 → 100%. Pencapaian tidak dibatasi 100%.
+- Diterima, kuota, dan di luar kuota dihitung menurut tanggal diterima; selesai, nilai, tepat waktu,
+  dan putaran revisi menurut tanggal disetujui. Yang diterima Desember dan disetujui Januari masuk
+  nilai kuartal 1.
+- Tepat waktu = hasil dikumpulkan tidak melewati tenggat task-nya. Yang tanpa tenggat disebut
+  terpisah.
+- Belum dinilai tidak dihitung nol; jumlahnya disebut di samping hasil. Tanpa nilai sama sekali
+  tampil "Belum ada penilaian", bukan 0%.
+- **Salin ringkasan** menyalin target, angka aktual, pencapaian, dan rinciannya untuk Cerebrum Center.
+- **Masa uji coba**: kuartal 4 2026 direkap dengan label "Uji coba, tidak dihitung KPI". Tanggal
+  mulai KPI ada di satu konstanta, `Inti.MULAI_KPI_LAYANAN` (`2027-01-01`). Data uji coba tetap
+  disimpan.
+
+**Data dan penyimpanan.** Tanpa migrasi. `m.hasil`, `m.luarKuota`, dan `m.penilaian` tersimpan di
+jurnal `data_real` (objek utuh) dan di `_payload` MySQL; kolom proyek di sana memang boleh kosong.
+Tab data contoh tidak punya kolom untuk ketiganya, jadi nilai dari data contoh hanya bertahan di
+browser. Agen AI dan MCP tidak berubah: agen terkunci pada Ali (DAE), yang tidak bisa menilai.
+
+Aturannya `Inti.kuotaDae`, `nilaiMintaDae`, `bolehNilaiDae`, `mintaDaeBelumDinilai`,
+`rekapLayananDae`, `daftarKuartalDae`, dan `lihatMintaDae`; aksi data barunya `nilaiMintaDae`.
+`terapkanAksi` dengan `kunci: 'setujui'` menerima `nilai`, jadi setujui dan nilai berlaku sekaligus
+atau tidak sama sekali. Diuji di `test/permintaan-layanan.test.js`.
 
 ### Alamat, pencarian cepat, dan notifikasi
 

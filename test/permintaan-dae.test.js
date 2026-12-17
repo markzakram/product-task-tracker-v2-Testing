@@ -66,7 +66,8 @@ test('izin baru: terima dan peta bawaannya Lead saja (Manager tidak), kirim dan 
   assert.ok(!I.daftarMaster('izin').some(y => y.kunci === 'permintaan.kirim'), 'yang tetap tak bisa diatur');
   // Lead DAE saja: Lead tim lain punya peran Lead tetapi bukan anggota DAE, Manager tak punya izin.
   assert.deepEqual(['ali', 'andika', 'alya', 'nynda', 'uma', I.DEV].map(me => I.bolehKelolaMintaDae(me)), [true, false, false, false, false, true]);
-  assert.deepEqual(['ali', 'andika', 'nynda', 'uma', I.DEV, 'tidakada'].map(me => I.bolehLihatMintaDae(me)), [true, false, true, false, true, false], 'halaman: DAE, Manager (mengawasi), dan Dev');
+  assert.deepEqual(['ali', 'andika', 'nynda', 'uma', I.DEV, 'tidakada'].map(me => I.bolehLihatMintaDae(me)), [true, true, true, true, true, false], 'halaman: DAE, Manager (mengawasi), Dev, dan sejak 2.64.0 tim pengirim');
+  assert.deepEqual(['ali', 'andika', 'nynda', 'uma', I.DEV, 'tidakada'].map(me => I.lihatSemuaMintaDae(me)), [true, false, true, false, true, false], 'semua tim: hanya DAE, Manager, dan Dev');
   galat(() => I.tolakMintaDae({ permintaanDae: [], tasks: [], log: [] }, { status: 'menunggu' }, 'tidak cocok', 'nynda', 1), 'Hanya Lead yang menerima permintaan ke tim DAE.');
   galat(() => I.tolakMintaDae({ permintaanDae: [], tasks: [], log: [] }, { status: 'menunggu' }, 'tidak cocok', 'andika', 1), 'Permintaan ke tim DAE diterima anggota tim DAE.');
 });
@@ -101,8 +102,8 @@ test('mengirim: anggota tim yang punya task di proyek; bukan Manager, bukan DAE,
   const x = me => I.alasanTakBisaMintaDae(d, p, me);
   assert.match(x('nynda'), /Manager hanya mengawasi/);
   assert.match(x('ali'), /Anggota tim DAE membuat task biasa/);
-  assert.match(x('tidakada'), /anggota tim pemilik proyek/);
-  assert.match(x(I.DEV), /anggota tim pemilik proyek/);
+  assert.match(x('tidakada'), /anggota tim RAD, LNA, atau CLO/);
+  assert.match(x(I.DEV), /anggota tim RAD, LNA, atau CLO/);
   const sepi = I.proyekBaru(d, { name: 'Proyek LNA saja' }, 'nynda', jam(-3));
   I.taskBaru(d, { title: 'Input', project: sepi.id, sub: 'DV8', pic: 'alya' }, 'nynda', jam(-3), HARI);
   assert.equal(I.bolehMintaDae(d, sepi, 'alya'), true);
@@ -111,7 +112,7 @@ test('mengirim: anggota tim yang punya task di proyek; bukan Manager, bukan DAE,
   p.arsip = true;
   assert.match(x('andika'), /sudah diarsipkan/);
   galat(() => kirim(d, p), /sudah diarsipkan/);
-  galat(() => kirim(d, null), 'Proyek tidak ditemukan.');
+  assert.equal(I.jalankanPerintah(d, { aksi: 'kirimMintaDae', isi: { proyek: 'PRJ-999', f: isi() }, oleh: 'andika', at: jam(0), hari: HARI }).galat, 'Proyek PRJ-999 tidak ditemukan.');
 });
 
 test('mengirim: isian divalidasi, tercatat dengan proyek asal, tim peminta, dan pengirim; statusnya Menunggu', () => {

@@ -2573,6 +2573,75 @@ button.chip-kait:hover { border-color: var(--biru-garis); color: var(--biru-tua)
 .kotak-minta-info.peringatan { background: var(--kuning-muda); border-color: var(--kuning); color: var(--kuning); }
 .pill.mt-selesai { background: var(--hijau-muda); color: var(--hijau); }
 
+/* ----- Layanan permintaan DAE (2.64.0): penilaian, kuota, rekap KPI ----- */
+.pill.mt-belum { background: var(--ungu-muda); color: var(--ungu); }
+.pill.mt-luar { background: var(--kuning-muda); color: var(--kuning); }
+.minta-pill { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.nav-aksi { color: var(--biru); }
+.form-nilai .nilai-baris { margin: 0; padding: 0; border: 0; min-width: 0; }
+.nilai-baris legend { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 0 6px; font-weight: 600; color: var(--tinta); }
+.nilai-arti { font-size: calc(13px * var(--skala-huruf)); font-weight: 600; color: var(--redup); }
+.nilai-arti[data-arti="rendah"] { color: var(--merah); }
+.nilai-arti[data-arti="cukup"] { color: var(--kuning); }
+.nilai-arti[data-arti="baik"] { color: var(--hijau); }
+.nilai-angka { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.nilai-angka label { position: relative; display: block; cursor: pointer; }
+.nilai-angka input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.nilai-angka span { display: grid; place-items: center; min-height: 40px; border: 1px solid var(--garis-2); border-radius: 8px; background: var(--muka); color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nilai-angka label:hover span { border-color: var(--biru); }
+.nilai-angka input:checked + span { background: var(--isi-biru); border-color: var(--isi-biru); color: #fff; }
+.nilai-angka input:focus-visible + span { outline: 2px solid var(--biru); outline-offset: 2px; }
+.nilai-panduan { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: var(--dasar); font-size: calc(13px * var(--skala-huruf)); color: var(--tinta-2); }
+.nilai-panduan b { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.nilai-besar { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--redup); }
+.nilai-besar[hidden] { display: none; }
+.nilai-besar strong { font-size: calc(24px * var(--skala-huruf)); line-height: 1.1; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.nilai-rinci { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 4px 0; }
+.nilai-rinci > div { display: flex; flex-direction: column; }
+.nilai-rinci dt { font-size: calc(12px * var(--skala-huruf)); }
+.nilai-rinci dd { margin: 0; font-weight: 600; color: var(--tinta); }
+.nilai-rinci dd small { font-weight: 400; color: var(--redup); }
+.nilai-riwayat summary { cursor: pointer; color: var(--biru); }
+.nilai-riwayat ul { margin: 6px 0; padding-left: 18px; }
+
+.kuartal-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.kuartal { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 150px; padding: 10px 14px; border: 1px solid var(--garis); border-radius: 12px; background: var(--muka); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.kuartal small { font-size: calc(13px * var(--skala-huruf)); color: var(--redup); }
+.kuartal[aria-pressed="true"] { border-color: var(--biru); box-shadow: inset 0 0 0 1px var(--biru); }
+.kuartal:disabled { border-style: dashed; background: transparent; color: var(--redup); cursor: default; }
+.layanan { display: flex; flex-direction: column; gap: 14px; }
+.layanan .kartu-polos { margin: 0; }
+.layanan .kolom-utama, .layanan .kolom-samping { display: flex; flex-direction: column; gap: 14px; }
+.layanan .kartu-polos > .subjudul { margin-bottom: 8px; }
+.layanan .rkp-pratinjau { margin: 0 0 12px; max-height: none; }
+.layanan .tabel-gulir + .hint { margin: 10px 0 0; }
+.kotak-minta-info p .tautan-task { display: inline; }
+.layanan-hasil { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 36px; }
+.layanan-angka { margin: 4px 0 0; font-size: calc(32px * var(--skala-huruf)); font-weight: 700; line-height: 1.1; color: var(--navy); font-variant-numeric: tabular-nums; }
+.layanan-angka.kosong { font-size: calc(22px * var(--skala-huruf)); color: var(--tinta-2); }
+.layanan-angka small { font-size: calc(14px * var(--skala-huruf)); font-weight: 500; color: var(--redup); }
+.layanan-ket { flex: 1 1 260px; margin: 0; color: var(--tinta-2); }
+.tabel-layanan th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: calc(14px * var(--skala-huruf)); color: var(--tinta); white-space: nowrap; }
+.tabel-layanan tfoot th, .tabel-layanan tfoot td { border-bottom: 0; border-top: 2px solid var(--garis-2); font-weight: 700; }
+.layanan-daftar { margin: 0; }
+.layanan-daftar > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--garis-halus); }
+.layanan-daftar > div:first-child { border-top: 0; }
+.layanan-daftar dt { color: var(--tinta-2); }
+.layanan-daftar dd { margin: 0; font-weight: 600; text-align: right; }
+.kuota-baris { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 0; }
+.kuota-baris > span:first-child { flex: 0 0 130px; }
+.kuota-kotak { display: inline-flex; gap: 4px; }
+.kuota-kotak i { width: 22px; height: 12px; border-radius: 4px; border: 1px solid var(--garis-2); }
+.kuota-kotak i.penuh { background: var(--biru); border-color: var(--biru); }
+.kuota-kotak i.lebih { background: var(--kuning-muda); border-color: var(--kuning); }
+.layanan-improve { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 0; }
+.layanan-improve small { color: var(--redup); }
+@media (max-width: 560px) {
+  .nilai-angka { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nilai-angka span { min-height: 44px; }
+  .kuartal { flex: 1 1 140px; min-width: 0; }
+}
+
 /* Pilihan Jenis di form: segmen yang boleh turun baris (di ponsel 2 × 2). */
 .segmen.segmen-bungkus { display: flex; flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
 

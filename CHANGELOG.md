@@ -1,5 +1,39 @@
 # Changelog — ProductTrack v2
 
+## 2.64.0 — Permintaan ke tim DAE: tanpa proyek, penilaian, kuota, dan Rekap KPI (2026-12-17)
+
+Permintaan user: permintaan ke DAE tidak harus berasal dari proyek, dan pengirim menilai hasilnya,
+supaya KPI Layanan Permintaan Tim Lain terhitung otomatis mulai Januari 2027. Alur terima, tanya,
+tolak, tinjauan pengirim, dan revisi tidak berubah.
+
+- **Tanpa proyek.** Tombol **Minta ke tim DAE** juga ada di halaman Permintaan, Ruang Saya, dan
+  Ctrl+K, untuk semua anggota RAD, LNA, dan CLO. Isian **Proyek** opsional; aturan "timnya harus
+  punya task di proyek itu" hanya berlaku kalau proyek dipilih. Dari detail proyek, proyeknya
+  terisi otomatis.
+- **Isian.** Jenis menjadi Generator soal, Generator materi & HTML, Sistem/Dashboard, Scraping &
+  analisis data, Otomasi, dan Lainnya. Tambahan **Hasil yang diharapkan** (opsional), yang tampil
+  lagi saat hasilnya dinilai.
+- **Halaman Permintaan untuk tim pengirim**, hanya berisi permintaan timnya. DAE, Manager, dan Dev
+  tetap melihat semua. Ini pembatasan tampilan, bukan pengaman data (keputusan user).
+- **Penilaian hasil.** Saat menekan Setujui, pengirim menilai ketepatan waktu, kesesuaian hasil,
+  dan komunikasi (1–10). Komentar wajib kalau ada nilai 5 ke bawah. Boleh **Setujui, nilai
+  nanti**: permintaannya **Belum dinilai** dan menunggu di Hari Ini penyetujunya. Nilai bisa diubah
+  penilainya selama 7 hari, dengan riwayat. Dibuka kembali lalu disetujui lagi: dinilai ulang, dan
+  nilai lama tetap di riwayat tanpa ikut dihitung.
+- **Kuota DAE** 4 permintaan diterima per bulan (waktu Jakarta). Form Terima menampilkan
+  pemakaiannya; yang ke-5 dan seterusnya perlu konfirmasi dan ditandai **Di luar kuota**.
+- **Rekap KPI** per kuartal di halaman Permintaan, untuk DAE, Manager, dan Dev: pencapaian, nilai
+  per tim, tepat waktu, putaran revisi, belum dinilai, di luar kuota, kuota per bulan, dan bahan
+  Improvement nilai 1. **Salin ringkasan** untuk diisi ke Cerebrum Center.
+- **Masa uji coba** sampai 31 Desember 2026: semuanya berjalan penuh dengan data real, tetapi
+  kuartal 4 2026 berlabel "Uji coba, tidak dihitung KPI". KPI menghitung permintaan yang disetujui
+  mulai 1 Januari 2027 (`Inti.MULAI_KPI_LAYANAN`).
+- **Diperiksa di server**: siapa yang boleh mengirim, menerima di luar kuota, menilai, dan mengubah
+  nilai.
+- Data lama tetap terbaca, dan tidak ada migrasi. Permintaan yang selesai sebelum 2.64.0 tidak
+  perlu dinilai. Agen AI dan MCP tidak berubah.
+- Aturannya di `public/inti.js`, diuji di `test/permintaan-layanan.test.js`.
+
 ## Ikut 2.63.0 — Agen mencoba ulang sendiri saat koneksi tersendat (2026-11-29)
 
 - Klien agen (`agen/klien.js`, dipakai Agent Office untuk **Muat pilihan**, mengirim usulan task, ringkasan, dan pengingat) mencoba ulang sendiri bila sambungan ke ProductTrack tak sempat terbuka atau DNS tak menjawab (`UND_ERR_CONNECT_TIMEOUT`, `ENOTFOUND`, `EAI_AGAIN`, jaringan tak terjangkau): jeda 1 lalu 3 detik, paling banyak 3 kali. Kalau tetap gagal, pesannya menyebut `sudah dicoba 3 kali`.
