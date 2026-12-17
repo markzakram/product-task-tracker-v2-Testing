@@ -1,5 +1,21 @@
 # Changelog — ProductTrack v2
 
+## 2.65.0 — Lead DAE mencatat permintaan atas nama tim lain (2026-12-17)
+
+Permintaan user: permintaan ke DAE yang masuk lewat chat atau rapat perlu ikut tercatat.
+
+- **Catat permintaan ke DAE** di Ruang Saya, halaman Permintaan, dan Ctrl+K, untuk Lead DAE (yang
+  berizin `permintaan.terima`). Formnya sama dengan Minta ke tim DAE, ditambah **Atas nama**:
+  anggota aktif RAD, LNA, atau CLO. Pilihan proyeknya mengikuti tim orang itu.
+- **Pengirimnya tetap orang yang dipilih.** Dia diberi tahu, membalas pertanyaan, meninjau, dan
+  menilai hasilnya. Lead DAE tidak bisa menyetujui atau menilai permintaan yang ia catat.
+- Permintaannya tetap harus diterima dulu dan ikut kuota bulanan, sama seperti yang dikirim sendiri.
+- Kartu permintaan menampilkan **dicatat Ali**. Pencatat boleh menyunting selama belum dijawab;
+  pengirimnya diberi tahu.
+- **Diperiksa di server**: siapa yang boleh mencatat dan atas nama siapa. Pencatatnya diambil dari
+  sesi, bukan dari kiriman browser. Agen AI tidak bisa mencatat permintaan.
+- Data lama tetap terbaca, dan tidak ada migrasi.
+
 ## 2.64.0 — Permintaan ke tim DAE: tanpa proyek, penilaian, kuota, dan Rekap KPI (2026-12-17)
 
 Permintaan user: permintaan ke DAE tidak harus berasal dari proyek, dan pengirim menilai hasilnya,

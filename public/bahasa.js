@@ -27,6 +27,24 @@
   'use strict';
 
   const EN = {
+    /* Permintaan ke tim DAE dicatat Lead DAE atas nama tim lain (2.65.0). */
+    'Catat permintaan ke DAE': 'Log a request to DAE',
+    'Catat permintaan ke tim DAE': 'Log a request to team DAE',
+    'Catat permintaan': 'Log request',
+    'Atas nama': 'On behalf of',
+    '— pilih pengirimnya —': '— choose the sender —',
+    'Wajib. Orang yang meminta, bukan yang mengerjakan.': 'Required. The person asking, not the one doing the work.',
+    'Untuk permintaan yang masuk lewat chat atau rapat. Orang yang Anda pilih menjadi pengirimnya: dia diberi tahu, lalu meninjau dan menilai hasilnya.': 'For requests that came in through chat or a meeting. The person you choose becomes the sender: they are notified, then review and rate the result.',
+    'Dicatat atas nama {nama}, yang meninjau dan menilai hasilnya. Dia diberi tahu kalau permintaannya disunting.': 'Logged on behalf of {nama}, who reviews and rates the result. They are notified when the request is edited.',
+    'Wajib. Nama hasil yang dibutuhkan dari DAE.': 'Required. The name of the result needed from DAE.',
+    'Daftarnya proyek yang punya task tim pengirimnya. Kalau dipilih, statusnya juga tampil di halaman proyek itu.': 'Lists projects with tasks from the sender\'s team. If chosen, the status also appears on that project\'s page.',
+    'Jadi acuan pengirimnya saat menilai kesesuaian hasilnya.': 'The sender uses this when rating how well the result fits.',
+    'Pilih dulu atas nama siapa permintaan ini.': 'First choose who this request is on behalf of.',
+    '{id} dicatat atas nama {nama}, yang kini diberi tahu. Terima di halaman Permintaan.': '{id} logged on behalf of {nama}, who has been notified. Accept it on the Requests page.',
+    '{siapa}mencatat permintaan ke tim DAE atas nama Anda: {minta}': '{siapa}logged a request to team DAE on your behalf: {minta}',
+    'dicatat {nama}': 'logged by {nama}',
+    'Permintaan atas nama orang lain hanya dicatat Lead DAE.': 'Only the DAE Lead can log requests on behalf of others.',
+    'Permintaan dicatat atas nama anggota aktif tim RAD, LNA, atau CLO.': 'Requests are logged on behalf of active members of RAD, LNA, or CLO.',
     /* Layanan permintaan ke tim DAE: tanpa proyek, penilaian, kuota, rekap KPI (2.64.0). */
     'Kuota DAE bulan ini sudah penuh ({n} dari {kuota}). Konfirmasi dulu untuk menerimanya di luar kuota.': 'DAE\'s quota for this month is full ({n} of {kuota}). Confirm first to accept this outside the quota.',
     'Nilai hanya diisi {nama}, yang menyetujui hasilnya.': 'Only {nama}, who approved the result, can rate it.',
@@ -2993,7 +3011,7 @@
     'Permintaan ke DAE': 'Requests to DAE',
     'Dev hanya melihat. Pilih Lihat sebagai Lead DAE untuk menerima, bertanya, atau menolak.': 'Dev can only view. Use View as the DAE Lead to accept, ask, or decline.',
     '{n} permintaan ke DAE': '{n} requests to DAE',
-    'Menerima (jadi task), bertanya, dan menolak permintaan ke tim DAE (Lead DAE)': 'Accept (become a task), ask, and decline requests to team DAE (DAE Lead)',
+    'Menerima (jadi task), bertanya, dan menolak permintaan ke tim DAE, serta mencatatnya atas nama tim lain (Lead DAE)': 'Accept (become a task), ask, and decline requests to team DAE, and log them on behalf of other teams (DAE Lead)',
     'Mengatur peta jenis permintaan → inisiatif DAE (Lead DAE)': 'Set the request type → DAE initiative map (DAE Lead)',
     'Mengirim permintaan ke tim DAE dari proyek timnya (Lead dan staff tim lain; Manager hanya mengawasi)': 'Send requests to team DAE from their team\'s project (Leads and staff of other teams; the Manager only oversees)',
     'Meninjau hasil permintaannya sendiri: menyetujui atau mengembalikan untuk revisi (bila pengirimnya tak aktif: Lead tim peminta, lalu anggota aktif lain tim itu)': 'Review the result of their own request: approve or return it for revision (if the sender is inactive: the requesting team\'s Lead, then another active member of that team)',

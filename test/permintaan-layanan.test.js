@@ -393,6 +393,114 @@ test.beforeEach(() => {
   sheet.klien = klienAsli;
 });
 
+/* ---------- Atas nama tim lain (2.65.0, permintaan user) ---------- */
+const catat = (d, atasNama, w, f = {}, p = null, me = 'ali') => I.kirimMintaDae(d, p, { atasNama, judul: 'Dashboard stok soal', jenis: 'dashboard', ...f }, me, w, I.hariWib(w));
+
+test('atas nama: Lead DAE mencatat, pengirimnya tetap orang tim peminta; yang lain ditolak', () => {
+  I.aturOrang([orangUji('rio', 'staff', 'ali')]);
+  const b = dasar();
+  const m = catat(b.d, 'uma', AWAL);
+  assert.deepEqual([m.dari, m.timPeminta, m.dicatat, m.status, m.proyek], ['uma', 'AK', 'ali', 'menunggu', '']);
+  assert.ok(b.d.log.some(l => l.by === 'ali' && /dicatat Ali atas nama Uma/.test(JSON.stringify(l))), 'log menyebut pencatat dan pengirimnya');
+  assert.ok(!('dicatat' in kirim(b.d, 'uma', AWAL)), 'permintaan biasa tanpa pencatat');
+  assert.ok(!('dicatat' in catat(b.d, 'uma', AWAL, {}, null, 'uma')), 'atas nama diri sendiri = permintaan biasa');
+
+  // Hanya penerima permintaan: bukan staff DAE, Manager, Dev, atau tim lain (termasuk untuk rekan setimnya).
+  for (const me of ['rio', 'nynda', I.DEV, 'andika', 'alya', 'tri']) {
+    assert.equal(I.bolehCatatMintaDae(me), false, me);
+    galat(() => catat(b.d, 'uma', AWAL, {}, null, me), 'Permintaan atas nama orang lain hanya dicatat Lead DAE.');
+  }
+  // Pengirimnya anggota aktif RAD, LNA, atau CLO.
+  for (const x of ['rio', 'nynda', I.DEV, 'tidakada']) galat(() => catat(b.d, x, AWAL), /atas nama anggota aktif tim RAD, LNA, atau CLO/);
+  galat(() => catat(b.d, '', AWAL), /Anggota tim DAE membuat task biasa/);
+  // Izinnya mengikuti permintaan.terima: staff DAE yang diberi izin itu boleh mencatat.
+  I.aturMaster([I.periksaMaster('izin', { kunci: 'permintaan.terima', peran: ['lead', 'staff'] })]);
+  assert.equal(catat(b.d, 'kiki', AWAL, {}, null, 'rio').dicatat, 'rio');
+});
+
+test('atas nama: pilihan pengirim per tim, tanpa DAE, Manager, Dev, dan yang tidak aktif', () => {
+  I.aturOrang([orangUji('uma', 'staff', 'andika', false), orangUji('rio', 'staff', 'ali')]);
+  const semua = new Map(I.calonPemintaDae());
+  assert.deepEqual([...semua.keys()].sort(), ['AK', 'CO', 'LA']);
+  assert.ok(semua.get('AK').includes('andika') && semua.get('LA').includes('alya') && semua.get('CO').includes('dhea'));
+  const ids = [...semua.values()].flat();
+  for (const x of ['uma', 'rio', 'ali', 'nynda', I.DEV]) assert.ok(!ids.includes(x), x);
+  for (const x of ids) assert.equal(I.alasanTakBisaMintaDae(I.dataKosong(), null, x), '', x);
+});
+
+test('atas nama: proyek mengikuti tim pengirimnya, saat mencatat dan saat menyunting', () => {
+  const { d, p } = dasar();
+  galat(() => catat(d, 'kiki', AWAL, {}, p), /yang punya task tim LNA/);
+  assert.equal(catat(d, 'uma', AWAL, {}, p).proyek, p.id);
+  const m = catat(d, 'kiki', AWAL);
+  galat(() => I.ubahMintaDae(d, m, { proyek: p.id }, 'ali', AWAL + JAM, '2026-12-01'), /yang punya task tim LNA/);
+  assert.equal(m.proyek, '');
+});
+
+test('atas nama: pencatat dan pengirim bisa menyunting sampai dijawab; rekan setim dan staff lain tidak', () => {
+  const b = dasar();
+  const m = catat(b.d, 'uma', AWAL);
+  for (const me of ['nynda', 'andika', 'tri', I.DEV]) assert.equal(I.bolehUbahMintaDae(m, me), false, me);
+  I.ubahMintaDae(b.d, m, { judul: 'Dashboard stok' }, 'ali', AWAL + JAM, '2026-12-01');
+  I.ubahMintaDae(b.d, m, { kebutuhan: 'Per mapel' }, 'uma', AWAL + 2 * JAM, '2026-12-01');
+  assert.deepEqual([m.judul, m.kebutuhan, m.dari, m.dicatat], ['Dashboard stok', 'Per mapel', 'uma', 'ali']);
+  assert.deepEqual(m.utas.map(u => [u.oleh, u.teks]), [['ali', 'Pencatat menyunting permintaan.'], ['uma', 'Pengirim menyunting permintaan.']]);
+  const biasa = kirim(b.d, 'uma', AWAL);
+  assert.equal(I.bolehUbahMintaDae(biasa, 'ali'), false, 'Lead DAE tak menyunting permintaan yang dikirim orang lain sendiri');
+  terima(b, m, AWAL + 3 * JAM);
+  for (const me of ['ali', 'uma']) assert.equal(I.bolehUbahMintaDae(m, me), false, me);
+});
+
+test('atas nama: pengirimnya diberi tahu, membalas, meninjau, dan menilai; pencatatnya tidak menilai', () => {
+  I.aturOrang([orangUji('rio', 'staff', 'ali')]);
+  I.aturMaster([]);
+  const b = dasar();
+  const m = catat(b.d, 'uma', AWAL);
+  const jenis = me => I.notifikasi(b.d, me, 50).map(n => n.jenis);
+  const n = I.notifikasi(b.d, 'uma', 50).find(x => x.jenis === 'daeCatat');
+  assert.deepEqual([n.oleh, n.minta, n.mintaDae, n.at], ['ali', 'Dashboard stok soal', m.id, AWAL]);
+  for (const me of ['ali', 'nynda', 'andika', 'tri']) assert.ok(!jenis(me).some(j => /^dae/.test(j)), me);
+  assert.ok(I.lihatMintaDae(m, 'tri') && !I.lihatMintaDae(m, 'kiki'), 'terlihat oleh tim pengirimnya');
+
+  I.tanyaMintaDae(b.d, m, 'Per mapel?', 'ali', AWAL + JAM);
+  galat(() => I.balasMintaDae(b.d, m, 'Ya', 'ali', AWAL + 2 * JAM), /Hanya pengirim permintaan yang membalas/);
+  I.balasMintaDae(b.d, m, 'Ya, per mapel', 'uma', AWAL + 2 * JAM);
+  const t = terima(b, m, AWAL + 3 * JAM);
+  assert.equal(t.peminta, 'uma');
+  kerjakan(b.d, t, AWAL + HARI_MS);
+  assert.equal(I.peninjau(t, I.indeks(b.d)), 'uma');
+  galat(() => I.terapkanAksi(b.d, t, 'setujui', 'ali', AWAL + HARI_MS + JAM, '', { nilai: NILAI(10) }), /tidak tersedia untuk Anda/);
+  I.terapkanAksi(b.d, t, 'setujui', 'uma', AWAL + HARI_MS + JAM, '', { nilai: NILAI(8) });
+  galat(() => I.nilaiMintaDae(b.d, m, NILAI(10), 'ali', AWAL + HARI_MS + 2 * JAM), /PIC, anggota DAE, Manager, dan Dev tidak bisa/);
+  const r = I.rekapLayananDae(b.d, '2026-Q4');
+  assert.deepEqual(r.tim.map(x => [x.kode, x.nilai]).filter(([, n]) => n !== null), [['AK', 8]], 'masuk rekap tim pengirimnya');
+  assert.equal(I.penilaianDae(m).oleh, 'uma');
+});
+
+test('atas nama lewat server: hanya Lead DAE, pencatatnya dari sesi (bukan kiriman browser), dan agen AI tidak bisa', async () => {
+  const p = sheetPalsu([{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }], { email: EMAIL });
+  sheet.klien = async () => p.k;
+  const dev = pakai(await rpcAksi(null, 'masukDev', PIN_DEV));
+  await rpcAksi(dev, 'aturSumber', 'real');
+  const biasa = pakai(await rpcAksi(null, 'masuk', PIN));
+  const sesi = {};
+  for (const id of ['nynda', 'ali', 'uma', 'andika']) sesi[id] = pakai(await rpcAksi(biasa, 'masukProfil', id, ''));
+  const simpan = async (siapa, aksi, isi, status = 200) => {
+    const r = await rpcAksi(sesi[siapa], 'simpanReal', { id: 'atn' + String(++nomorPerintah).padStart(5, '0'), aksi, isi, at: Date.now(), hari: I.hariWib(Date.now()) });
+    assert.equal(r.status, status, r.teks);
+    return status === 200 ? r.json.peristiwa : r.json.message;
+  };
+  const isiCatat = { proyek: '', f: { atasNama: 'uma', dicatat: 'nynda', dari: 'kiki', judul: 'Dashboard stok', jenis: 'dashboard' } };
+  for (const siapa of ['nynda', 'andika']) assert.match(await simpan(siapa, 'kirimMintaDae', isiCatat, 400), /hanya dicatat Lead DAE/, siapa);
+  const m = (await simpan('ali', 'kirimMintaDae', isiCatat)).hasil;
+  const sinkron = await rpcAksi(sesi.uma, 'sinkron', {});
+  const d = I.dataKosong();
+  for (const e of sinkron.json.real.peristiwa) if (e.sah !== false) I.terapkanUbah(d, e.ubah);
+  const x = d.permintaanDae.find(y => y.id === m.id);
+  assert.deepEqual([x.dari, x.timPeminta, x.dicatat], ['uma', 'AK', 'ali']);
+  assert.ok(!I.AKSI_AGEN.includes('kirimMintaDae'), 'agen AI (profil Ali) tidak mencatat permintaan');
+});
+
 test('data real lewat server: tanpa proyek, konfirmasi kuota, dan hak menilai ditegakkan; nilainya sampai ke browser lain', async () => {
   const p = sheetPalsu([{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }], { email: EMAIL });
   sheet.klien = async () => p.k;

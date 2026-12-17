@@ -1003,7 +1003,7 @@ Paket, Task, Pengaturan, Halaman, Ruang Saya) dengan kolom Manager, Lead, dan St
   | Membuka Laporan | Lead, Manager |
   | Membuka Riwayat Aktivitas | Manager |
   | Mengelola Inisiatif (sementara hanya tim DAE) | Lead, Manager |
-  | Menerima, bertanya, dan menolak permintaan ke tim DAE; mengatur peta jenis → inisiatif (2.46.0; hanya anggota DAE) | Lead |
+  | Menerima, bertanya, dan menolak permintaan ke tim DAE, serta mencatatnya atas nama tim lain (2.65.0); mengatur peta jenis → inisiatif (2.46.0; hanya anggota DAE) | Lead |
   | Membuat acara bersama: mengundang peserta, atau membukanya untuk semua (2.33.0) | Staff, Lead, Manager |
 
 - **Tetap** (tampil abu-abu, tak bisa dicentang): yang ditentukan struktur tim dan alur
@@ -1387,6 +1387,14 @@ hasil kerja DAE **wajib ditinjau pengirim permintaan**, dan **Manager hanya meng
    hasil yang diharapkan (opsional), bahan riset (`Judul | https://…` satu per baris), dan tenggat
    yang diharapkan. Tercatat `MDA-nnn` dengan proyek asal (boleh kosong), tim peminta, pengirim,
    dan status **menunggu**.
+   **Atas nama tim lain (2.65.0).** Yang berizin `permintaan.terima` (bawaannya Lead DAE) punya
+   tombol **Catat permintaan ke DAE** di Ruang Saya, halaman Permintaan, dan Ctrl+K, untuk
+   permintaan yang masuk lewat chat atau rapat. Isiannya sama, ditambah **Atas nama** (wajib):
+   anggota aktif RAD, LNA, atau CLO. Orang itulah pengirimnya (`m.dari`, `m.timPeminta`): aturan
+   proyek memakai timnya, dan dia yang diberi tahu, membalas, meninjau, dan menilai. Pencatatnya
+   hanya tersimpan di `m.dicatat` (diambil dari sesi di server), tampil sebagai "dicatat Ali", dan
+   boleh menyunting selama permintaan belum dijawab. Manager, Dev, staff DAE tanpa izin itu, dan
+   agen AI tidak bisa mencatat.
 2. **Halaman Permintaan** (Pekerjaan, di bawah Inisiatif): anggota DAE, Manager, dan Dev melihat
    semuanya, dengan lencana jumlah yang menunggu; tim pengirim melihat permintaan timnya saja
    (2.64.0). Saringan Semua · Menunggu (termasuk Ditanya) · Diterima (termasuk Selesai) · Ditolak. Panel detail memuat kebutuhan, bahan riset, proyek asal, dan
@@ -1436,7 +1444,8 @@ hasil kerja DAE **wajib ditinjau pengirim permintaan**, dan **Manager hanya meng
    diterima ke sana dan belum selesai) bagi inisiatif yang menerima jenis permintaan. Task dari
    permintaan tak bisa dilepas dari inisiatif atau disambungkan ke proyek (boleh dipindah ke
    inisiatif lain).
-7. **Notifikasi** (lonceng, dihitung dari data): `daeBaru` (Lead DAE), `daeTanya` (pengirim),
+7. **Notifikasi** (lonceng, dihitung dari data): `daeBaru` (Lead DAE, kecuali pencatatnya),
+   `daeCatat` (pengirim yang permintaannya dicatat orang lain, 2.65.0), `daeTanya` (pengirim),
    `daeBalas` (Lead DAE), `daeKomentar` (pengirim dan Lead DAE), `daeTolak`, `daeTerima`
    (pengirim), `daeSelesai` (Lead yang menerima dan pengirim, selain penyetujunya dan PIC),
    `daeUbah` (pengirim: task-nya dihapus sehingga permintaan kembali Menunggu, dipulihkan, atau
