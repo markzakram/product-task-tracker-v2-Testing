@@ -15,7 +15,8 @@
    - Jalur PROYEK: task-nya ditinjau sebelum selesai (staff oleh Lead-nya, Lead oleh
      Manager; sub-stage bertanda Manager selalu oleh Manager), dan baru bisa diajukan
      bila syaratnya lengkap: output, tautan bukti, ceklis, task turunan, tahap sebelumnya.
-     Jalur RUTIN (kode R, di luar proyek) tanpa tinjauan.
+     Jalur RUTIN (kode R, di luar proyek) tanpa tinjauan, kecuali yang dibuat staff untuk
+     dirinya sendiri: ditinjau Lead-nya sesudah beres (2.66.0, lihat tinjauRutin).
    - Sejak 0.15.0 task proyek di tahap ADDIE yang sama dikerjakan PARALEL; yang berurutan
      hanya tahapnya: task menunggu tahap sebelumnya di siklus itu selesai. Lead bisa membagi
      task jadi task turunan untuk timnya, atau mengganti PIC ke staff lewat Ubah task.
@@ -417,8 +418,10 @@
   /* Hanya task di luar proyek yang tanpa tinjauan: pembaruan Pengembangan dan task rutin. Task
      proyek, hasil permintaan ke tim DAE, dan penugasan Manager ditinjau orang lain, jadi waktunya
      selalu waktu input (memundurkannya akan mengubah hitungan tepat waktunya). */
+  /* Task rutin buatan staff yang ditinjau Lead-nya (2.66.0) tetap boleh membawa tanggal kerja:
+     Lead melihatnya saat meninjau, dan tepat waktunya memakai saat diajukan (waktuKumpul). */
   const jenisTanggalKerja = t => !!t && t.lane !== 'proyek' && !t.project && !t.permintaanDae && !t.penugasan;
-  const bolehTanggalKerja = (t, me) => jenisTanggalKerja(t) && t.status !== 'Ditinjau' && t.pic === me && ORANG_PER_ID.has(me) && !menungguAmbil(t);
+  const bolehTanggalKerja = (t, me) => jenisTanggalKerja(t) && t.status !== 'Ditinjau' && !(tinjauRutin(t) && selesai(t)) && t.pic === me && ORANG_PER_ID.has(me) && !menungguAmbil(t);
   /* SATU fungsi untuk tanggal efektif: waktu pengerjaan kalau ada, selain itu waktu input.
      sisi = 'mulai' atau 'selesai'. 0 bila belum. */
   function waktuEfektif(t, sisi = 'selesai') {
@@ -431,7 +434,8 @@
   /* Hari input yang perlu disebut di samping tanggal kerja ("Diinput 17 Des 2026"); '' bila sama. */
   function hariInput(t, sisi = selesai(t) ? 'selesai' : 'mulai') {
     if (!pakaiTanggalKerja(t, sisi)) return '';
-    const input = isoHari(sisi === 'mulai' ? t.createdAt : t.selesaiAt);
+    // Yang ditinjau: hari diajukannya, bukan hari Lead menyetujuinya.
+    const input = isoHari(sisi === 'mulai' ? t.createdAt : tinjauRutin(t) ? waktuKumpul(t) : t.selesaiAt);
     return input && input !== hariEfektif(t, sisi) ? input : '';
   }
   /* Terakhir bergerak, menurut tanggal kerjanya. Task yang masih berjalan dan disentuh lagi pada
@@ -460,6 +464,7 @@
   }
   const TOLAK_JENIS_KERJA = 'Tanggal pengerjaan hanya untuk pembaruan Pengembangan dan task rutin. Task yang perlu ditinjau memakai waktu input.';
   const TOLAK_PIC_KERJA = 'Tanggal pengerjaan hanya bisa diisi PIC task itu sendiri.';
+  const TOLAK_TINJAU_KERJA = 'Tanggal kerja tidak bisa diubah selama ditinjau atau sesudah disetujui. Tarik dari tinjauan atau buka kembali task-nya dulu.';
   const TOLAK_URUT_KERJA = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
   /* Isian "Tanggal pengerjaan" saat task dibuat. Hari ini tanpa jam = tak ada yang perlu dicatat. */
   function mulaiKerjaBaru(f, p, me, waktu) {
@@ -489,6 +494,7 @@
      tak disebut = tetap). Yang tak diubah tak diperiksa batas 60 harinya lagi. Nilai lama dan baru
      dicatat di log; updatedAt sengaja tak disentuh supaya "terakhir diperbarui" tak ikut maju. */
   function ubahTanggalKerja(data, t, f, me, waktu) {
+    if (tinjauRutin(t) && (t.status === 'Ditinjau' || selesai(t))) throw new Error(TOLAK_TINJAU_KERJA);
     if (!jenisTanggalKerja(t) || t.status === 'Ditinjau') throw new Error(TOLAK_JENIS_KERJA);
     if (!bolehTanggalKerja(t, me)) throw new Error(TOLAK_PIC_KERJA);
     const baru = (kunci, nama, lama, input) => {
@@ -671,11 +677,11 @@
   function waktuKumpul(t) {
     if (t.status === 'Ditinjau') return waktuDiajukan(t);
     if (!selesai(t)) return 0;
-    if (pakaiTanggalKerja(t)) return waktuEfektif(t);
+    if (pakaiTanggalKerja(t) && !tinjauRutin(t)) return waktuEfektif(t);
     const aju = (t.tinjauan || []).filter(r => r.action === 'Diajukan' && (r.at || 0) <= (t.selesaiAt || Infinity)).map(r => r.at || 0);
     return aju.length ? Math.max(...aju) : t.selesaiAt || 0;
   }
-  const hariKumpul = t => (selesai(t) && pakaiTanggalKerja(t) ? hariEfektif(t) : isoHari(waktuKumpul(t)));
+  const hariKumpul = t => (selesai(t) && pakaiTanggalKerja(t) && !tinjauRutin(t) ? hariEfektif(t) : isoHari(waktuKumpul(t)));
   /* Dikumpulkan sesudah tenggatnya? Dipakai Laporan, rekap, dan penandanya di layar. */
   const lewatTenggat = t => !!t.due && hariKumpul(t) > t.due;
 
@@ -692,6 +698,15 @@
      atau lewat Ubah task; tersimpan di jurnal data real dan _payload MySQL, tanpa kolom baru. */
   const penugasanManager = t => !!t && !!t.penugasan && !!t.inisiatif && t.lane !== 'proyek' && !t.permintaanDae
     && t.penugasan !== t.pic && ORANG_PER_ID.has(t.penugasan) && orang(t.penugasan).peran === 'manager';
+  /* Task rutin buatan staff sendiri (2.66.0, permintaan user): langsung dikerjakan tanpa izin,
+     tapi sebelum selesai ditinjau Lead-nya (Manager bila Lead-nya tak aktif). t.tinjauLead
+     dipasang saat dibuat: true = ditinjau; false = R3 (harian, dikecualikan), yang menjadi true
+     kalau jenisnya diganti. Task lama tak punya penandanya, jadi aturannya tak berubah. Task
+     yang sudah ditandai tetap ditinjau walau jenisnya diganti ke R3. Yang diberikan Lead,
+     lahir dari permintaan orang lain, atau dipegang Lead tak ditandai atau tak berlaku. */
+  const TANPA_TINJAU_RUTIN = 'R3';
+  const tinjauRutin = t => !!t && t.tinjauLead === true && t.lane !== 'proyek' && !t.permintaanDae && !t.induk
+    && !penugasanManager(t) && orang(t.pic).peran === 'staff';
   /* Bantuan luar tim (2.56.0, permintaan user): PIC task turunan boleh dari tim lain, mis. Dhea
      (CLO) membantu tim RAD, dan task-nya tetap milik tim pembaginya. t.bantuan = ID Lead pembagi,
      t.bantuanTunggu = PIC belum menjawab. Keduanya hanya ada selama PIC di luar tim pembagi. */
@@ -702,6 +717,7 @@
   function peninjau(t, perId) {
     if (t.permintaanDae) return peninjauDae(t, perId);
     if (penugasanManager(t)) return t.penugasan;
+    if (tinjauRutin(t)) return ORANG_PER_ID.has(orang(t.pic).lead) ? orang(t.pic).lead : MANAGER;
     if (t.lane !== 'proyek') return t.status === 'Ditinjau' ? MANAGER : null;
     const o = orang(t.pic);
     if (o.peran === 'manager') return null;
@@ -1030,7 +1046,7 @@
     if (a.nonaktif) throw new Error(a.alasan);
     const teks = String(catatan || '').trim();
     if (a.perluCatatan && !teks) throw new Error('Tulis alasannya dulu.');
-    const kapan = kunci === 'selesai' ? selesaiKerjaBaru(t, selesaiKerja, me, waktu) : 0;
+    const kapan = kunci === 'selesai' || (kunci === 'ajukan' && tinjauRutin(t)) ? selesaiKerjaBaru(t, selesaiKerja, me, waktu) : 0;
     // Setujui dan nilai sekaligus (2.64.0): diperiksa sebelum ada yang berubah, jadi berlaku dua-duanya atau tidak sama sekali.
     if (nilai && !(kunci === 'setujui' && mintaDaeAktif(data, t))) throw new Error('Penilaian hanya untuk hasil permintaan ke tim DAE yang disetujui.');
     const isiNilai = nilai ? periksaNilaiDae(nilai) : null;
@@ -1038,11 +1054,11 @@
 
     switch (kunci) {
       case 'mulai': t.status = 'Dikerjakan'; break;
-      case 'ajukan': t.status = 'Ditinjau'; catatTinjau('Diajukan'); break;
+      case 'ajukan': t.status = 'Ditinjau'; if (kapan) t.selesaiKerja = kapan; else delete t.selesaiKerja; catatTinjau('Diajukan'); break;
       case 'selesai': t.status = 'Selesai'; t.selesaiAt = waktu; if (kapan) t.selesaiKerja = kapan; else delete t.selesaiKerja; break;
       case 'setujui': t.status = 'Selesai'; t.selesaiAt = waktu; catatTinjau('Disetujui'); break;
-      case 'kembalikan': t.status = 'Dikerjakan'; catatTinjau('Dikembalikan'); break;
-      case 'tarik': t.status = 'Dikerjakan'; catatTinjau('Ditarik'); break;
+      case 'kembalikan': t.status = 'Dikerjakan'; delete t.selesaiKerja; catatTinjau('Dikembalikan'); break;
+      case 'tarik': t.status = 'Dikerjakan'; delete t.selesaiKerja; catatTinjau('Ditarik'); break;
       case 'buka': t.status = 'Dikerjakan'; t.selesaiAt = 0; delete t.selesaiKerja; break;
       case 'tahan': t.tertahan = true; t.alasanTertahan = teks; break;
       case 'lanjutkan': t.tertahan = false; t.alasanTertahan = ''; break;
@@ -1055,13 +1071,15 @@
     if (isiNilai) nilaiMintaDae(data, mintaDaeAktif(data, t), isiNilai, me, waktu);
   }
 
-  /* Persetujuan pilihan Manager (2.50.0). Periksa seluruh pilihan sebelum ada perubahan. */
+  /* Persetujuan pilihan Manager (2.50.0). Periksa seluruh pilihan sebelum ada perubahan.
+     Sejak 2.66.0 Lead juga, tapi hanya task rutin buatan staff yang ia tinjau; task proyek satu per satu. */
   const MAKS_SETUJUI_BANYAK = 200;
-  const bolehSetujuiBanyak = (t, me, perId) => me !== DEV && orang(me).peran === 'manager' && !!t
+  const bolehSetujuiBanyak = (t, me, perId) => me !== DEV && !!t
+    && (orang(me).peran === 'manager' || (orang(me).peran === 'lead' && tinjauRutin(t) && peninjau(t, perId) === me))
     && t.status === 'Ditinjau' && aksiUntuk(t, me, perId).some(a => a.kunci === 'setujui' && !a.nonaktif);
   const versiTinjauan = t => JSON.stringify([t.updatedAt || 0, waktuDiajukan(t)]);
   function setujuiBanyak(data, ids, versi, me, waktu) {
-    if (me === DEV || orang(me).peran !== 'manager') throw new Error('Hanya Manager yang menyetujui beberapa task sekaligus.');
+    if (me === DEV || !['manager', 'lead'].includes(orang(me).peran)) throw new Error('Hanya Lead dan Manager yang menyetujui beberapa task sekaligus.');
     if (!Array.isArray(ids) || !ids.length || ids.length > MAKS_SETUJUI_BANYAK) throw new Error('Pilih 1–200 task untuk disetujui.');
     if (new Set(ids).size !== ids.length) throw new Error('Pilihan task tidak boleh berulang.');
     const perId = indeks(data);
@@ -1089,7 +1107,7 @@
     const kunci = peta[dari + '>' + ke];
     if (kunci === null) {
       const tinjau = peninjau(t, perId);
-      return { galat: tinjau ? 'Task proyek perlu ditinjau ' + orang(tinjau).pendek + ' dulu. Pindahkan ke Ditinjau.' : 'Task ini perlu ditinjau dulu. Pindahkan ke Ditinjau.' };
+      return { galat: tinjau ? (t.lane === 'proyek' ? 'Task proyek' : 'Task ini') + ' perlu ditinjau ' + orang(tinjau).pendek + ' dulu. Pindahkan ke Ditinjau.' : 'Task ini perlu ditinjau dulu. Pindahkan ke Ditinjau.' };
     }
     if (!kunci) return { galat: `Tidak bisa memindah dari ${dari} ke ${ke}.` };
     const a = aksiUntuk(t, me, perId).find(x => x.kunci === kunci);
@@ -1173,6 +1191,8 @@
       ...isiBantuan(pInduk, f.pic, me),
       ...(p && ['perlu', 'tidak'].includes(f.setor) ? { setor: f.setor } : {}),
       ...(mulaiKerja ? { mulaiKerja } : {}),
+      // Buatan staff sendiri di luar proyek: ditinjau Lead-nya sebelum selesai, kecuali R3 (2.66.0).
+      ...(!p && !pInduk && orang(me).peran === 'staff' ? { tinjauLead: !s || s.kode !== TANPA_TINJAU_RUTIN } : {}),
       createdAt: waktu, updatedAt: waktu, selesaiAt: 0,
       subtasks: [], comments: [], tinjauan: [], evidence: buktiAwal ? [buktiAwal] : [],
     };
@@ -1414,6 +1434,9 @@
     if (t.lane === 'proyek' && s && s.tahap !== t.stage && (anak.length || induk)) {
       throw new Error(`Task ${induk ? 'turunan' : 'induk'} tetap di tahap ${namaTahap(t.stage)}, sama dengan ${induk ? 'induknya' : 'task turunannya'}.`);
     }
+    // R3 buatan sendiri yang berganti jenis ikut ditinjau, jadi tak bisa dipakai melewati tinjauan (2.66.0).
+    const jadiTinjau = t.tinjauLead === false && kode !== TANPA_TINJAU_RUTIN;
+    if (jadiTinjau && selesai(t) && t.pic === me) throw new Error('Jenis task yang sudah selesai tidak bisa diganti karena jenis barunya perlu ditinjau. Buka kembali task-nya dulu.');
     const ubah = [];
     const lama = { sub: t.sub, stage: t.stage, kategori: t.kategori, pic: t.pic };
     if (kode !== t.sub) {
@@ -1422,6 +1445,7 @@
       if (t.lane === 'proyek') t.stage = s.tahap;
       else if (s) t.kategori = s.nama;
     }
+    if (jadiTinjau) { t.tinjauLead = true; ubah.push('kini ditinjau Lead'); }
     if (pic !== t.pic) { ubah.push('diserahkan ke ' + orang(pic).pendek); t.pic = pic; }
     // Penugasan Manager (2.54.0): Manager menandai atau melepas pembaruan inisiatif sebagai penugasan.
     if (f.penugasan !== undefined && t.inisiatif && t.lane !== 'proyek' && orang(me).peran === 'manager') {
@@ -3912,6 +3936,7 @@
       tahapProyek: proyekUmum(p) && asal ? asal.tahapProyek || '' : '',
       due: f.due === undefined ? m.due : teks(f.due), detail: m.rincian, platform: asal ? asal.platform : '', deps: tunggu,
     }, me, waktu, hariIni);
+    delete t.tinjauLead;   // diminta orang lain, bukan task buatan sendiri (2.66.0)
     // Ditinjau tim peminta saat diajukan (peninjauMinta, 2.38.0).
     t.diminta = m.dari;
     Object.assign(m, { status: 'diterima', task: t.id, oleh: me, jawabAt: waktu, updatedAt: waktu });
@@ -6358,7 +6383,7 @@
     JENIS_UMUM, TEMPLAT_TAHAP, TAHAP_UMUM_MAKS, proyekUmum, bolehKelolaUmum, rapikanTahapUmum, ubahProyekUmum, pilihanPicUmum, bolehTaskUmum,
     pindahTahapUmum, ringkasProyekUmum, namaTahapUmum, timPemilikUmum,
     peninjauTutup, tutupDiajukan, bolehAjukanTutup, ajukanTutupUmum, jawabTutupUmum, antreTutupUmum, semuaBeresUmum,
-    penugasanManager,
+    penugasanManager, tinjauRutin, TANPA_TINJAU_RUTIN,
     bantuanLuarTim, menungguAmbil, penanggung, menanggung, lingkupSetim, calonBantuan, bolehJawabBantuan, ambilBantuan, tolakBantuan,
     MAKS_SETUJUI_BANYAK, bolehSetujuiBanyak, versiTinjauan, setujuiBanyak,
     TIM, SUB_TAHAP, subTahap, leadSub, namaSub, timOrang, timTask, jenisJalur, tahapDariKode, picSah,

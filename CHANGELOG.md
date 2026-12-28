@@ -1,5 +1,24 @@
 # Changelog — ProductTrack v2
 
+## 2.66.0 — Task rutin buatan staff ditinjau Lead-nya (2026-12-28)
+
+Permintaan user: anggota boleh membuat task sendiri dulu, tapi ujungnya tetap ditinjau Lead. Task
+proyek sudah begitu; kini task rutin juga. Ini menggantikan keputusan lama "rutin tanpa tinjauan"
+untuk task yang dibuat staff sendiri.
+
+- **Tanpa izin di awal.** Staff membuat task rutin dan langsung mengerjakannya. Setelah beres,
+  tombolnya **Ajukan tinjau ke** Lead-nya, bukan **Tandai selesai**. Output dan tautan hasil opsional.
+- **Tidak ikut ditinjau:** task harian **R3**, task rutin yang diberikan Lead, task Lead sendiri, dan
+  permintaan lanjutan dari orang lain yang diterima staff. Lead yang tidak aktif digantikan Manager.
+- **Mengganti jenis tidak melewati tinjauan.** Task yang wajib ditinjau tetap ditinjau walau diganti
+  ke R3; R3 yang diganti ke jenis lain jadi ditinjau.
+- **Setujui beberapa task** kini juga untuk Lead, khusus task rutin buatan timnya. Task proyek tetap
+  ditinjau satu per satu. Daftarnya menampilkan tanggal diajukan dan tanggal dikerjakan.
+- **Tepat waktu dihitung dari saat diajukan**, jadi Lead yang lambat meninjau tidak membuat staff
+  telat, dan tanggal pengerjaan yang dimundurkan tidak menutupi keterlambatan. Rekap tetap memakai
+  tanggal pengerjaan. Tanggalnya terkunci selama ditinjau dan sesudah disetujui.
+- **Hanya task yang dibuat sejak versi ini.** Task lama tetap memakai aturan lama. Tanpa migrasi.
+
 ## 2.65.1 — Satu kotak untuk memilih inisiatif saat menerima permintaan (2026-12-17)
 
 Masukan user: **Cari inisiatif** dan **Masuk ke inisiatif** di form Terima memakan tempat dan

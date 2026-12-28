@@ -187,7 +187,8 @@ dengan satu penyederhanaan: tetap empat status.
   berisi output saja; **tautan hasil kerja opsional** dan tak lagi menjadi syarat. Daftar
   periksanya tampil di detail task.
 - **Tinjauan:** task staff oleh Lead-nya (termasuk task turunan; bantuan luar tim oleh Lead pembaginya), task Lead oleh Manager, sub-stage
-  bertanda Manager oleh Manager. Pekerjaan rutin tanpa tinjauan; PIC langsung menandai selesai.
+  bertanda Manager oleh Manager. Pekerjaan rutin tanpa tinjauan; PIC langsung menandai selesai,
+  kecuali yang dibuat staff sendiri (2.66.0, lihat di bawah).
 - **Tab bawaan (2.23.0).** Setiap kali proyek dibuka, halaman proyek langsung terbuka di tab
   tim sendiri (Lead dan staff, mis. Lead dan staff RAD di tab RAD); Manager di **Ringkasan**. Tab
   yang dipilih bertahan selama proyek itu terbuka.
@@ -270,6 +271,8 @@ dengan satu penyederhanaan: tetap empat status.
   sub-stage yang direview Manager tidak). PIC-nya selalu dirinya; menyerahkan ke orang lain tetap
   lewat Lead. Lead-nya mendapat notifikasi, task proyeknya tetap ditinjau Lead, dan task buatan
   sendiri bisa ia ubah. Ini keputusan user yang menggantikan "Staff tidak membuat task" di PRD v3.
+  Sejak 2.66.0 (permintaan user) task rutin buatannya juga **ditinjau Lead-nya sebelum selesai**,
+  tanpa izin di awal; lihat [Tinjauan task rutin buatan staff](#tinjauan-task-rutin-buatan-staff-2660).
 - **Lingkup per peran:** Staff hanya melihat task-nya sendiri (**Saya**); Lead dirinya dan
   timnya (**Tim saya**); Manager dirinya, para Lead (**Tim saya**), dan seluruh divisi
   (**Semua**, bawaannya). Berlaku di Task, Dashboard, Komunikasi, dan pencarian cepat (ditambah
@@ -588,7 +591,8 @@ ditandai lewat tenggat.
 - **Batasan** (`bolehTanggalKerja`, `periksaWaktuKerja`), diperiksa di server terhadap jam server:
   hanya pembaruan Pengembangan dan task rutin, hanya PIC-nya sendiri, tidak mendatang, selesai tidak
   sebelum mulai, paling lama 60 hari ke belakang. Task proyek, hasil permintaan ke tim DAE, dan
-  penugasan Manager tidak termasuk karena ditinjau orang lain.
+  penugasan Manager tidak termasuk karena ditinjau orang lain. Task rutin buatan staff yang ditinjau
+  Lead-nya (2.66.0) tetap boleh, tapi tepat waktunya memakai saat diajukan.
 - **Agen**: server mengumumkan kemampuannya di `muatContoh` (`fitur`, dari `Inti.FITUR`). Agen hanya
   menulis penanda `tanggalKerja` dan mengirim tanggal kerja kalau server menyebutnya. Rinciannya di
   `agen/README.md`.
@@ -1252,7 +1256,24 @@ Pembaruan di proyek**, **sementara khusus tim DAE dan Manager** (sama dengan Ini
 - Membuka untuk tim lain berarti mengubah `Inti.TIM_INISIATIF` (berlaku juga untuk Inisiatif);
   belum bisa diatur di Panel Dev → Izin, karena izin di sana per peran, bukan per tim.
 
-### Persetujuan beberapa task oleh Manager (2.50.0)
+### Tinjauan task rutin buatan staff (2.66.0)
+
+Permintaan user: anggota boleh membuat task sendiri dulu, tapi ujungnya tetap ditinjau Lead.
+
+- Ditandai saat dibuat (`taskBaru`), di field `tinjauLead`: `true` untuk task di luar proyek yang
+  dibuat staff untuk dirinya sendiri (juga tanpa jenis rutin), `false` untuk R3 yang dikecualikan.
+  Tersimpan di jurnal data real dan `_payload` MySQL, tanpa kolom baru. **Task tanpa field ini
+  (dibuat sebelum 2.66.0, atau diberikan Lead) tetap tanpa tinjauan.**
+- Aturannya di `Inti.tinjauRutin`; `peninjau` mengembalikan Lead PIC-nya, atau Manager kalau Lead itu
+  tidak aktif. Kalau PIC dialihkan ke Lead, tinjauannya tidak berlaku.
+- Mengganti R3 ke jenis lain mengubah `false` jadi `true`; kebalikannya tidak. R3 yang sudah selesai
+  harus dibuka kembali dulu sebelum staff mengganti jenisnya.
+- Tepat waktu (`waktuKumpul`, `lewatTenggat`) memakai saat diajukan. Tanggal kerja tetap bisa diisi:
+  ditanyakan saat mengajukan, dilihat Lead, dipakai rekap, dan terkunci selama ditinjau atau sesudah
+  disetujui. Dikembalikan, ditarik, atau dibuka kembali menghapus tanggal selesainya.
+- Permintaan lanjutan yang diterima staff tidak ditandai: pekerjaannya diminta orang lain.
+
+### Persetujuan beberapa task sekaligus (2.50.0; Lead sejak 2.66.0)
 
 Di **Hari Ini**, **Task**, atau daftar **Proyek**, tekan **Setujui beberapa task**. Daftarnya
 mencakup task **Ditinjau** yang boleh disetujui Manager dengan aturan persetujuan tunggal.
@@ -1266,7 +1287,9 @@ dan versi task sebelum perubahan; task hilang, berubah, atau tak lagi berizin me
 seluruh pilihan. Tiap task memakai aksi persetujuan yang sama: riwayat tinjauan, log, waktu
 selesai, notifikasi PIC, dan progresnya tetap diperbarui. Pengulangan ID perintah yang sama
 tidak menggandakan persetujuan. Task permintaan yang ditinjau tim peminta tetap dipantau
-Manager dan tidak masuk pilihan ini. Lead, Staff, dan akun Dev tidak memakai aksi massal ini.
+Manager dan tidak masuk pilihan ini. Sejak 2.66.0 **Lead** juga punya tombolnya, tapi daftarnya hanya
+task rutin buatan staff yang ia tinjau; task proyek tetap satu per satu. Staff dan akun Dev tidak
+memakai aksi massal ini.
 
 ### Tenggat hanya hari kerja (2.59.0)
 

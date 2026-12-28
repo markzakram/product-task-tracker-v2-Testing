@@ -139,7 +139,7 @@
         'Setiap task berjalan lewat empat status: **Antre → Dikerjakan → Ditinjau → Selesai**.',
         'Label di sebelahnya dihitung sendiri: **Siap** (boleh dimulai), **Menunggu** (yang ditunggunya belum selesai: fase timnya, serah-terima dari tim lain, atau gerbang Manager), **Revisi** (dikembalikan peninjau), dan **Tertahan** (ada hambatan, disertai alasan).',
         'Yang ditunggu dianggap cukup begitu **diajukan** untuk ditinjau atau **ditandai tertahan**: langkah berikutnya boleh mulai tanpa menunggu tinjauannya atau hambatannya beres. Task yang tertahan sendiri baru bisa lanjut setelah tandanya dilepas, dan **E12** tetap menunggu semua task disetujui.',
-        'Task proyek baru **Selesai** setelah disetujui peninjau. Task rutin langsung ditandai selesai oleh PIC-nya.',
+        'Task proyek baru **Selesai** setelah disetujui peninjau. Task rutin langsung ditandai selesai oleh PIC-nya, kecuali yang dibuat staff sendiri: ditinjau Lead-nya dulu (task harian **R3** tidak).',
       ],
     },
     {
@@ -223,7 +223,9 @@
       id: 'staff-rutin', peran: 'staff', judul: 'Pekerjaan rutin (kode R)', tujuan: 'Mengerjakan task di luar proyek.', coba: true,
       langkah: [
         'Task rutin berkode **R1** Rekap & administrasi, **R2** Report berkala, **R3** Show/hide harian, atau **R4** Pemeliharaan data.',
-        'Tidak perlu ditinjau: tekan **Mulai kerjakan**, lalu **Tandai selesai** begitu beres.',
+        'Yang **diberikan Lead** dan semua task harian **R3** tidak perlu ditinjau: tekan **Mulai kerjakan**, lalu **Tandai selesai** begitu beres.',
+        'Yang **Anda buat sendiri** (selain R3) langsung bisa dikerjakan, tapi setelah beres tekan **Ajukan tinjau ke** Lead Anda. Output dan tautan hasil opsional. Kalau dikembalikan, perbaiki sesuai catatannya lalu ajukan lagi.',
+        'Ketepatan waktu dihitung dari saat Anda **mengajukan**, jadi tidak terpengaruh kapan Lead sempat meninjau. Tanggal pengerjaan yang Anda isi terlihat oleh Lead.',
       ],
     },
     {
@@ -232,7 +234,7 @@
         'Tekan **Tambah task** di kanan atas (di ponsel: tombol **+**).',
         'Di **Task ini untuk apa?**, pilih **Rutin** (kode R) untuk pekerjaan harian, atau **Proyek** bila pekerjaannya bagian dari proyek. Pilih sendiri jenis rutin atau **sub-stage**-nya; tidak ada pilihan bawaan. Sub-stage proyek yang tersedia hanya milik tim Anda; kotak cari muncul bila daftarnya panjang.',
         'PIC-nya otomatis Anda sendiri. Menyerahkan task ke orang lain tetap lewat Lead.',
-        'Lead Anda mendapat notifikasi. Task proyek tetap diajukan ke Lead untuk ditinjau; task rutin langsung ditandai selesai.',
+        'Lead Anda mendapat notifikasi. Setelah beres, ajukan ke Lead untuk ditinjau, baik task proyek maupun rutin. Hanya task harian **R3** yang langsung ditandai selesai.',
         'Salah ketik? Task buatan sendiri bisa diperbaiki lewat **Ubah** di detail task.',
       ],
     },
@@ -285,6 +287,16 @@
         'Task turunan tampil menjorok di bawah langkah Anda. Yang dipegang staff Anda tinjau; yang Anda pegang sendiri langsung ditandai selesai. Lewat **Ubah task**, PIC langkah utama juga bisa diganti ke Lead atau staff aktif tim Anda, termasuk sesudah dibagi. PIC tiap task turunan tetap masing-masing.',
         'Setelah semua task turunan selesai, PIC langkah utama melengkapi output dan mengajukan ke peninjaunya. Tanpa task turunan pun bisa: kerjakan sendiri lewat **Mulai kerjakan**.',
         'Task tim Anda yang PIC-nya staff (di tahap mana pun, mis. Design) juga bisa Anda bagi dari detail task-nya. Task yang sudah selesai atau sedang ditinjau tak bisa ditambah task turunan; alasannya tampil di bagian itu.',
+      ],
+    },
+    {
+      id: 'lead-tinjau-rutin', peran: 'lead', judul: 'Meninjau task rutin buatan tim', tujuan: 'Memeriksa pekerjaan yang dicatat staff sendiri di luar proyek.',
+      langkah: [
+        'Staff boleh membuat task rutin untuk dirinya sendiri tanpa menunggu izin. Anda diberi tahu saat task-nya dibuat, dan lagi saat hasilnya diajukan.',
+        'Yang menunggu tinjauan ada di **Hari Ini**. Buka task-nya, lalu **Setujui** atau **Kembalikan** dengan catatan.',
+        'Ada beberapa? Tekan **Setujui beberapa task** di **Hari Ini** atau **Task**, buka **Lihat hasil kerja**, centang yang sudah diperiksa, lalu setujui sekaligus. Daftarnya hanya task rutin buatan tim Anda; task proyek tetap ditinjau satu per satu.',
+        'Kalau staff mengisi tanggal pengerjaan, tanggal itu tampil bersama tanggal pengajuannya. Tepat waktu atau tidaknya dihitung dari tanggal pengajuan.',
+        'Tidak ikut ditinjau: task harian **R3**, task rutin yang Anda berikan ke staff, dan task Anda sendiri. Kalau Lead tidak aktif, yang meninjau Manager.',
       ],
     },
     {
