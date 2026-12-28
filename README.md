@@ -1575,13 +1575,17 @@ disetujui lewat pratinjau, dengan pengirim **khusus Lead**.
 - **Mengirim.** **Minta ke tim lain** di Ruang Saya, halaman Permintaan, detail proyek, dan Ctrl+K.
   Tujuannya RAD, LNA, atau CLO selain tim sendiri yang Lead-nya aktif; Lead RAD, LNA, dan CLO juga
   bisa memilih DAE, yang lalu mengikuti alur DAE di atas (jenis, kuota, penilaian). Isian: yang
-  diminta, kebutuhan, **tenggat (wajib, hari kerja)**, proyek (opsional), dan bahan. Staff tetap punya
+  diminta, usulan PIC (opsional), kebutuhan, **tenggat (wajib, hari kerja)**, proyek (opsional), dan bahan. Staff tetap punya
   Minta ke tim DAE dan permintaan lanjutan dari task-nya.
 - **Menjawab.** Hanya Lead tim tujuan. **Terima** membuat task Antre untuk PIC dari timnya; tenggatnya
   boleh diubah. Di luar proyek task-nya rutin dengan jenis opsional. Di proyek ADDIE sub-stage milik tim
   tujuan wajib dipilih (yang direview Manager tidak ditawarkan), di Proyek umum tahapnya opsional.
   Proyek yang keburu diarsipkan atau dihapus: task dibuat di luar proyek. **Tanya dulu** dan **Tolak**
   sama dengan permintaan ke DAE.
+- **Usulan PIC (2.68.0).** Pengirim boleh mengusulkan anggota aktif tim tujuan (`m.usulan`, tidak ada
+  kalau kosong), dan mengubahnya lewat Sunting selama belum dijawab. Form terima terisi usulan itu, tapi
+  Lead tujuan yang memutuskan. Orangnya baru diberi tahu lewat task-nya. Usulan yang sudah tidak aktif
+  diabaikan. Kalau PIC-nya lain, usulan awal tetap tertulis di permintaan. Tidak ada di permintaan ke DAE.
 - **Meninjau.** Pengirim, dengan cadangan yang sama seperti hasil DAE (Lead tim peminta, lalu anggota
   aktif lain). Output wajib. Perpanjangan tenggat juga diputuskan pengirim. Manager hanya memantau.
 - **Melihat.** Anggota tim pengirim dan tim tujuan, Manager, dan Dev. Halaman Permintaan terbagi

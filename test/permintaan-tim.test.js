@@ -134,3 +134,38 @@ test('perpanjangan diputuskan peminta; perintah data real sama dengan aturannya'
   const b = I.terapkanUbah(lama, I.bedaData(lama, a));
   assert.deepEqual([b.permintaanDae[0].tujuan, b.tasks[0].peminta], ['CO', 'alya']);
 });
+
+test('usulan PIC: opsional, hanya anggota tim tujuan, Lead tujuan tetap memutuskan', () => {
+  const d = I.dataKosong();
+  assert.ok(!('usulan' in kirim(d)), 'tanpa usulan tidak menyimpan field');
+  assert.throws(() => kirim(d, { usulan: 'uma' }), /Usulan PIC adalah anggota tim CLO/);
+  assert.equal(d.permintaanDae.length, 1, 'yang ditolak tidak tersimpan');
+  const m = kirim(d, { usulan: 'nadya' });
+  assert.equal(m.usulan, 'nadya');
+  assert.deepEqual(jenis(d, 'nadya'), [], 'yang diusulkan belum diberi tahu');
+  const t = terima(d, m, { pic: 'bagas' });
+  assert.deepEqual([t.pic, m.pic, m.usulan], ['bagas', 'bagas', 'nadya']);
+  assert.deepEqual(jenis(d, 'nadya'), []);
+  const n = kirim(d, { usulan: 'nadya' });
+  assert.equal(terima(d, n, { pic: undefined }).pic, 'dhea', 'usulan tidak dipakai diam-diam');
+  terima(d, kirim(d, { usulan: 'nadya' }));
+  assert.ok(jenis(d, 'nadya').length, 'diberi tahu lewat task-nya');
+});
+
+test('usulan PIC: disunting, dikosongkan, dipertahankan; permintaan DAE tidak memakainya', () => {
+  const d = I.dataKosong(), m = kirim(d, { usulan: 'nadya' });
+  I.ubahMintaDae(d, m, { judul: 'Baru' }, 'alya', W + 1, H);
+  assert.equal(m.usulan, 'nadya', 'suntingan lain tidak menghapusnya');
+  assert.throws(() => I.ubahMintaDae(d, m, { judul: 'Lain', usulan: 'kiki' }, 'alya', W + 1, H), /anggota tim CLO/);
+  assert.equal(m.judul, 'Baru');
+  I.ubahMintaDae(d, m, { usulan: 'bagas' }, 'alya', W + 1, H);
+  assert.equal(m.usulan, 'bagas');
+  I.ubahMintaDae(d, m, { usulan: '' }, 'alya', W + 1, H);
+  assert.ok(!('usulan' in m));
+  m.usulan = 'sudah-keluar';
+  I.ubahMintaDae(d, m, { judul: 'Lagi' }, 'alya', W + 2, H);
+  assert.ok(!('usulan' in m), 'orang yang tak aktif lagi dilepas');
+  const x = I.kirimMintaDae(d, null, { judul: 'Generator', jenis: 'generator', usulan: 'ali' }, 'kiki', W, H);
+  I.ubahMintaDae(d, x, { usulan: 'ali' }, 'kiki', W, H);
+  assert.ok(!('usulan' in x));
+});

@@ -4102,6 +4102,14 @@
     wajibHariKerja(due, lama.due);
     return { judul, jenis: mintaKeDae(lama) ? jenis : '', kebutuhan, hasil, due, bahan: f.bahan === undefined ? lama.bahan : tautanInisiatif(f.bahan, waktu) };
   }
+  /* Usulan PIC (2.68.0): anggota tim tujuan yang diharapkan pengirim; Lead tujuan tetap yang memutuskan.
+     Usulan lama yang orangnya sudah tak aktif dilepas diam-diam saat permintaannya disunting. */
+  function usulanMinta(f, tujuan, lama = '') {
+    const usulan = f.usulan === undefined ? lama : teks(f.usulan);
+    if (!usulan || anggotaTimKode(tujuan).includes(usulan)) return usulan;
+    if (usulan === lama) return '';
+    throw new Error(`Usulan PIC adalah anggota tim ${singkatTim(tujuan)}.`);
+  }
   const nomoriBahan = (id, daftar) => daftar.map((l, i) => ({ ...l, id: `${id}-b${i + 1}`, urutan: i + 1 }));
   /* Satu butir di utas permintaan: tanya (Lead DAE), balas (pengirim), komentar (siapa pun yang melihat), catatan (sistem). */
   function catatUtas(m, jenis, isi, me, waktu) {
@@ -4148,6 +4156,7 @@
     if (!tujuan) throw new Error('Pilih tim yang diminta.');
     if (!tujuanMintaTim(me).includes(tujuan)) throw new Error('Tim itu tidak bisa dipilih. Pilih tim lain yang punya Lead aktif.');
     const isi = isiMintaDae(f, { tujuan, judul: '', jenis: '', kebutuhan: '', hasil: '', due: '', bahan: [] }, hariIni, waktu);
+    const usulan = usulanMinta(f, tujuan);
     const daftar = daftarMintaDae(data);
     const id = 'MTM-' + String(nomorBerikut(daftar, 'MTM', data)).padStart(3, '0');
     const m = {
@@ -4156,6 +4165,7 @@
       createdAt: waktu, jawabAt: 0, selesaiAt: 0, updatedAt: waktu,
     };
     if (!m.hasil) delete m.hasil;
+    if (usulan) m.usulan = usulan;
     daftar.unshift(m);
     catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan ke tim ${singkatTim(tujuan)}` + (p ? ` dari ${p.name}` : ', tidak terkait proyek'), me, waktu);
     return m;
@@ -4172,8 +4182,10 @@
       const alasan = mintaKeDae(m) ? alasanTakBisaMintaDae(data, p, m.dari) : alasanTakBisaMintaTim(data, p, m.dari);   // aturan tim pengirimnya, juga saat pencatat yang menyunting
       if (alasan) throw new Error(alasan);
     }
+    const usulan = mintaKeDae(m) ? '' : usulanMinta(f, m.tujuan, m.usulan || '');
     Object.assign(m, isi, { proyek, bahan: nomoriBahan(m.id, isi.bahan) });
     if (!m.hasil) delete m.hasil;
+    if (usulan) m.usulan = usulan; else delete m.usulan;
     const siapa = m.dari === me ? 'Pengirim' : 'Pencatat';
     catatUtas(m, 'catatan', `${siapa} menyunting permintaan.`, me, waktu);
     catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan ke tim ${singkatTim(tujuanMinta(m))} disunting ${siapa.toLowerCase()}nya`, me, waktu);
@@ -4227,7 +4239,7 @@
   /* Sub-stage yang bisa dipakai: milik tim tujuan, tanpa yang direview Manager (hasilnya ditinjau pengirim). */
   const subTerimaMinta = m => SUB_TAHAP.filter(s => s.tahap !== 'R' && !s.dihapus && s.aktif !== false && s.tim === m.tujuan && !s.reviewManager);
   const jenisTerimaMinta = () => SUB_TAHAP.filter(s => s.tahap === 'R' && !s.dihapus && s.aktif !== false);
-  /* Menerima = membuat task untuk tim tujuan. f = { pic, due, sub, tahapProyek }. */
+  /* Menerima = membuat task untuk tim tujuan. f = { pic, due, sub, tahapProyek }. PIC-nya selalu yang dipilih Lead tujuan; m.usulan hanya mengisi formnya. */
   function terimaMintaTim(data, m, f, me, waktu, hariIni) {
     if (mintaKeDae(m)) throw new Error('Permintaan ke tim DAE diterima lewat inisiatifnya.');
     if (!bolehKelolaMintaDae(me, m)) throw tolakKelolaMintaDae(me, m);

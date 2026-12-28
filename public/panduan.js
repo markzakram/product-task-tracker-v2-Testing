@@ -304,7 +304,7 @@
       langkah: [
         'Tekan **Minta ke tim lain** di **Ruang Saya**, di halaman **Permintaan**, atau di bawah judul proyek. Khusus Lead. Staff bisa meminta lewat Anda, atau memakai permintaan lanjutan dari task-nya.',
         'Pilih **Ke tim**, lalu isi **Yang diminta**, **Kebutuhan**, dan **Tenggat yang diharapkan** (wajib). **Proyek** dan **Bahan** boleh kosong. Kalau memilih DAE, isi juga **Jenis**; permintaannya memakai kuota DAE dan Anda nilai setelah selesai.',
-        'Permintaan ditujukan ke tim, bukan orang. Lead tim itu diberi tahu, lalu **menerima** dan memilih PIC-nya, **bertanya**, atau **menolak** dengan alasan. Tenggatnya bisa ia ubah saat menerima.',
+        'Permintaan ditujukan ke tim, dan Lead-nya yang memutuskan siapa yang mengerjakan. Anda boleh menyebut harapan lewat **Usulan PIC**; orangnya baru diberi tahu setelah permintaan diterima. Lead tim itu diberi tahu, lalu **menerima** dan memilih PIC-nya, **bertanya**, atau **menolak** dengan alasan. Tenggatnya bisa ia ubah saat menerima.',
         'Ikuti statusnya di **Permintaan → Terkirim**. Selama belum dijawab Anda bisa **Sunting**.',
         'Hasilnya **Anda yang meninjau**: **Setujui** atau **Kembalikan untuk revisi**. PIC wajib mengisi output sebelum mengajukan. Perpanjangan tenggatnya juga Anda yang memutuskan. Manager hanya memantau.',
       ],
@@ -313,7 +313,7 @@
       id: 'lead-terima-tim', peran: 'lead', judul: 'Menjawab permintaan dari tim lain', tujuan: 'Menerima, bertanya, atau menolak permintaan yang masuk ke tim Anda.',
       langkah: [
         'Permintaan baru masuk lonceng, **Hari Ini**, dan lencana **Permintaan**. Buka **Permintaan → Masuk**, lalu pilih permintaannya.',
-        '**Terima, buat task**: pilih **PIC** dari tim Anda dan periksa **Tenggat**. Kalau permintaannya terkait proyek, pilih sub-stage milik tim Anda; kalau tidak, jenis rutinnya opsional. Task masuk Antre.',
+        '**Terima, buat task**: pilih **PIC** dari tim Anda dan periksa **Tenggat**. Kalau pengirim mengusulkan orang, PIC sudah terisi dengan usulannya dan boleh Anda ganti. Kalau permintaannya terkait proyek, pilih sub-stage milik tim Anda; kalau tidak, jenis rutinnya opsional. Task masuk Antre.',
         '**Tanya dulu** kalau kebutuhannya belum jelas; pengirim diberi tahu dan membalas di permintaan itu. **Tolak** wajib disertai alasan.',
         'Hasilnya ditinjau pengirim permintaan, bukan Anda. Menghapus task-nya mengembalikan permintaan ke Menunggu.',
       ],

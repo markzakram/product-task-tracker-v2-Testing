@@ -1,5 +1,16 @@
 # Changelog — ProductTrack v2
 
+## 2.68.0 — Usulan PIC di Minta ke tim lain (2026-12-28)
+
+Masukan Alya: permintaan ke tim lain sebaiknya bisa menyebut staff yang diharapkan mengerjakan.
+
+- **Usulan PIC (opsional)** di form Minta ke tim lain, dengan pilihan anggota tim tujuan. Bisa diubah
+  lewat **Sunting** selama permintaan belum dijawab.
+- **Lead tujuan tetap yang memutuskan.** Form terima sudah terisi dengan usulannya dan boleh diganti.
+  Kalau PIC-nya orang lain, pengirim tetap melihat usulan awalnya.
+- Orang yang diusulkan baru diberi tahu setelah permintaan diterima dan task-nya diberikan kepadanya.
+- Permintaan ke DAE tidak berubah. Tanpa migrasi.
+
 ## 2.67.0 — Minta ke tim lain: Lead meminta tim mana pun tanpa task dasar (2026-12-28)
 
 Permintaan user: Lead (mis. Lead LNA) perlu meminta kerjaan ke tim lain walau belum ada task atau

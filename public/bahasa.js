@@ -27,6 +27,17 @@
   'use strict';
 
   const EN = {
+    /* Usulan PIC di permintaan antartim (2.68.0). */
+    'Usulan PIC': 'Suggested owner',
+    'Usulan PIC (opsional)': 'Suggested owner (optional)',
+    'Terserah Lead {tim}': 'Up to the {tim} Lead',
+    '{lead} yang memutuskan.': '{lead} decides.',
+    '{lead} yang memutuskan. {nama} baru diberi tahu kalau permintaannya diterima.': '{lead} decides. {nama} is only notified once the request is accepted.',
+    'Usulan {nama}. Boleh Anda ganti.': 'Suggested by {nama}. You can change it.',
+    '{usulan}, usulan {nama}, tidak bisa dipilih lagi.': '{usulan}, suggested by {nama}, can no longer be chosen.',
+    'usulan Anda: {nama}': 'you suggested {nama}',
+    'usulan: {nama}': 'suggested: {nama}',
+    'Usulan PIC adalah anggota tim {tim}.': 'The suggested owner must be a member of team {tim}.',
     /* Permintaan antartim: Lead ke tim mana pun (2.67.0). */
     'Minta ke tim lain': 'Ask another team',
     '{n} permintaan dari tim lain': '{n} requests from other teams',
