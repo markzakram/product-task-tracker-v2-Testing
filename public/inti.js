@@ -91,6 +91,7 @@
     { kunci: 'task.urutanTim', grup: 'Task', label: 'Mengatur urutan tunggu task timnya sendiri', peran: ['lead'], tetap: true },
     { kunci: 'permintaan.kirim', grup: 'Permintaan ke DAE', label: 'Mengirim permintaan ke tim DAE, dengan atau tanpa proyek (Lead dan staff tim lain; Manager hanya mengawasi)', peran: ['lead', 'staff'], tetap: true },
     { kunci: 'permintaan.tinjau', grup: 'Permintaan ke DAE', label: 'Meninjau hasil permintaannya sendiri: menyetujui (lalu menilai) atau mengembalikan untuk revisi (bila pengirimnya tak aktif: Lead tim peminta, lalu anggota aktif lain tim itu)', peran: ['lead', 'staff'], tetap: true },
+    { kunci: 'permintaan.tim', grup: 'Permintaan antartim', label: 'Mengirim permintaan ke tim RAD, LNA, atau CLO, meninjau hasilnya, dan menjawab permintaan yang masuk ke timnya (Lead; Manager hanya mengawasi)', peran: ['lead'], tetap: true },
     { kunci: 'kalender.saya', grup: 'Ruang Saya', label: 'Kalender Saya, Link Saya, Catatan Saya, dan tampilan pribadi', peran: ['manager', 'lead', 'staff'], tetap: true },
     { kunci: 'dev.atur', grup: 'Pengaturan', label: 'Orang, PIN profil, sumber data, dan izin ini (hanya mode Dev)', peran: [], tetap: true },
   ];
@@ -783,7 +784,7 @@
   /* Peringatan "belum ada peninjau aktif" untuk task hasil permintaan ke DAE yang menunggu tinjauan ('' bila ada). */
   function peringatanPeninjauDae(t, perId) {
     if (!t || !t.permintaanDae || selesai(t) || peninjauDae(t, perId)) return '';
-    return `Belum ada peninjau aktif di tim ${singkatTim(timPemintaDae(t, perId)) || 'peminta'}. Hasilnya tetap menunggu tinjauan; Lead DAE dan Manager hanya memantau.`;
+    return `Belum ada peninjau aktif di tim ${singkatTim(timPemintaDae(t, perId)) || 'peminta'}. Hasilnya tetap menunggu tinjauan; Lead ${singkatTim(tujuanMinta(perId && perId.sumber ? cariMintaDae(perId.sumber, t.permintaanDae) : null))} dan Manager hanya memantau.`;
   }
 
   function bolehUbah(t, me) {
@@ -1048,7 +1049,7 @@
     if (a.perluCatatan && !teks) throw new Error('Tulis alasannya dulu.');
     const kapan = kunci === 'selesai' || (kunci === 'ajukan' && tinjauRutin(t)) ? selesaiKerjaBaru(t, selesaiKerja, me, waktu) : 0;
     // Setujui dan nilai sekaligus (2.64.0): diperiksa sebelum ada yang berubah, jadi berlaku dua-duanya atau tidak sama sekali.
-    if (nilai && !(kunci === 'setujui' && mintaDaeAktif(data, t))) throw new Error('Penilaian hanya untuk hasil permintaan ke tim DAE yang disetujui.');
+    if (nilai && !(kunci === 'setujui' && mintaKeDae(mintaDaeAktif(data, t)))) throw new Error('Penilaian hanya untuk hasil permintaan ke tim DAE yang disetujui.');
     const isiNilai = nilai ? periksaNilaiDae(nilai) : null;
     const catatTinjau = action => t.tinjauan.push({ id: 'r' + waktu + t.tinjauan.length, by: me, action, note: teks, at: waktu });
 
@@ -1884,7 +1885,7 @@
       ['jawabBantuan', 'Bantuan belum dijawab', data.tasks.filter(t => menungguAmbil(t) && t.bantuan === me).map(t => mau(t, alasanTunggu(t, perId)))],
       ['bantu', 'Saya bantu', data.tasks.filter(t => aktif(t) && t.pic !== me && (t.support || []).includes(me)).map(t => mau(t, 'PIC: ' + orang(t.pic).pendek))],
       // Pengawasan (2.46.0): hasil permintaan ke DAE yang menunggu peninjau tapi tak ada peninjau aktif; hanya dilihat, tak bisa disetujui.
-      ['pantau', 'Menunggu peninjau · dipantau', pengawasDae(me) ? mintaDaeTanpaPeninjau(data, perId).map(t => mau(t, peringatanPeninjauDae(t, perId))) : []],
+      ['pantau', 'Menunggu peninjau · dipantau', ORANG_PER_ID.has(me) ? mintaDaeTanpaPeninjau(data, perId).filter(t => pengawasDae(me, asalMintaDae(data, t))).map(t => mau(t, peringatanPeninjauDae(t, perId))) : []],
     ];
     const selesaiHariIni = data.tasks.filter(t => t.pic === me && selesai(t) && hariEfektif(t) === hariIni);
     return {
@@ -2880,9 +2881,9 @@
     // di atas (peninjaunya pengirim permintaan); di sini yang lain: baru (untuk pengelola DAE), ditanya, dibalas,
     // komentar, ditolak, diterima, selesai, dan berubah (task dihapus, dipulihkan, atau dibuka kembali; untuk pengirim).
     // Dev tak diberi tahu soal permintaan.
-    const kelolaDae = me !== DEV && bolehKelolaMintaDae(me);
     for (const m of data.permintaanDae || []) {
-      const dasar = { minta: m.judul, mintaDae: m.id, proyek: m.proyek };
+      const kelolaDae = me !== DEV && bolehKelolaMintaDae(me, m);
+      const dasar = { minta: m.judul, mintaDae: m.id, proyek: m.proyek, ...(mintaKeDae(m) ? {} : { tujuan: m.tujuan }) };
       // Dicatat atas nama orang lain (2.65.0): pengirimnya diberi tahu, pencatatnya tidak.
       if (m.dicatat && m.dari === me) out.push({ id: `daeCatat-${m.id}`, jenis: 'daeCatat', task: '', at: m.createdAt, oleh: m.dicatat, teks: '', ...dasar });
       if (kelolaDae && m.dari !== me && m.dicatat !== me) out.push({ id: `daeBaru-${m.id}`, jenis: 'daeBaru', task: '', at: m.createdAt, oleh: m.dari, teks: '', ...dasar });
@@ -3735,7 +3736,7 @@
   }
   function periksaTempelInisiatif(data, t, id, me) {
     if (!bolehUbah(t, me)) throw new Error('Hanya PIC, Lead-nya, atau Manager yang menempelkan task ke inisiatif.');
-    if (t.permintaanDae && !teks(id)) throw new Error('Task dari permintaan ke tim DAE tetap berada di sebuah inisiatif. Pindahkan ke inisiatif lain saja.');
+    if (t.permintaanDae && mintaKeDae(cariMintaDae(data, t.permintaanDae)) && !teks(id)) throw new Error('Task dari permintaan ke tim DAE tetap berada di sebuah inisiatif. Pindahkan ke inisiatif lain saja.');
     return inisiatifUntukTask(data, id, t.project, me);
   }
   /* Menempel task lama (di luar proyek) ke inisiatif, atau melepasnya (id kosong). */
@@ -3821,7 +3822,7 @@
   /* Menyambungkan task rutin ke proyek sebagai pembaruan, atau melepasnya (id kosong). */
   function sambungProyek(data, t, id, me, waktu) {
     if (!bolehUbah(t, me)) throw new Error('Hanya PIC, Lead-nya, atau Manager yang menyambungkan task sebagai pembaruan proyek.');
-    if (t.permintaanDae && teks(id)) throw new Error('Task dari permintaan ke tim DAE tetap berada di inisiatifnya, tak disambungkan sebagai pembaruan proyek.');
+    if (t.permintaanDae && mintaKeDae(cariMintaDae(data, t.permintaanDae)) && teks(id)) throw new Error('Task dari permintaan ke tim DAE tetap berada di inisiatifnya, tak disambungkan sebagai pembaruan proyek.');
     const p = proyekUntukPembaruan(data, id, t.project, me);
     if ((p ? p.id : '') === (t.pembaruanProyek || '')) return t;
     if (!p && !bolehPembaruanProyek(me)) throw tolakPembaruanProyek();
@@ -4011,6 +4012,19 @@
   const daftarMintaDae = data => data.permintaanDae || (data.permintaanDae = []);
   const cariMintaDae = (data, id) => (data.permintaanDae || []).find(x => x.id === id) || null;
   const anggotaDae = () => anggotaTimKode(TIM_DAE);
+  /* ---- Permintaan antartim (2.67.0, permintaan user) ----
+     Lead tim mana pun meminta tim RAD, LNA, atau CLO mengerjakan sesuatu, tanpa task dasar dan tanpa
+     harus ada proyek. Disimpan di koleksi yang sama (data.permintaanDae, id MTM-nnn) dengan
+     m.tujuan = kode tim tujuan; tanpa m.tujuan = permintaan ke DAE. Jalurnya sama: Lead tujuan
+     menerima, bertanya, atau menolak; task-nya (t.permintaanDae) wajib ditinjau pengirim. Bedanya:
+     yang mengirim hanya Lead, tenggat wajib, dan tak ada jenis, inisiatif, kuota, atau penilaian. */
+  const mintaKeDae = m => !!m && !m.tujuan;
+  const tujuanMinta = m => (m && m.tujuan) || TIM_DAE;
+  const timKu = me => (ORANG_PER_ID.has(me) && orang(me).peran !== 'manager' ? (timOrang(me) || {}).kode || '' : '');
+  const bolehMintaTim = me => ORANG_PER_ID.has(me) && orang(me).peran === 'lead' && !!timKu(me);
+  /* Tim yang bisa dituju Lead ini: selain timnya sendiri, DAE (punya jalurnya sendiri), dan Manager. */
+  const tujuanMintaTim = me => (bolehMintaTim(me) ? Object.keys(TIM).filter(k => k !== 'MG' && k !== TIM_DAE && k !== timKu(me) && ORANG_PER_ID.has(TIM[k].lead)) : []);
+  const jawabMintaTim = (me, m) => ORANG_PER_ID.has(me) && (TIM[m.tujuan] || {}).lead === me;
   const timDae = me => ORANG_PER_ID.has(me) && orang(me).peran !== 'manager' && (timOrang(me) || {}).kode === TIM_DAE;
   /* Tim pengirim: RAD, LNA, CLO (semua tim selain DAE dan Manager). '' = tak mengirim lewat fitur ini. */
   const timPengirimDae = me => {
@@ -4022,16 +4036,17 @@
      real dikirim utuh ke setiap browser yang masuk. Yang diperiksa di server adalah semua PERUBAHAN. */
   const lihatSemuaMintaDae = me => me === DEV || orang(me).peran === 'manager' || timDae(me);
   const bolehLihatMintaDae = me => lihatSemuaMintaDae(me) || !!timPengirimDae(me);
-  const lihatMintaDae = (m, me) => !!m && (lihatSemuaMintaDae(me) || m.dari === me || (!!timPengirimDae(me) && m.timPeminta === timPengirimDae(me)));
+  const awasiMinta = me => me === DEV || orang(me).peran === 'manager';
+  const lihatMintaDae = (m, me) => !!m && (awasiMinta(me) || m.dari === me || (!!timKu(me) && [m.timPeminta, tujuanMinta(m)].includes(timKu(me))));
   const mintaDaeTerlihat = (data, me) => (data.permintaanDae || []).filter(m => lihatMintaDae(m, me));
   /* Terima, tanya, dan tolak: izin permintaan.terima (bawaan Lead) bagi anggota DAE. Manager tidak pernah
      (2.46.0): izinnya tanpaManager, dan Manager bukan anggota DAE; Manager hanya melihat dan berkomentar. */
   const pengelolaDae = me => me === DEV || timDae(me);
-  const bolehKelolaMintaDae = me => izin(me, 'permintaan.terima') && pengelolaDae(me);
+  const bolehKelolaMintaDae = (me, m = null) => (m && !mintaKeDae(m) ? jawabMintaTim(me, m) : izin(me, 'permintaan.terima') && pengelolaDae(me));
   const bolehAturPetaMintaDae = me => izin(me, 'permintaan.peta') && pengelolaDae(me);
-  const tolakKelolaMintaDae = me => (izin(me, 'permintaan.terima') ? new Error('Permintaan ke tim DAE diterima anggota tim DAE.') : tolakIzin('permintaan.terima'));
+  const tolakKelolaMintaDae = (me, m) => (!mintaKeDae(m) ? new Error(`Permintaan ini dijawab Lead ${singkatTim(m.tujuan)}.`) : izin(me, 'permintaan.terima') ? new Error('Permintaan ke tim DAE diterima anggota tim DAE.') : tolakIzin('permintaan.terima'));
   const bukaMintaDae = m => !!m && (m.status === 'menunggu' || m.status === 'ditanya');
-  const bolehKomentarMintaDae = (m, me) => !!m && (m.dari === me || lihatSemuaMintaDae(me));
+  const bolehKomentarMintaDae = (m, me) => !!m && (m.dari === me || awasiMinta(me) || timKu(me) === tujuanMinta(m));
   /* Atas nama tim lain (2.65.0): penerima permintaan (bawaannya Lead DAE) mencatat permintaan yang masuk
      lewat chat atau rapat. Pengirimnya (m.dari) tetap orang tim peminta: dia yang diberi tahu, membalas,
      meninjau, dan menilai. Pencatatnya hanya tersimpan di m.dicatat. Dev tidak mencatat. */
@@ -4059,6 +4074,15 @@
   const bolehMintaDae = (data, p, me) => !alasanTakBisaMintaDae(data, p, me);
   /* Proyek yang bisa dipilih pengirim di form: belum diarsipkan dan timnya punya task di sana. */
   const proyekMintaDae = (data, me) => (data.projects || []).filter(p => bolehMintaDae(data, p, me));
+  /* Proyek yang boleh ditautkan Lead ke permintaan antartim: belum diarsipkan dan timnya ikut di sana. */
+  function alasanTakBisaMintaTim(data, p, me) {
+    if (!bolehMintaTim(me)) return 'Permintaan ke tim lain dikirim Lead. Staff memakai permintaan lanjutan dari task-nya, atau meminta lewat Lead.';
+    if (!p) return '';
+    if (p.arsip) return `Proyek ${p.name} sudah diarsipkan. Aktifkan lagi dulu untuk mengirim permintaan.`;
+    if (!timPemilikProyek(data, p).includes(timKu(me)) && !(p.timProyek || []).includes(timKu(me))) return `Pilih proyek yang punya task tim ${singkatTim(timKu(me))}.`;
+    return '';
+  }
+  const proyekMintaTim = (data, me) => (data.projects || []).filter(p => !alasanTakBisaMintaTim(data, p, me));
   /* Isian permintaan: yang tak diisi (undefined) memakai nilai `lama`. */
   function isiMintaDae(f, lama, hariIni, waktu) {
     const ambil = (k, bawaan) => (f[k] === undefined ? bawaan : f[k]);
@@ -4066,16 +4090,17 @@
     if (!judul) throw new Error('Tulis yang diminta.');
     if (judul.length > 200) throw new Error('Yang diminta paling panjang 200 huruf.');
     const jenis = teks(ambil('jenis', lama.jenis));
-    if (!jenisMintaSah(jenis)) throw new Error('Pilih jenis permintaan.');
+    if (mintaKeDae(lama) && !jenisMintaSah(jenis)) throw new Error('Pilih jenis permintaan.');
     const kebutuhan = teks(ambil('kebutuhan', lama.kebutuhan));
     if (kebutuhan.length > 2000) throw new Error('Kebutuhan paling panjang 2.000 huruf.');
     const hasil = teks(ambil('hasil', lama.hasil));
     if (hasil.length > 2000) throw new Error('Hasil yang diharapkan paling panjang 2.000 huruf.');
     const due = teks(ambil('due', lama.due));
+    if (!mintaKeDae(lama) && !due) throw new Error('Isi tenggat yang diharapkan.');
     if (due && !isoSah(due)) throw new Error('Tanggal tenggat tidak valid.');
     if (due && hariIni && due < hariIni && due !== lama.due) throw new Error('Tenggat yang diharapkan sudah lewat.');
     wajibHariKerja(due, lama.due);
-    return { judul, jenis, kebutuhan, hasil, due, bahan: f.bahan === undefined ? lama.bahan : tautanInisiatif(f.bahan, waktu) };
+    return { judul, jenis: mintaKeDae(lama) ? jenis : '', kebutuhan, hasil, due, bahan: f.bahan === undefined ? lama.bahan : tautanInisiatif(f.bahan, waktu) };
   }
   const nomoriBahan = (id, daftar) => daftar.map((l, i) => ({ ...l, id: `${id}-b${i + 1}`, urutan: i + 1 }));
   /* Satu butir di utas permintaan: tanya (Lead DAE), balas (pengirim), komentar (siapa pun yang melihat), catatan (sistem). */
@@ -4115,6 +4140,26 @@
       + (m.dicatat ? `, dicatat ${orang(me).pendek} atas nama ${orang(dari).pendek}` : ''), me, waktu);
     return m;
   }
+  /* Permintaan antartim (2.67.0). f = { tujuan, judul, kebutuhan, due, bahan }; p = proyek terkait atau null. */
+  function kirimMintaTim(data, p, f, me, waktu, hariIni) {
+    const alasan = alasanTakBisaMintaTim(data, p, me);
+    if (alasan) throw new Error(alasan);
+    const tujuan = teks(f.tujuan);
+    if (!tujuan) throw new Error('Pilih tim yang diminta.');
+    if (!tujuanMintaTim(me).includes(tujuan)) throw new Error('Tim itu tidak bisa dipilih. Pilih tim lain yang punya Lead aktif.');
+    const isi = isiMintaDae(f, { tujuan, judul: '', jenis: '', kebutuhan: '', hasil: '', due: '', bahan: [] }, hariIni, waktu);
+    const daftar = daftarMintaDae(data);
+    const id = 'MTM-' + String(nomorBerikut(daftar, 'MTM', data)).padStart(3, '0');
+    const m = {
+      id, tujuan, proyek: p ? p.id : '', timPeminta: timKu(me), dari: me, ...isi, bahan: nomoriBahan(id, isi.bahan), utas: [],
+      status: 'menunggu', alasan: '', task: '', inisiatif: '', pic: '', dueTerima: '', oleh: '', revisi: 0,
+      createdAt: waktu, jawabAt: 0, selesaiAt: 0, updatedAt: waktu,
+    };
+    if (!m.hasil) delete m.hasil;
+    daftar.unshift(m);
+    catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan ke tim ${singkatTim(tujuan)}` + (p ? ` dari ${p.name}` : ', tidak terkait proyek'), me, waktu);
+    return m;
+  }
   /* Pengirim (atau pencatatnya) menyunting selagi permintaan belum dijawab (juga selagi ditanya). */
   function ubahMintaDae(data, m, f, me, waktu, hariIni) {
     if (!bolehUbahMintaDae(m, me)) throw new Error('Hanya pengirim yang menyunting, selama permintaan belum diterima atau ditolak.');
@@ -4124,14 +4169,14 @@
     if (proyek && proyek !== m.proyek) {
       const p = (data.projects || []).find(x => x.id === proyek);
       if (!p) throw new Error(`Proyek ${proyek} tidak ditemukan.`);
-      const alasan = alasanTakBisaMintaDae(data, p, m.dari);   // aturan tim pengirimnya, juga saat pencatat yang menyunting
+      const alasan = mintaKeDae(m) ? alasanTakBisaMintaDae(data, p, m.dari) : alasanTakBisaMintaTim(data, p, m.dari);   // aturan tim pengirimnya, juga saat pencatat yang menyunting
       if (alasan) throw new Error(alasan);
     }
     Object.assign(m, isi, { proyek, bahan: nomoriBahan(m.id, isi.bahan) });
     if (!m.hasil) delete m.hasil;
     const siapa = m.dari === me ? 'Pengirim' : 'Pencatat';
     catatUtas(m, 'catatan', `${siapa} menyunting permintaan.`, me, waktu);
-    catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan ke tim DAE disunting ${siapa.toLowerCase()}nya`, me, waktu);
+    catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan ke tim ${singkatTim(tujuanMinta(m))} disunting ${siapa.toLowerCase()}nya`, me, waktu);
     return m;
   }
   /* Keterangan task: kebutuhan lalu bahan risetnya (tautan jadi bisa diklik di detail task). */
@@ -4151,7 +4196,8 @@
      f = { inisiatif, pic, due, luarKuota }; inisiatif wajib dan harus Aktif, PIC anggota DAE. Kuota bulan
      ini sudah penuh: hanya diterima dengan konfirmasi luarKuota, lalu ditandai m.luarKuota (2.64.0). */
   function terimaMintaDae(data, m, f, me, waktu, hariIni) {
-    if (!bolehKelolaMintaDae(me)) throw tolakKelolaMintaDae(me);
+    if (!mintaKeDae(m)) throw new Error('Permintaan ini bukan untuk tim DAE.');
+    if (!bolehKelolaMintaDae(me, m)) throw tolakKelolaMintaDae(me, m);
     if (!bukaMintaDae(m)) throw new Error('Permintaan ini sudah dijawab.');
     const ini = cariInisiatif(data, teks(f.inisiatif));
     if (!ini) throw new Error('Pilih inisiatif tujuannya.');
@@ -4176,8 +4222,35 @@
     catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan diterima ${orang(me).pendek}: jadi ${t.id} di inisiatif ${ini.nama}${kuota.penuh ? ' · di luar kuota' : ''}`, me, waktu);
     return t;
   }
+  /* Tempat task permintaan antartim: proyeknya bila masih ada dan aktif, selain itu di luar proyek. */
+  const proyekTerimaMinta = (data, m) => (m.proyek ? (data.projects || []).find(x => x.id === m.proyek && !x.arsip) || null : null);
+  /* Sub-stage yang bisa dipakai: milik tim tujuan, tanpa yang direview Manager (hasilnya ditinjau pengirim). */
+  const subTerimaMinta = m => SUB_TAHAP.filter(s => s.tahap !== 'R' && !s.dihapus && s.aktif !== false && s.tim === m.tujuan && !s.reviewManager);
+  const jenisTerimaMinta = () => SUB_TAHAP.filter(s => s.tahap === 'R' && !s.dihapus && s.aktif !== false);
+  /* Menerima = membuat task untuk tim tujuan. f = { pic, due, sub, tahapProyek }. */
+  function terimaMintaTim(data, m, f, me, waktu, hariIni) {
+    if (mintaKeDae(m)) throw new Error('Permintaan ke tim DAE diterima lewat inisiatifnya.');
+    if (!bolehKelolaMintaDae(me, m)) throw tolakKelolaMintaDae(me, m);
+    if (!bukaMintaDae(m)) throw new Error('Permintaan ini sudah dijawab.');
+    const pic = teks(f.pic) || me;
+    if (!anggotaTimKode(m.tujuan).includes(pic)) throw new Error(`PIC adalah anggota tim ${singkatTim(m.tujuan)}.`);
+    const due = f.due === undefined ? m.due : teks(f.due);
+    if (!due) throw new Error('Isi tenggatnya.');
+    if (!isoSah(due)) throw new Error('Tanggal tenggat tidak valid.');
+    if (!peninjauDae({ permintaanDae: m.id, peminta: m.dari, pic }, indeks(data))) throw new Error('Tak ada orang di tim peminta yang bisa meninjau hasilnya selain PIC ini. Pilih PIC lain.');
+    const p = proyekTerimaMinta(data, m), umum = proyekUmum(p), sub = umum ? '' : teks(f.sub);
+    if (p && !umum && !subTerimaMinta(m).some(s => s.kode === sub)) throw new Error(`Pilih sub-stage milik tim ${singkatTim(m.tujuan)}.`);
+    const t = taskBaru(data, { title: m.judul, project: p ? p.id : '', sub, pic, due, detail: keteranganMintaDae(m), platform: p ? p.platform : '',
+      tahapProyek: umum ? teks(f.tahapProyek) : '' }, me, waktu, hariIni);
+    delete t.tinjauLead;
+    t.permintaanDae = m.id;
+    t.peminta = m.dari;
+    Object.assign(m, { status: 'diterima', task: t.id, pic, dueTerima: due, oleh: me, alasan: '', jawabAt: waktu, updatedAt: waktu });
+    catatLog(data, 'update', `${m.id} · ${m.judul}`, `Permintaan diterima ${orang(me).pendek}: jadi ${t.id}${p ? ' di ' + p.name : ''}`, me, waktu);
+    return t;
+  }
   function tolakMintaDae(data, m, alasan, me, waktu) {
-    if (!bolehKelolaMintaDae(me)) throw tolakKelolaMintaDae(me);
+    if (!bolehKelolaMintaDae(me, m)) throw tolakKelolaMintaDae(me, m);
     if (!bukaMintaDae(m)) throw new Error('Permintaan ini sudah dijawab.');
     const isi = teks(alasan);
     if (isi.length < 3) throw new Error('Tulis alasannya, supaya pengirim tahu langkah berikutnya.');
@@ -4187,7 +4260,7 @@
     return m;
   }
   function tanyaMintaDae(data, m, isi, me, waktu) {
-    if (!bolehKelolaMintaDae(me)) throw tolakKelolaMintaDae(me);
+    if (!bolehKelolaMintaDae(me, m)) throw tolakKelolaMintaDae(me, m);
     if (!bukaMintaDae(m)) throw new Error('Permintaan ini sudah dijawab.');
     const s = pesanUtas(isi);
     catatUtas(m, 'tanya', s, me, waktu);
@@ -4206,7 +4279,7 @@
   }
   /* Komentar tanpa mengubah status: Manager (pengawas), anggota DAE, dan pengirimnya. */
   function komentariMintaDae(data, m, isi, me, waktu) {
-    if (!bolehKomentarMintaDae(m, me)) throw new Error('Komentar di permintaan ke tim DAE ditulis pengirimnya, anggota tim DAE, atau Manager.');
+    if (!bolehKomentarMintaDae(m, me)) throw new Error(`Komentar di permintaan ke tim ${singkatTim(tujuanMinta(m))} ditulis pengirimnya, anggota tim ${singkatTim(tujuanMinta(m))}, atau Manager.`);
     const s = pesanUtas(isi);
     catatUtas(m, 'komentar', s, me, waktu);
     catatLog(data, 'update', `${m.id} · ${m.judul}`, `${orang(me).pendek} berkomentar: ${potong(s, 100)}`, me, waktu);
@@ -4235,7 +4308,7 @@
     m.updatedAt = waktu;
     if (kunci === 'setujui') {
       Object.assign(m, { status: 'selesai', selesaiAt: waktu });
-      mulaiNilaiDae(m, t, me, waktu);
+      if (mintaKeDae(m)) mulaiNilaiDae(m, t, me, waktu);
     } else if (kunci === 'kembalikan') m.revisi = (m.revisi || 0) + 1;
     else if (kunci === 'buka' && m.status === 'selesai') {
       batalkanNilaiDae(m, waktu);
@@ -4272,7 +4345,7 @@
     if (!kembaliTerima) return;
     Object.assign(m, { dueTerima: t.due, oleh: teks(t.assignedBy) || me, jawabAt: Number(t.createdAt) || waktu, alasan: '' });
     // Kembali ke bulan diterimanya semula; kalau tempatnya sudah terisi permintaan lain, ia yang di luar kuota.
-    if (kuotaDae(data, m.jawabAt, m.id).penuh) m.luarKuota = true; else delete m.luarKuota;
+    if (mintaKeDae(m) && kuotaDae(data, m.jawabAt, m.id).penuh) m.luarKuota = true; else delete m.luarKuota;
     catatUtas(m, 'catatan', `Task ${t.id} dipulihkan ${orang(me).pendek}; permintaan kembali Diterima.`, me, waktu);
     catatLog(data, 'update', `${m.id} · ${m.judul}`, `Task ${t.id} dipulihkan; permintaan kembali Diterima`, me, waktu);
   }
@@ -4316,7 +4389,9 @@
   const mintaDaeProyek = (data, id) => (id ? (data.permintaanDae || []).filter(m => m.proyek === id) : []);
   const asalMintaDae = (data, t) => (t && t.permintaanDae ? cariMintaDae(data, t.permintaanDae) : null);
   const taskMintaDae = (data, m) => (m && m.task ? data.tasks.find(t => t.id === m.task) || null : null);
-  const mintaDaeMenunggu = data => (data.permintaanDae || []).filter(m => m.status === 'menunggu');
+  const mintaDaeMenunggu = data => (data.permintaanDae || []).filter(m => mintaKeDae(m) && m.status === 'menunggu');
+  /* Permintaan antartim yang menunggu jawaban Lead ini. */
+  const mintaTimMenunggu = (data, me) => (data.permintaanDae || []).filter(m => !mintaKeDae(m) && m.status === 'menunggu' && jawabMintaTim(me, m));
   const revisiTerakhir = t => {
     const akhir = (t.tinjauan || []).reduce((a, r) => (!a || r.at >= a.at ? r : a), null);
     return !!akhir && akhir.action === 'Dikembalikan' ? akhir : null;
@@ -4345,7 +4420,7 @@
   function mintaDaeTanpaPeninjau(data, perId = indeks(data)) {
     return data.tasks.filter(t => t.permintaanDae && t.status === 'Ditinjau' && !peninjauDae(t, perId));
   }
-  const pengawasDae = me => me !== DEV && ORANG_PER_ID.has(me) && (orang(me).peran === 'manager' || (TIM[TIM_DAE] || {}).lead === me);
+  const pengawasDae = (me, m = null) => me !== DEV && ORANG_PER_ID.has(me) && (orang(me).peran === 'manager' || (TIM[tujuanMinta(m)] || {}).lead === me);
 
   /* ---------- Kuota, penilaian, dan KPI Layanan DAE (2.64.0, permintaan user) ----------
      Semua hari dan bulan di bagian ini waktu Asia/Jakarta (hariWib), juga di server yang berjalan
@@ -4367,7 +4442,7 @@
      luar = yang diterima sesudah penuh. kecuali = permintaan yang tak ikut dihitung. */
   const sudahDiterimaDae = m => (m.status === 'diterima' || m.status === 'selesai') && Number(m.jawabAt) > 0;
   function kuotaBulanDae(data, bulan, kecuali = '') {
-    const isi = (data.permintaanDae || []).filter(m => m.id !== kecuali && sudahDiterimaDae(m) && bulanWib(m.jawabAt) === bulan);
+    const isi = (data.permintaanDae || []).filter(m => mintaKeDae(m) && m.id !== kecuali && sudahDiterimaDae(m) && bulanWib(m.jawabAt) === bulan);
     const luar = isi.filter(m => m.luarKuota).length, dalam = isi.length - luar;
     return { bulan, kuota: KUOTA_DAE, dalam, luar, semua: isi.length, penuh: dalam >= KUOTA_DAE };
   }
@@ -4397,7 +4472,7 @@
   /* Kenapa `me` tak bisa mengisi atau mengubah nilai permintaan ini ('' = bisa). Yang menilai hanya
      penyetujunya; PIC, anggota DAE, Manager, dan Dev tak pernah, walau kebetulan ia penyetujunya
      dulu (mis. sesudah pindah tim). */
-  const calonPenilaiDae = (m, me) => me !== DEV && ORANG_PER_ID.has(me) && orang(me).peran !== 'manager' && !timDae(me) && m.pic !== me;
+  const calonPenilaiDae = (m, me) => mintaKeDae(m) && me !== DEV && ORANG_PER_ID.has(me) && orang(me).peran !== 'manager' && !timDae(me) && m.pic !== me;
   function alasanTakBisaNilaiDae(m, me, waktu) {
     const r = penilaianDae(m);
     if (!r) return m && m.status === 'selesai' ? 'Permintaan ini selesai sebelum ada penilaian, jadi tidak perlu dinilai.' : 'Permintaan dinilai setelah hasilnya disetujui.';
@@ -4459,7 +4534,7 @@
   /* Kuartal yang bisa dibuka: dari permintaan paling awal sampai kuartal hari ini. */
   function daftarKuartalDae(data, hariIni) {
     const kini = kuartalDari(hariIni);
-    const awal = (data.permintaanDae || []).flatMap(m => [m.createdAt, m.jawabAt, m.selesaiAt]).filter(x => Number(x) > 0).map(x => kuartalDari(hariWib(x))).filter(k => k < kini).sort()[0] || kini;
+    const awal = (data.permintaanDae || []).filter(mintaKeDae).flatMap(m => [m.createdAt, m.jawabAt, m.selesaiAt]).filter(x => Number(x) > 0).map(x => kuartalDari(hariWib(x))).filter(k => k < kini).sort()[0] || kini;
     const daftar = [];
     for (let k = awal; daftar.length < 40; k = rentangKuartal(k).berikut) { daftar.push(k); if (k >= kini) break; }
     return daftar;
@@ -4480,7 +4555,7 @@
     const k = rentangKuartal(kunci);
     if (!k) throw new Error('Kuartal tidak dikenal.');
     const dalam = ms => { const h = hariWib(ms); return !!h && h >= k.dari && h <= k.sampai; };
-    const semua = data.permintaanDae || [];
+    const semua = (data.permintaanDae || []).filter(mintaKeDae);
     const terima = semua.filter(m => sudahDiterimaDae(m) && dalam(m.jawabAt));
     const beres = semua.filter(m => m.status === 'selesai' && dalam(disetujuiDae(m)));
     const ringkas = kode => {
@@ -4627,7 +4702,7 @@
     }
     const kembaliTerima = !!m && bukaMintaDae(m);
     let ini;
-    if (m) {
+    if (mintaKeDae(m)) {
       ini = cariInisiatif(data, teks(f.inisiatif) || teks(a.inisiatif));
       if (!ini) throw new Error('Task dari permintaan ke tim DAE harus kembali ke sebuah inisiatif. Pilih inisiatif tujuannya.');
       if (ini.status === 'selesai') throw new Error(`Inisiatif ${ini.nama} sudah selesai. Pilih inisiatif yang aktif.`);
@@ -4754,6 +4829,7 @@
     wajibIzin(me, 'proyek.hapus');
     if (!p || data.projects.indexOf(p) < 0) throw new Error('Proyek tidak ditemukan.');
     const r = ringkasHapusProyek(data, p);
+    const diminta = data.tasks.filter(t => t.project === p.id && t.permintaanDae);
     const ids = new Set(data.tasks.filter(t => t.project === p.id).map(t => t.id));
     catatNomor(data, data.projects, 'PRJ');
     catatNomor(data, data.tasks, 'PRD');
@@ -4762,6 +4838,8 @@
     if (data.setoran) for (let i = data.setoran.length - 1; i >= 0; i--) if (ids.has(data.setoran[i].task)) data.setoran.splice(i, 1);
     for (const t of data.tasks) if (t.pembaruanProyek === p.id) { t.pembaruanProyek = ''; t.updatedAt = waktu; }
     catatLog(data, 'delete', `${p.id} · ${p.name}`, `Proyek dihapus beserta ${r.task} task${r.setoran ? ` dan ${r.setoran} setoran paket` : ''}${r.pembaruan ? `; ${r.pembaruan} pembaruan rutin dilepas` : ''}`, me, waktu);
+    // Permintaan antartim yang task-nya ikut terhapus kembali menunggu (2.67.0).
+    for (const t of diminta) kembalikanMintaDae(data, t, me, waktu);
     return { proyek: p.id, ...r };
   }
 
@@ -6199,7 +6277,7 @@
   const tugas = (d, x) => cariDi(d.tasks, x.task, 'Task');
   const proyekX = (d, x) => cariDi(d.projects, x.proyek, 'Proyek');
   const paketX = (d, x) => cariDi(d.packages, x.paket, 'Paket');
-  const mintaDaeX = (d, x) => cariDi(d.permintaanDae, x.permintaan, 'Permintaan ke tim DAE');
+  const mintaDaeX = (d, x) => cariDi(d.permintaanDae, x.permintaan, /^MTM-/.test(x.permintaan) ? 'Permintaan' : 'Permintaan ke tim DAE');
   /* aksi → (data, isi, me, waktu, hari). Nama aksinya = nama fungsi aturannya. */
   const AKSI_DATA = {
     taskBaru: (d, x, me, w, h) => taskBaru(d, x.f || {}, me, w, h),
@@ -6260,6 +6338,8 @@
     aturUrutanProyek: (d, x, me, w) => aturUrutanProyek(d, proyekX(d, x), !!x.ketat, me, w),
     // Permintaan ke tim DAE (2.46.0).
     kirimMintaDae: (d, x, me, w, h) => kirimMintaDae(d, teks(x.proyek) ? proyekX(d, x) : null, x.f || {}, me, w, h),
+    kirimMintaTim: (d, x, me, w, h) => kirimMintaTim(d, teks(x.proyek) ? proyekX(d, x) : null, x.f || {}, me, w, h),
+    terimaMintaTim: (d, x, me, w, h) => terimaMintaTim(d, mintaDaeX(d, x), x.f || {}, me, w, h),
     ubahMintaDae: (d, x, me, w, h) => ubahMintaDae(d, mintaDaeX(d, x), x.f || {}, me, w, h),
     terimaMintaDae: (d, x, me, w, h) => terimaMintaDae(d, mintaDaeX(d, x), x.f || {}, me, w, h),
     tolakMintaDae: (d, x, me, w) => tolakMintaDae(d, mintaDaeX(d, x), x.alasan, me, w),
@@ -6398,6 +6478,7 @@
     batalkanPerpanjangan, panjangMasuk, pulihkanTask,
     STATUS_MINTA, leadDari, anggotaTimLead, peninjauMinta, bolehMinta, bolehJawabMinta, bolehAlihkanMinta, bolehBatalMinta, mintaLanjutan, terimaPermintaan, tolakPermintaan,
     batalkanPermintaan, alihkanPermintaan, permintaanDari, asalPermintaan, permintaanMasuk, hariKerja, umurMinta, mintaLama, BATAS_MINTA, kolomPapan, bebanOrang, laporan, cari,
+    anggotaTimKode, mintaKeDae, tujuanMinta, timKu, bolehMintaTim, tujuanMintaTim, alasanTakBisaMintaTim, proyekMintaTim, kirimMintaTim, terimaMintaTim, proyekTerimaMinta, subTerimaMinta, jenisTerimaMinta, mintaTimMenunggu,
     TIM_DAE, JENIS_MINTA_DAE, perluTinjau, peringatanPeninjauDae, timPemintaDae, mintaDaeTanpaPeninjau, pengawasDae, alasanTakBisaPulihMintaDae, STATUS_MINTA_DAE, LANGKAH_MINTA_DAE, labelJenisMinta, peninjauDae, anggotaDae, bolehLihatMintaDae, bolehKelolaMintaDae,
     bolehAturPetaMintaDae, bolehKomentarMintaDae, bolehUbahMintaDae, bolehCatatMintaDae, calonPemintaDae, tujuanMintaDae, bukaMintaDae, timPemilikProyek, alasanTakBisaMintaDae, bolehMintaDae, kirimMintaDae,
     ubahMintaDae, terimaMintaDae, tolakMintaDae, tanyaMintaDae, balasMintaDae, komentariMintaDae, aturPetaMintaDae, petaMintaDae, cariMintaDae,

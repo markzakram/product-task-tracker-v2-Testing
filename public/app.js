@@ -25,6 +25,11 @@
   /* Kalimat dari aturan (inti) yang berisi nama atau angka: dicocokkan polanya, lalu
      diterjemahkan seperti teks lain; yang tak cocok lewat tr() biasa. */
   const POLA_TR = [
+    // Permintaan antartim (2.67.0).
+    [/^Permintaan ini dijawab Lead (\S+)\.$/, m => tr('Permintaan ini dijawab Lead {tim}.', { tim: m[1] })],
+    [/^Pilih proyek yang punya task tim (\S+)\.$/, m => tr('Pilih proyek yang punya task tim {tim}.', { tim: m[1] })],
+    [/^Pilih sub-stage milik tim (\S+)\.$/, m => tr('Pilih sub-stage milik tim {tim}.', { tim: m[1] })],
+    [/^Komentar di permintaan ke tim (\S+) ditulis pengirimnya, .*$/, m => tr('Komentar di permintaan ini ditulis pengirimnya, anggota tim {tim}, atau Manager.', { tim: m[1] })],
     [/^Semua task turunan selesai \((\d+)\/(\d+)\)$/, m => tr('Semua task turunan selesai ({a}/{b})', { a: m[1], b: m[2] })],
     [/^Task turunan dibuat (.+) sebagai Lead tim pemilik task ini\.$/, m => tr('Task turunan dibuat {nama} sebagai Lead tim pemilik task ini.', { nama: m[1] })],
     /* Tahap 2 (2.29.0): pesan aturan (inti.js) dan server (api/rpc.js) yang berisi nama, kode, atau
@@ -1940,7 +1945,7 @@
     if (hal === 'proyek') S.proyek = null;
     if (hal === 'paket') Object.assign(S.pkt, { pilih: null, sunting: false, kotor: false });
     if (hal === 'inisiatif') S.ini.pilih = null;
-    if (hal === 'permintaan') S.pdae = { saring: S.pdae.saring, pilih: '', tampil: 'daftar', kuartal: '' };
+    if (hal === 'permintaan') S.pdae = { arah: S.pdae.arah, saring: S.pdae.saring, pilih: '', tampil: 'daftar', kuartal: '' };
     if (hal === 'komunikasi') S.kom.pilih = null;
     if (hal === 'catatan') S.ctt.pilih = null;
     if (hal === 'rekap') S.rkp.inisiatif = '';
@@ -1960,7 +1965,7 @@
       else if (hal === 'proyek' && /^PRJ-/.test(x)) { if (ada(S.data.projects, x)) S.proyek = x; }
       else if (hal === 'paket' && /^PKG-/.test(x)) { if (ada(S.data.packages, x)) S.pkt.pilih = x; }
       else if (hal === 'inisiatif' && /^INI-/.test(x)) { if (ada(S.data.inisiatif || [], x)) S.ini.pilih = x; }
-      else if (hal === 'permintaan' && /^MDA-/.test(x)) {
+      else if (hal === 'permintaan' && /^(MDA|MTM)-/.test(x)) {
         if (!ada(S.data.permintaanDae || [], x)) continue;
         if (I.lihatMintaDae(cariMintaDae(x), S.me)) S.pdae = { saring: saringMintaDaeDari(cariMintaDae(x)), pilih: x };
         else ditolak = tr('Permintaan {id} hanya tampil untuk tim pengirimnya, tim DAE, dan Manager.', { id: x });
@@ -2011,7 +2016,7 @@
       proyek: I.izin(S.me, 'proyek.siklus') ? I.antreKeputusan(S.data, h).length : 0,
       komunikasi: I.daftarUtas(S.data, S.me, susunan(), { saring: 'baru', lingkup: 'terlibat', sejak: sejakBaca }).length,
       // DAE dan Manager: yang belum dijawab. Tim pengirim: yang menunggu tindakannya sendiri (2.64.0).
-      permintaan: I.lihatSemuaMintaDae(S.me) ? I.mintaDaeMenunggu(S.data).length : I.mintaDaeDitanya(S.data, S.me).length + I.mintaDaeBelumDinilai(S.data, S.me).length,
+      permintaan: (I.lihatSemuaMintaDae(S.me) ? I.mintaDaeMenunggu(S.data).length : 0) + I.mintaDaeDitanya(S.data, S.me).length + I.mintaDaeBelumDinilai(S.data, S.me).length + I.mintaTimMenunggu(S.data, S.me).length,
       inisiatif: pembaruanBaruManager().length,
     };
   }
@@ -2032,8 +2037,8 @@
         const isi = HALAMAN.filter(h => h.grup === g && halamanBoleh(h.id));
         if (!isi.length) return '';
         return `<div class="nav-grup"><p class="nav-grup-judul">${tr(g)}</p>${isi.map(h => `
-          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${halamanAktif() === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}${g === 'Ruang Saya' && labelKirimDae() ? `
-          <button type="button" class="nav-item nav-aksi" data-aksi="minta-dae">${ikon('tambah')}<span>${labelKirimDae()}</span></button>` : ''}</div>`;
+          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${halamanAktif() === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}${g === 'Ruang Saya' ? tombolKirimMinta().map(([aksi, label]) => `
+          <button type="button" class="nav-item nav-aksi" data-aksi="${aksi}">${ikon('tambah')}<span>${label}</span></button>`).join('') : ''}</div>`;
       }).join('')}</nav>
       <div class="samping-kaki">
         <div class="kotak-profil">
@@ -2222,7 +2227,7 @@
     // ulang di belakang (mis. tarikan data real berkala) memakai form yang sama, bukan
     // menggambarnya lagi dari data.
     const drafPaket = S.view === 'paket' && S.pkt.sunting && S.pkt.kotor ? $('#isi [data-form="paket"]') : null;
-    const drafTerima = S.view === 'permintaan' ? $('#isi [data-form="minta-dae-terima"]') : null;
+    const drafTerima = S.view === 'permintaan' ? $('#isi [data-form="minta-dae-terima"], #isi [data-form="minta-tim-terima"]') : null;
     $('#isi').innerHTML = GAMBAR[S.view]();
     if (drafPaket) {
       const baru = $('#isi [data-form="paket"]');
@@ -2408,7 +2413,7 @@
       case 'mintaTolak': return tr('{siapa}menolak permintaan Anda ({minta}).{kutip}', { ...v, minta: esc(n.minta) });
       case 'mintaAlih': return tr('{siapa}mengalihkan permintaan {minta} ke {nama}', { ...v, minta: `<b>${esc(n.minta)}</b>`, nama: nama(n.ke) });
       // Permintaan ke tim DAE (2.46.0).
-      case 'daeBaru': return tr('{siapa}meminta tim DAE: {minta}', { ...v, minta: `<b>${esc(n.minta)}</b>` });
+      case 'daeBaru': return n.tujuan ? tr('{siapa}meminta tim {tim}: {minta}', { ...v, tim: esc(I.singkatTim(n.tujuan)), minta: `<b>${esc(n.minta)}</b>` }) : tr('{siapa}meminta tim DAE: {minta}', { ...v, minta: `<b>${esc(n.minta)}</b>` });
       case 'daeCatat': return tr('{siapa}mencatat permintaan ke tim DAE atas nama Anda: {minta}', { ...v, minta: `<b>${esc(n.minta)}</b>` });
       case 'daeTanya': return tr('{siapa}bertanya soal permintaan Anda {minta}:{kutip}', { ...v, minta: `<b>${esc(n.minta)}</b>` });
       case 'daeBalas': return tr('{siapa}membalas pertanyaan soal {minta}:{kutip}', { ...v, minta: `<b>${esc(n.minta)}</b>` });
@@ -2470,7 +2475,7 @@
     const aksi = [
       I.bolehBuatTask(S.me) && ['tambah', tr('Tambah task'), () => bukaModal({ jenis: 'tambah' }, formTask(null))],
       I.izin(S.me, 'proyek.buat') && ['lapis', tr('Proyek baru'), () => { pindahHalaman('proyek'); bukaModal({ jenis: 'proyek' }, formProyek()); }],
-      labelKirimDae() && ['serah', labelKirimDae(), () => bukaFormMintaDae()],
+      ...tombolKirimMinta().map(([aksi, label]) => ['serah', label, () => (aksi === 'minta-tim' ? bukaFormMintaTim() : bukaFormMintaDae())]),
       I.izin(S.me, 'paket.buat') && ['kotak', tr('Rancangan paket baru'), () => { pindahHalaman('paket'); bukaModal({ jenis: 'paket-baru' }, formPaketBaru()); }],
       ['catatan', tr('Catatan baru'), () => { pindahHalaman('catatan'); catatanBaru(); }],
       ['penanda', tr('Tambah link'), () => { pindahHalaman('link'); setTimeout(() => { const el = $('#link-tempel'); if (el) el.focus(); }, 30); }],
@@ -2593,10 +2598,12 @@
     const chip = (n, teks, kelas, ke) => (n ? `<button type="button" class="chip-aksi ${kelas}" data-aksi="lompat" data-ke="${ke}">${teks}</button>` : '');
     // Permintaan ke tim DAE yang menunggu Lead DAE (2.46.0): membuka halaman Permintaan.
     const menungguDae = I.bolehKelolaMintaDae(S.me) && S.me !== I.DEV ? I.mintaDaeMenunggu(S.data).length : 0;
+    const menungguTim = I.mintaTimMenunggu(S.data, S.me).length;
     // Hasil yang sudah disetujui tapi belum dinilai (2.64.0): tetap di sini sampai diisi.
     const belumNilai = I.mintaDaeBelumDinilai(S.data, S.me);
     const ringkas = [
       menungguDae ? `<button type="button" class="chip-aksi biru" data-aksi="ke" data-view="permintaan">${tr('{n} permintaan ke DAE', { n: menungguDae })}</button>` : '',
+      menungguTim ? `<button type="button" class="chip-aksi biru" data-aksi="ke" data-view="permintaan">${tr('{n} permintaan dari tim lain', { n: menungguTim })}</button>` : '',
       chip(masuk.length, tr('{n} permintaan masuk', { n: masuk.length }), 'biru', 'hari-minta'),
       chip(belumNilai.length, tr('{n} belum dinilai', { n: belumNilai.length }), 'ungu', 'hari-nilai'),
       chip(panjangMasuk.length, tr('{n} pengajuan perpanjangan', { n: panjangMasuk.length }), 'kuning', 'hari-panjang'),
@@ -3576,14 +3583,15 @@
     const daftarIni = I.bolehLihatInisiatif(S.me) ? (S.data.inisiatif || []).filter(i => i.status !== 'selesai') : [];
     // Task hasil permintaan ke tim DAE (2.46.0) kembali ke inisiatifnya semula dan tetap ditinjau pengirimnya.
     const minta = a.permintaanDae ? cariMintaDae(a.permintaanDae) : null;
-    const cocok = minta ? daftarIni.find(i => i.id === a.inisiatif) : daftarIni.find(i => rapat(i.nama) && rapat(a.title).includes(rapat(i.nama)));
+    const keDae = !!a.permintaanDae && (!minta || I.mintaKeDae(minta));
+    const cocok = keDae ? daftarIni.find(i => i.id === a.inisiatif) : daftarIni.find(i => rapat(i.nama) && rapat(a.title).includes(rapat(i.nama)));
     return `<form data-form="modal" novalidate>
       <h2>${tr('Pulihkan sebagai task rutin')}</h2>
       <p class="label-tebal">${esc(a.id)} · ${esc(a.title)}</p>
       <p class="hint">${tr('PIC {pic} · ceklis {a}/{b} selesai · {n} bukti. ID-nya tetap, jadi percakapannya tersambung lagi.', { pic: nama(a.pic), a: ceklis.filter(s => s.done).length, b: ceklis.length, n: bukti })}</p>
       ${a.project ? `<p class="hint">${tr('Dulu di proyek {proyek}. Setelah dipulihkan jadi task rutin di luar proyek, tanpa sub-stage {sub}.', { proyek: esc(x.proyek && x.proyek.nama ? x.proyek.nama : a.project), sub: esc(a.sub || '—') })}</p>` : ''}
-      ${a.permintaanDae ? `<p class="hint">${tr('Task ini lahir dari permintaan {id} ke tim DAE. Dipulihkan, ia tetap tertaut ke permintaannya dan tetap ditinjau pengirimnya. Pulihkan ditolak bila permintaannya sudah diterima lagi dengan task lain.', { id: esc(a.permintaanDae) })}</p>` : a.status === 'Ditinjau' ? `<p class="hint">${tr('Statusnya kembali Dikerjakan, karena task rutin tak ditinjau.')}</p>` : ''}
-      ${daftarIni.length ? `<label class="isian">${a.permintaanDae ? tr('Kembali ke inisiatif') : tr('Tempel ke inisiatif (opsional)')} <select name="inisiatif">${opsiHtml([...(a.permintaanDae ? [] : [['', tr('— tanpa inisiatif —')]]), ...daftarIni.map(i => [i.id, namaJalurIni(i.id)])], cocok ? cocok.id : '')}</select></label>
+      ${a.permintaanDae ? `<p class="hint">${tr('Task ini lahir dari permintaan {id}. Dipulihkan, ia tetap tertaut ke permintaannya dan tetap ditinjau pengirimnya. Pulihkan ditolak bila permintaannya sudah diterima lagi dengan task lain.', { id: esc(a.permintaanDae) })}</p>` : a.status === 'Ditinjau' ? `<p class="hint">${tr('Statusnya kembali Dikerjakan, karena task rutin tak ditinjau.')}</p>` : ''}
+      ${daftarIni.length ? `<label class="isian">${keDae ? tr('Kembali ke inisiatif') : tr('Tempel ke inisiatif (opsional)')} <select name="inisiatif">${opsiHtml([...(keDae ? [] : [['', tr('— tanpa inisiatif —')]]), ...daftarIni.map(i => [i.id, namaJalurIni(i.id)])], cocok ? cocok.id : '')}</select></label>
       <p class="hint">${tr('Task yang ditempel ke inisiatif tampil sebagai pembaruan di halaman inisiatif itu.')}</p>` : ''}
       <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(a.due || '')}"></label>
       ${kakiModal(tr('Pulihkan'))}
@@ -3760,7 +3768,7 @@
 
   /* Peringatan "belum ada peninjau aktif" (2.46.0) untuk hasil permintaan ke DAE yang tak punya peninjau; '' bila ada. */
   const peringatanTinjau = (t, perId) => (I.peringatanPeninjauDae(t, perId)
-    ? tr('Belum ada peninjau aktif di tim {tim}. Hasilnya tetap menunggu tinjauan; Lead DAE dan Manager hanya memantau.', { tim: esc(I.singkatTim(I.timPemintaDae(t, perId)) || '—') }) : '');
+    ? tr('Belum ada peninjau aktif di tim {tim}. Hasilnya tetap menunggu tinjauan; Lead {tujuan} dan Manager hanya memantau.', { tujuan: esc(I.singkatTim(I.tujuanMinta(I.asalMintaDae(S.data, t)))), tim: esc(I.singkatTim(I.timPemintaDae(t, perId)) || '—') }) : '');
   /* Bantuan luar tim (2.56.0): permintaan dengan catatannya selagi menunggu jawaban, atau alasan
      penolakannya untuk Lead pembagi sampai PIC diganti atau task dimulai. */
   function bannerBantuan(t) {
@@ -5646,17 +5654,17 @@
       I.lihatMintaDae(m, S.me) ? `<button type="button" class="tautan-kecil" data-aksi="buka-minta" data-id="${esc(m.id)}">${tr('Buka di Permintaan')}</button>` : '',
     ].join('');
     return `<div class="minta-keluar" id="mdae-${esc(m.id)}">
-      <div class="minta-keluar-kepala"><span class="minta-keluar-judul"><b>${esc(m.judul)}</b> · ${chipTim(I.TIM_DAE)}</span>${l.tambahan || l.kunci === 'ditolak' || l.kunci === 'selesai' ? pillMintaDae(m) : ''}</div>
+      <div class="minta-keluar-kepala"><span class="minta-keluar-judul"><b>${esc(m.judul)}</b> · ${chipTim(I.tujuanMinta(m))}</span>${l.tambahan || l.kunci === 'ditolak' || l.kunci === 'selesai' ? pillMintaDae(m) : ''}</div>
       ${jalurMintaDae(m)}
       ${m.pic || m.dueTerima || m.due || ini ? `<p class="kartu-minta-meta">
-        ${m.pic ? `<span class="detail-orang">${tr('PIC DAE')} ${avatar(m.pic, 'kecil')} <b>${nama(m.pic)}</b></span>` : ''}
+        ${m.pic ? `<span class="detail-orang">${tr('PIC')} ${avatar(m.pic, 'kecil')} <b>${nama(m.pic)}</b></span>` : ''}
         ${m.dueTerima || m.due ? `<span>${tr('Tenggat')} <span class="tenggat">${esc(fmtTanggal(m.dueTerima || m.due))}</span></span>` : ''}
         ${ini ? `<span>${tr('Inisiatif§satu')} ${I.bolehLihatInisiatif(S.me) ? `<button type="button" class="tautan-kecil" data-aksi="buka-inisiatif" data-id="${esc(ini.id)}">${esc(ini.nama)}</button>` : `<b>${esc(ini.nama)}</b>`}</span>` : ''}</p>` : ''}
       ${m.status === 'ditolak' ? `<p class="baris-minta-alasan">“${esc(m.alasan)}”</p>` : ''}
       ${l.tambahan === 'ditanya' && tanyaAkhir ? `<p class="kotak-minta-info">${tr('{nama} bertanya: {teks}', { nama: `<b>${nama(tanyaAkhir.oleh)}</b>`, teks: `“${esc(potong(tanyaAkhir.teks, 240))}”` })}</p>` : ''}
       ${revisi ? `<p class="kotak-minta-info">${tr('Dikembalikan {nama} untuk revisi: {catatan}', { nama: `<b>${nama(revisi.by)}</b>`, catatan: `“${esc(revisi.note || '—')}”` })}</p>` : ''}
       ${t && (l.kunci === 'ditinjau' || l.kunci === 'selesai') ? hasilMintaDae(t)
-        : m.status === 'diterima' || m.status === 'selesai' ? `<div class="minta-hasil">${ikon('laporan', 16)}<span>${tr('Hasil dari DAE (tautan, keterangan, dan bukti dari PIC) tampil di sini saat siap ditinjau.')}</span></div>` : ''}
+        : m.status === 'diterima' || m.status === 'selesai' ? `<div class="minta-hasil">${ikon('laporan', 16)}<span>${tr('Hasil dari PIC (keterangan dan tautan) tampil di sini saat siap ditinjau.')}</span></div>` : ''}
       ${tinjau && !saya && l.kunci === 'ditinjau' ? `<p class="hint">${tr('Menunggu tinjauan {nama}.', { nama: nama(tinjau) })}</p>` : ''}
       ${peringatan ? `<p class="kotak-minta-info peringatan">${peringatan}</p>` : ''}
       ${m.revisi ? `<p class="hint">${tr('Putaran revisi: {n}', { n: m.revisi })}</p>` : ''}
@@ -5667,19 +5675,27 @@
   /* Blok di halaman proyek asal. */
   function blokMintaDae(p) {
     const daftar = I.mintaDaeProyek(S.data, p.id);
-    const boleh = I.bolehMintaDae(S.data, p, S.me);
+    const tim = I.bolehMintaTim(S.me) && !I.alasanTakBisaMintaTim(S.data, p, S.me);
+    const boleh = tim || I.bolehMintaDae(S.data, p, S.me);
     if (!daftar.length && !boleh) return '';
     const terbuka = daftar.filter(m => m.status !== 'ditolak' && m.status !== 'selesai').length;
     return `<section class="kartu-polos samping-tumpuk" id="minta-dae"><p class="subjudul">${tr('Permintaan ke tim lain')} ${terbuka ? `<span class="lencana biru">${terbuka}</span>` : ''}</p>
       ${daftar.map(kartuMintaKeluar).join('')}
-      <p class="hint">${boleh ? tr('Butuh tim DAE membangun sesuatu dari hasil proyek ini? Kirim lewat Minta ke tim DAE di atas. DAE menerimanya dulu sebelum jadi task, dan hasilnya Anda tinjau sendiri.')
-        : tr('Permintaan dari proyek ini ke tim DAE. Statusnya tampil di sini.')}</p>
+      <p class="hint">${tim ? tr('Butuh tim lain mengerjakan sesuatu untuk proyek ini? Kirim lewat Minta ke tim lain di atas. Lead tim itu menerimanya dulu sebelum jadi task, dan hasilnya Anda tinjau sendiri.')
+        : boleh ? tr('Butuh tim DAE membangun sesuatu dari hasil proyek ini? Kirim lewat Minta ke tim DAE di atas. DAE menerimanya dulu sebelum jadi task, dan hasilnya Anda tinjau sendiri.')
+        : tr('Permintaan dari proyek ini ke tim lain. Statusnya tampil di sini.')}</p>
     </section>`;
   }
-  const tombolMintaDae = p => (I.bolehMintaDae(S.data, p, S.me)
+  const tombolMintaDae = p => (I.bolehMintaTim(S.me) && !I.alasanTakBisaMintaTim(S.data, p, S.me)
+    ? `<button type="button" class="tombol kecil" data-aksi="minta-tim" data-proyek="${esc(p.id)}">${ikon('serah', 16)} ${tr('Minta ke tim lain')}</button>` : I.bolehMintaDae(S.data, p, S.me)
     ? `<button type="button" class="tombol kecil" data-aksi="minta-dae" data-proyek="${esc(p.id)}">${ikon('serah', 16)} ${tr('Minta ke tim DAE')}</button>` : '');
   /* Tombol kirim menurut peran: tim pengirim meminta, Lead DAE mencatat atas nama mereka (2.65.0). '' = tak ada. */
   const labelKirimDae = () => (I.timPengirimDae(S.me) ? tr('Minta ke tim DAE') : I.bolehCatatMintaDae(S.me) ? tr('Catat permintaan ke DAE') : '');
+  /* Tombolnya: Lead punya satu tombol untuk semua tim (2.67.0); staff tetap hanya ke DAE; Lead DAE juga mencatat. */
+  const tombolKirimMinta = () => [
+    ...(I.bolehMintaTim(S.me) ? [['minta-tim', tr('Minta ke tim lain')]] : []),
+    ...(labelKirimDae() && !(I.bolehMintaTim(S.me) && I.timPengirimDae(S.me)) ? [['minta-dae', labelKirimDae()]] : []),
+  ];
   const dicatatOleh = m => (m.dicatat ? ' · ' + tr('dicatat {nama}', { nama: nama(m.dicatat) }) : '');
   /* Pilihan proyek mengikuti tim pengirimnya; belum ada pengirim = hanya "Tidak terkait proyek". */
   const opsiProyekMinta = (dari, terpilih = '', tambahan = []) => opsiHtml([['', tr('Tidak terkait proyek')], ...tambahan,
@@ -5721,6 +5737,88 @@
       <label class="isian">${tr('Tenggat yang diharapkan')} <input type="date" name="due" ${lewat ? '' : `min="${esc(hariIni())}"`} value="${esc(m ? m.due : '')}"></label>
       ${kakiModal(m ? tr('Simpan') : catat ? tr('Catat permintaan') : tr('Kirim permintaan'))}
     </form>`;
+  }
+  /* ---- Minta ke tim lain (2.67.0): form Lead, tujuannya RAD, LNA, CLO, atau DAE. m = yang disunting (timnya tetap). ---- */
+  const tujuanFormTim = () => [...I.tujuanMintaTim(S.me), ...(I.timPengirimDae(S.me) ? [I.TIM_DAE] : [])];
+  const leadTim = kode => esc(I.orang((I.TIM[kode] || {}).lead).pendek);
+  const ketTujuan = k => (!k ? tr('Wajib. Lead tim itu yang menjawab permintaannya.')
+    : k === I.TIM_DAE ? tr('Dijawab {nama}, Lead DAE. Memakai kuota bulanan DAE, dan hasilnya Anda nilai setelah selesai.', { nama: leadTim(k) })
+      : tr('Dijawab {nama}, Lead {tim}. {nama} yang menentukan siapa yang mengerjakan.', { nama: leadTim(k), tim: esc(I.singkatTim(k)) }));
+  function bukaFormMintaTim(proyek = '') {
+    const alasan = I.alasanTakBisaMintaTim(S.data, proyek ? proyekDari(proyek) : null, S.me);
+    if (alasan) return toast(trPola(alasan), true);
+    if (S.navBuka) { S.navBuka = false; render(); }
+    bukaModal({ jenis: 'minta-tim' }, formMintaTim(proyek));
+  }
+  function formMintaTim(proyek = '', m = null) {
+    const lama = m && m.proyek ? [[m.proyek, `${namaProyekMinta(m)} (${m.proyek})`]] : [];
+    const opsi = [['', tr('Tidak terkait proyek')], ...lama, ...I.proyekMintaTim(S.data, S.me).filter(p => !lama.some(([id]) => id === p.id)).map(p => [p.id, `${p.name} (${p.id})`])];
+    const lewat = m && m.due && m.due < hariIni();
+    return `<form data-form="modal" novalidate>
+      <h2>${m ? tr('Sunting permintaan ke tim {tim}', { tim: esc(I.singkatTim(m.tujuan)) }) : tr('Minta ke tim lain')}</h2>
+      <p class="hint">${tr('Lead tim tujuan menerima dulu sebelum jadi task. Hasilnya Anda tinjau sendiri.')}</p>
+      ${m ? '' : `<div class="isian"><span>${tr('Ke tim')}</span>
+        <div class="segmen segmen-bungkus" role="group" aria-label="${tr('Ke tim')}">${tujuanFormTim().map(k => `<button type="button" data-aksi="pilih-tujuan" data-tim="${k}" aria-pressed="false" title="${esc(I.TIM[k].nama)}">${esc(I.singkatTim(k))}</button>`).join('')}</div>
+        <input type="hidden" name="tujuan" value="">
+        <small data-ket-tujuan role="status">${ketTujuan('')}</small></div>`}
+      <label class="isian">${tr('Yang diminta')} <input name="judul" required maxlength="200" placeholder="${esc(tr('mis. 50 soal latihan untuk liveclass Januari'))}" value="${esc(m ? m.judul : '')}"></label>
+      ${m ? '' : `<div class="isian" data-hanya-dae hidden><span>${tr('Jenis')}</span>
+        <div class="segmen segmen-bungkus" role="group" aria-label="${tr('Jenis permintaan')}">${I.JENIS_MINTA_DAE.map(([k]) => `<button type="button" data-aksi="pilih-jenis" data-jenis="${k}" aria-pressed="false">${esc(labelJenis(k))}</button>`).join('')}</div>
+        <input type="hidden" name="jenis" value="">
+        <small>${tr('Wajib untuk DAE. Menentukan inisiatif tujuannya.')}</small></div>`}
+      <label class="isian">${tr('Kebutuhan')} <textarea name="kebutuhan" maxlength="2000" rows="4" placeholder="${esc(tr('Apa yang sudah siap dan apa yang dibutuhkan.'))}">${esc(m ? m.kebutuhan : '')}</textarea></label>
+      ${m ? '' : `<label class="isian" data-hanya-dae hidden>${tr('Hasil yang diharapkan (opsional)')} <textarea name="hasil" maxlength="2000" rows="2"></textarea>
+        <small>${tr('Jadi acuan saat Anda menilai kesesuaian hasilnya.')}</small></label>`}
+      <div class="dua-isian">
+        <label class="isian">${tr('Tenggat yang diharapkan')} <input type="date" name="due" required ${lewat ? '' : `min="${esc(hariIni())}"`} value="${esc(m ? m.due : '')}"></label>
+        <label class="isian">${tr('Proyek (opsional)')} <select name="proyek">${opsiHtml(opsi, m ? m.proyek : proyek)}</select></label>
+      </div>
+      <label class="isian">${tr('Bahan (opsional)')} <textarea name="links" rows="2" placeholder="${esc(tr('Satu per baris: Judul | https://…'))}">${esc(m ? teksTautan(m.bahan) : '')}</textarea></label>
+      ${kakiModal(m ? tr('Simpan') : tr('Kirim permintaan'))}
+    </form>`;
+  }
+  function pilihTujuanMinta(el) {
+    const form = el.closest('form'), k = el.dataset.tim, dae = k === I.TIM_DAE;
+    form.elements.tujuan.value = k;
+    $$('[data-aksi="pilih-tujuan"]', form).forEach(b => b.setAttribute('aria-pressed', String(b === el)));
+    $('[data-ket-tujuan]', form).innerHTML = ketTujuan(k);
+    $$('[data-hanya-dae]', form).forEach(x => { x.hidden = !dae; });
+    form.elements.due.required = !dae;
+    const galat = $('#galat-modal');
+    if (galat) { galat.textContent = ''; galat.hidden = true; }
+  }
+  /* Lead tujuan menerima: PIC, tenggat, dan sub-stage (di proyek) atau jenis rutin (di luar proyek). */
+  function formTerimaMintaTim(m) {
+    const p = I.proyekTerimaMinta(S.data, m), umum = I.proyekUmum(p);
+    const anggota = I.anggotaTimKode(m.tujuan);
+    const sub = daftar => daftar.map(s => [s.kode, `${s.kode} · ${s.nama}`]);
+    const tempat = umum ? ((p.tahapUmum || []).length ? `<label class="isian">${tr('Tahap (opsional)')} <select name="tahapProyek">${opsiHtml([['', tr('— tanpa tahap —')], ...p.tahapUmum.map(x => [x.id, x.nama])], '')}</select></label>` : '')
+      : p ? `<label class="isian">${tr('Sub-stage')} <select name="sub" required>${opsiHtml([['', tr('— pilih sub-stage —')], ...sub(I.subTerimaMinta(m))], '')}</select></label>`
+        : `<label class="isian">${tr('Jenis rutin (opsional)')} <select name="sub">${opsiHtml([['', tr('— tanpa jenis —')], ...sub(I.jenisTerimaMinta())], '')}</select></label>`;
+    return `<form class="minta-terima" data-form="minta-tim-terima" data-id="${esc(m.id)}" data-oleh="${esc(S.me)}" novalidate>
+      <p class="subjudul">${tr('Terima permintaan')}</p>
+      <div class="dua-isian">
+        <label class="isian">${tr('PIC')} <select name="pic">${anggota.map(id => `<option value="${esc(id)}" ${id === S.me ? 'selected' : ''}>${esc(id === S.me ? tr('Saya ({nama})', { nama: I.orang(id).pendek }) : I.orang(id).pendek)}</option>`).join('')}</select></label>
+        <label class="isian">${tr('Tenggat')} <input type="date" name="due" required value="${esc(m.due ? tglKerja(m.due) : '')}"></label>
+      </div>
+      ${tempat}
+      <div class="kotak-minta-info">${m.proyek && !p ? `<p>${tr('Proyeknya sudah diarsipkan atau dihapus, jadi task-nya dibuat di luar proyek.')}</p>` : ''}
+        <p>${p ? tr('Masuk Antre sebagai task tim {tim} di {proyek}. Hasilnya ditinjau {nama} sebagai peminta.', { tim: esc(I.singkatTim(m.tujuan)), proyek: esc(p.name), nama: nama(m.dari) })
+    : tr('Masuk Antre sebagai task tim {tim}. Hasilnya ditinjau {nama} sebagai peminta.', { tim: esc(I.singkatTim(m.tujuan)), nama: nama(m.dari) })}</p></div>
+      <div class="kartu-minta-tombol">
+        <button class="tombol utama">${tr('Terima, buat task')}</button>
+        <button type="button" class="tombol" data-aksi="minta-dae-tanya" data-id="${esc(m.id)}">${ikon('obrolan', 14)} ${tr('Tanya dulu')}</button>
+        <button type="button" class="tombol" data-aksi="minta-dae-tolak" data-id="${esc(m.id)}">${tr('Tolak')}</button>
+      </div>
+    </form>`;
+  }
+  function kirimTerimaMintaTim(form) {
+    const f = Object.fromEntries(new FormData(form).entries());
+    try {
+      const t = ubahData('terimaMintaTim', { permintaan: form.dataset.id, f: { pic: f.pic, due: f.due, sub: f.sub || '', tahapProyek: f.tahapProyek || '' } });
+      S.pdae = { saring: 'semua', pilih: form.dataset.id };
+      selesaiUbah(tr('{id} dibuat untuk {nama}. {peminta} diberi tahu dan akan meninjau hasilnya.', { id: t.id, nama: I.orang(t.pic).pendek, peminta: I.orang(t.peminta).pendek }));
+    } catch (err) { toast(trPola(err.message), true); }
   }
   const formUtasMintaDae = (m, judul, label, tombol, bantu = '') => `<form data-form="modal" novalidate>
       <h2>${esc(judul)}</h2>
@@ -5766,6 +5864,21 @@
   ];
   const saringMintaDaeDari = m => (I.lihatSemuaMintaDae(S.me) ? (SARING_MINTA_DAE.find(([k, f]) => k !== 'semua' && f(m)) || ['menunggu'])[0] : 'semua');
   const rekapLayananTerbuka = () => S.pdae.tampil === 'rekap' && I.lihatSemuaMintaDae(S.me);
+  /* Dua daftar di halaman Permintaan (2.67.0): terkirim dan masuk menurut tim saya; Manager dan Dev
+     melihat permintaan ke DAE dan permintaan antartim. Bawaannya yang berisi permintaan terpilih,
+     lalu daftar masuk bila ada yang menunggu jawaban saya. */
+  function arahMinta() {
+    if (I.lihatSemuaMintaDae(S.me) && !I.timKu(S.me)) return [['dae', tr('Ke tim DAE'), m => I.mintaKeDae(m)], ['tim', tr('Antartim'), m => !I.mintaKeDae(m)]];
+    const tim = I.timKu(S.me);
+    const masuk = ['masuk', tr('Masuk§minta'), m => I.tujuanMinta(m) === tim], keluar = ['keluar', tr('Terkirim'), m => m.timPeminta === tim || (m.dari === S.me && I.tujuanMinta(m) !== tim)];
+    return tim === I.TIM_DAE ? [masuk, keluar] : [keluar, masuk];
+  }
+  function arahMintaKini() {
+    const semua = arahMinta(), m = S.pdae.pilih ? cariMintaDae(S.pdae.pilih) : null;
+    return semua.find(([k]) => k === S.pdae.arah) || (m && semua.find(([, , f]) => f(m)))
+      || (I.mintaTimMenunggu(S.data, S.me).length && semua.find(([k]) => k === 'masuk'))
+      || semua.find(([, , f]) => I.mintaDaeTerlihat(S.data, S.me).some(f)) || semua[0];
+  }
   const butirUtas = u => `<div class="ini-pesan">${avatar(u.oleh, 'kecil')}<div class="ini-pesan-badan">
       <p class="ini-pesan-kepala"><b>${nama(u.oleh)}</b>${I.orang(u.oleh).peran === 'manager' ? ` <span class="lencana-manager">${tr('Manager')}</span>` : ''}
         <small>${u.jenis === 'tanya' ? tr('bertanya') : u.jenis === 'balas' ? tr('membalas') : u.jenis === 'komentar' ? tr('berkomentar') : tr('catatan')} · ${esc(relatif(u.at))}</small></p>
@@ -5806,8 +5919,15 @@
   // Pertahankan isian saat perubahan ukuran layar atau tarikan data menggambar ulang halaman.
   // Form tetap dibuat ulang agar izin dan daftar tujuan mengikuti data terbaru.
   function pulihkanTerimaMintaDae(lama) {
-    const baru = $('#isi [data-form="minta-dae-terima"]');
+    const baru = $(`#isi [data-form="${lama.dataset.form}"]`);
     if (!baru || baru.dataset.id !== lama.dataset.id || baru.dataset.oleh !== lama.dataset.oleh) return;
+    if (lama.dataset.form === 'minta-tim-terima') {
+      for (const k of ['pic', 'due', 'sub', 'tahapProyek']) {
+        const x = baru.elements[k], y = lama.elements[k];
+        if (x && y && (!x.options || [...x.options].some(o => o.value === y.value))) x.value = y.value;
+      }
+      return;
+    }
     const kotak = $('.pilih-cari', baru), dulu = $('.pilih-cari', lama), dipilih = lama.elements.inisiatif.value;
     const ada = id => I.tujuanMintaDae(S.data).some(x => x.id === id);
     kotak.dataset.semula = ada(dulu.dataset.semula) ? dulu.dataset.semula : '';
@@ -5915,7 +6035,8 @@
     const t = I.taskMintaDae(S.data, m);
     const ini = m.inisiatif ? inisiatifDari(m.inisiatif) : null;
     const bahan = (m.bahan || []).filter(l => tautanAman(l.url));
-    const kelola = I.bolehKelolaMintaDae(S.me) && S.me !== I.DEV;
+    const kelola = I.bolehKelolaMintaDae(S.me, m) && S.me !== I.DEV;
+    const dae = I.mintaKeDae(m), tujuan = esc(I.singkatTim(I.tujuanMinta(m)));
     const tinjau = t ? I.peninjau(t, perIdKini()) : '';
     const peringatan = t && t.status === 'Ditinjau' ? peringatanTinjau(t, perIdKini()) : '';
     const l = I.langkahMintaDae(S.data, m);
@@ -5924,7 +6045,8 @@
     const info = [];
     if (m.status === 'diterima' || m.status === 'selesai') {
       info.push(tr('Diterima {nama} · {waktu}', { nama: nama(m.oleh), waktu: esc(fmtWaktu(m.jawabAt)) }));
-      info.push(t ? tr('Jadi task {id} di inisiatif {ini} · {status} · PIC {pic}', { id: `<button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.id)}</button>`, ini: ini ? esc(ini.nama) : '—', status: esc(tr(t.status)), pic: nama(m.pic) })
+      info.push(t && !dae ? tr('Jadi task {id} · {status} · PIC {pic}', { id: `<button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.id)}</button>`, status: esc(tr(t.status)), pic: nama(m.pic) })
+        : t ? tr('Jadi task {id} di inisiatif {ini} · {status} · PIC {pic}', { id: `<button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.id)}</button>`, ini: ini ? esc(ini.nama) : '—', status: esc(tr(t.status)), pic: nama(m.pic) })
         : tr('Task {id} sudah dihapus.', { id: esc(m.task) }));
       if (t) info.push(tinjau ? (tinjau === m.dari ? tr('Hasilnya ditinjau {nama}, pengirim permintaan; Manager hanya memantau.', { nama: nama(tinjau) }) : tr('Hasilnya ditinjau {nama}, dari tim peminta; Manager hanya memantau.', { nama: nama(tinjau) })) + (m.revisi ? ' ' + tr('Putaran revisi: {n}', { n: m.revisi }) : '') : [peringatan, m.revisi ? tr('Putaran revisi: {n}', { n: m.revisi }) : ''].filter(Boolean).join(' '));
     }
@@ -5934,15 +6056,15 @@
     const utas = m.utas || [];
     const boleLihatUtas = utas.length || I.bolehKomentarMintaDae(m, S.me);
     return `<article class="kartu-minta ${m.status === 'diterima' || m.status === 'selesai' || m.status === 'ditolak' ? 'untuk-tim' : ''}" data-detail="${esc(m.id)}">
-      <p class="kartu-minta-oleh">${avatar(m.dari, 'kecil')}<span>${tr('{siapa} dari {tim} meminta tim DAE', { siapa: `<b>${nama(m.dari)}</b>`, tim: chipTim(m.timPeminta) })} · ${esc(relatif(m.createdAt))}${dicatatOleh(m)}</span><span class="minta-pill">${pillLuarKuota(m)}${pillMintaDae(m)}</span></p>
+      <p class="kartu-minta-oleh">${avatar(m.dari, 'kecil')}<span>${tr('{siapa} dari {tim} meminta tim {tujuan}', { siapa: `<b>${nama(m.dari)}</b>`, tim: chipTim(m.timPeminta), tujuan: dae ? tujuan : chipTim(m.tujuan) })} · ${esc(relatif(m.createdAt))}${dicatatOleh(m)}</span><span class="minta-pill">${pillLuarKuota(m)}${pillMintaDae(m)}</span></p>
       <h3 class="kartu-minta-judul">${esc(m.judul)}</h3>
-      <p class="kartu-minta-meta"><span>${tr('Jenis')} <b>${esc(labelJenis(m.jenis))}</b></span><span>${tr('Dikirim')} <b>${esc(fmtWaktu(m.createdAt))}</b></span>${m.due ? `<span>${tr('Harapan')} <b>${esc(fmtTanggal(m.due))}</b></span>` : ''}</p>
+      <p class="kartu-minta-meta">${dae ? `<span>${tr('Jenis')} <b>${esc(labelJenis(m.jenis))}</b></span>` : ''}<span>${tr('Dikirim')} <b>${esc(fmtWaktu(m.createdAt))}</b></span>${m.due ? `<span>${tr('Harapan')} <b>${esc(fmtTanggal(m.due))}</b></span>` : ''}</p>
       ${p ? `<button type="button" class="kartu-minta-asal" data-aksi="buka-proyek" data-id="${esc(p.id)}"><span class="hint">${tr('Dari')}</span> <b>${esc(p.id)}</b> <span class="kartu-minta-asal-judul">${esc(p.name)}</span> ${keadaan ? chipKeadaan(keadaan) : ''}</button>`
         : `<p class="hint">${m.proyek ? tr('Dari {id} (proyeknya sudah dihapus)', { id: esc(m.proyek) }) : tr('Tidak terkait proyek')}</p>`}
       ${jalurMintaDae(m)}
       <div class="minta-bahan"><p class="sub-kecil">${tr('Kebutuhan')}</p>${m.kebutuhan ? `<p class="kartu-minta-rincian teks-panjang">${teksBertaut(m.kebutuhan)}</p>` : `<p class="hint">${tr('Tidak diisi.')}</p>`}</div>
       ${m.hasil ? `<div class="minta-bahan"><p class="sub-kecil">${tr('Hasil yang diharapkan')}</p><p class="kartu-minta-rincian teks-panjang">${teksBertaut(m.hasil)}</p></div>` : ''}
-      ${bahan.length ? `<div class="minta-bahan"><p class="sub-kecil">${tr('Bahan riset')}</p><div class="ini-pembaruan-chip">${bahan.map(l => `<a class="ini-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ikon('luar', 12)} ${esc(l.label || I.judulTautan(l.url))}</a>`).join('')}</div></div>` : ''}
+      ${bahan.length ? `<div class="minta-bahan"><p class="sub-kecil">${dae ? tr('Bahan riset') : tr('Bahan')}</p><div class="ini-pembaruan-chip">${bahan.map(l => `<a class="ini-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ikon('luar', 12)} ${esc(l.label || I.judulTautan(l.url))}</a>`).join('')}</div></div>` : ''}
       ${boleLihatUtas ? `<div class="minta-bahan"><p class="sub-kecil">${tr('Diskusi')}</p>
         ${utas.length ? `<div class="ini-utas">${utas.map(butirUtas).join('')}</div>` : `<p class="hint">${tr('Belum ada pertanyaan atau komentar.')}</p>`}
         ${I.bolehKomentarMintaDae(m, S.me) ? `<button type="button" class="tautan-kecil" data-aksi="minta-dae-komentar" data-id="${esc(m.id)}">${tr('Tulis komentar')}</button>` : ''}</div>` : ''}
@@ -5951,9 +6073,9 @@
       ${t && (l.kunci === 'ditinjau' || l.kunci === 'selesai') ? `<div class="minta-bahan"><p class="sub-kecil">${tr('Hasil kerja')}</p>${hasilMintaDae(t)}</div>` : ''}
       ${kartuNilaiDae(m)}
       ${pengirim ? `<div class="kartu-minta-tombol">${pengirim}</div>` : ''}
-      ${I.bukaMintaDae(m) ? (kelola ? formTerimaMintaDae(m)
-        : `<div class="kotak-minta-info"><p>${S.me === I.DEV ? tr('Dev hanya melihat. Pilih Lihat sebagai Lead DAE untuk menerima, bertanya, atau menolak.') : I.orang(S.me).peran === 'manager' ? tr('Anda mengawasi permintaan ini. Lead DAE yang menerima, bertanya, atau menolak; Anda boleh berkomentar.')
-          : m.dari === S.me ? (m.status === 'ditanya' ? tr('Lead DAE menunggu balasan Anda sebelum menjawab permintaan ini.') : tr('Menunggu jawaban Lead DAE. Anda diberi tahu begitu permintaannya diterima, ditanya, atau ditolak.')) : tr('Hanya Lead DAE yang menerima, bertanya, atau menolak permintaan ini.')}</p></div>`) : ''}
+      ${I.bukaMintaDae(m) ? (kelola ? (dae ? formTerimaMintaDae(m) : formTerimaMintaTim(m))
+        : `<div class="kotak-minta-info"><p>${S.me === I.DEV ? tr('Dev hanya melihat. Pilih Lihat sebagai Lead {tim} untuk menerima, bertanya, atau menolak.', { tim: tujuan }) : I.orang(S.me).peran === 'manager' ? tr('Anda mengawasi permintaan ini. Lead {tim} yang menerima, bertanya, atau menolak; Anda boleh berkomentar.', { tim: tujuan })
+          : m.dari === S.me ? (m.status === 'ditanya' ? tr('Lead {tim} menunggu balasan Anda sebelum menjawab permintaan ini.', { tim: tujuan }) : tr('Menunggu jawaban Lead {tim}. Anda diberi tahu begitu permintaannya diterima, ditanya, atau ditolak.', { tim: tujuan })) : tr('Hanya Lead {tim} yang menerima, bertanya, atau menolak permintaan ini.', { tim: tujuan })}</p></div>`) : ''}
     </article>`;
   }
   /* Nilai hasil di detail permintaan: angkanya, siapa penilainya, ubah (7 hari), dan riwayatnya. */
@@ -6096,30 +6218,40 @@
   function viewPermintaan() {
     const semuaTim = I.lihatSemuaMintaDae(S.me);
     const rekap = rekapLayananTerbuka();
-    const semua = I.mintaDaeTerlihat(S.data, S.me);
-    const saring = S.pdae.saring || (semuaTim ? 'menunggu' : 'semua');
+    const terlihat = I.mintaDaeTerlihat(S.data, S.me);
+    const arah = arahMintaKini();
+    const semua = terlihat.filter(arah[2]);
+    const daftarDae = arah[0] === 'dae' || (semuaTim && arah[0] === 'masuk');   // daftar kerja Lead DAE: bawaannya yang menunggu
+    const saring = S.pdae.saring || (daftarDae ? 'menunggu' : 'semua');
     const f = (SARING_MINTA_DAE.find(([k]) => k === saring) || SARING_MINTA_DAE[0]);
     const tampil = semua.filter(f[1]);
     const dipilih = tampil.find(m => m.id === S.pdae.pilih) || tampil[0] || null;
     const label = { semua: tr('Semua'), menunggu: tr('Menunggu'), diterima: tr('Diterima'), ditolak: tr('Ditolak') };
+    const keluar = arah[0] === 'keluar';
+    const chip = m => (arah[0] === 'tim' ? `${chipTim(m.timPeminta)} → ${chipTim(m.tujuan)}` : chipTim(keluar ? I.tujuanMinta(m) : m.timPeminta));
     const baris = m => `<button type="button" class="baris ${dipilih && dipilih.id === m.id ? 'dipilih' : ''}" data-aksi="pdae-pilih" data-id="${esc(m.id)}">
         ${pillMintaDae(m)}
         <span class="baris-isi"><span class="baris-judul">${esc(m.judul)}</span>
-          <span class="baris-meta">${semuaTim ? chipTim(m.timPeminta) + ' ' : ''}${pillLuarKuota(m)} ${esc(namaProyekMinta(m))} · ${esc(labelJenis(m.jenis))} · ${esc(relatif(m.createdAt))}</span></span>
-        ${m.due ? `<span class="tenggat">${esc(fmtTanggalPendek(m.due))}</span>` : ''}${avatar(m.dari, 'kecil')}
+          <span class="baris-meta">${chip(m)} ${pillLuarKuota(m)} ${[esc(namaProyekMinta(m)), ...(I.mintaKeDae(m) ? [esc(labelJenis(m.jenis))] : []), esc(relatif(m.createdAt))].join(' · ')}</span></span>
+        ${m.due ? `<span class="tenggat">${esc(fmtTanggalPendek(m.due))}</span>` : ''}${avatar(keluar && m.pic ? m.pic : m.dari, 'kecil')}
       </button>`;
+    const kosong = semua.length ? tr('Tak ada permintaan dengan status ini.')
+      : keluar ? (tombolKirimMinta().length ? tr('Tim Anda belum mengirim permintaan. Tekan {tombol} untuk memulai.', { tombol: tombolKirimMinta()[0][1] }) : tr('Tim Anda belum mengirim permintaan.'))
+        : tr('Belum ada permintaan masuk.');
     return `<div class="judul-halaman"><div><h1>${tr('Permintaan')}</h1>
-        <p>${semuaTim ? tr('Permintaan dari tim lain ke tim DAE. Yang diterima menjadi task DAE di sebuah inisiatif, lalu ditinjau dan dinilai pengirimnya. Manager hanya mengawasi.')
-    : tr('Permintaan tim {tim} ke tim DAE. Hasilnya ditinjau dan dinilai pengirimnya.', { tim: esc(I.singkatTim(I.timPengirimDae(S.me))) })}</p></div>
-        ${semuaTim ? `<div class="segmen" role="group" aria-label="${tr('Tampilan')}">${[['daftar', tr('Daftar')], ['rekap', tr('Rekap KPI')]].map(([k, l]) => `<button type="button" data-aksi="pdae-tampil" data-nilai="${k}" aria-pressed="${(rekap ? 'rekap' : 'daftar') === k}">${l}</button>`).join('')}</div>` : ''}
-        ${rekap ? '' : `<div class="segmen gulir" role="group" aria-label="${tr('Status permintaan')}">${SARING_MINTA_DAE.map(([k, fn]) => `<button type="button" data-aksi="pdae-saring" data-nilai="${k}" aria-pressed="${f[0] === k}">${esc(label[k])} (${semua.filter(fn).length})</button>`).join('')}</div>`}
-        ${labelKirimDae() ? `<button type="button" class="tombol utama" data-aksi="minta-dae">${ikon('serah', 16)} ${labelKirimDae()}</button>` : ''}
-        ${I.bolehAturPetaMintaDae(S.me) ? `<button type="button" class="tombol" data-aksi="pdae-peta">${ikon('atur', 16)} ${tr('Peta jenis → inisiatif')}</button>` : ''}
+        <p>${rekap || arah[0] === 'dae' ? tr('Permintaan dari tim lain ke tim DAE. Yang diterima menjadi task DAE di sebuah inisiatif, lalu ditinjau dan dinilai pengirimnya. Manager hanya mengawasi.')
+    : arah[0] === 'tim' ? tr('Permintaan antartim yang dikirim Lead. Lead tujuan menjawab, pengirimnya meninjau hasilnya. Anda hanya mengawasi.')
+      : tr('Permintaan tim {tim}: yang dikirim ke tim lain dan yang masuk dari tim lain.', { tim: esc(I.singkatTim(I.timKu(S.me))) })}</p></div>
+        ${semuaTim && (daftarDae || rekap) ? `<div class="segmen" role="group" aria-label="${tr('Tampilan')}">${[['daftar', tr('Daftar')], ['rekap', tr('Rekap KPI')]].map(([k, l]) => `<button type="button" data-aksi="pdae-tampil" data-nilai="${k}" aria-pressed="${(rekap ? 'rekap' : 'daftar') === k}">${l}</button>`).join('')}</div>` : ''}
+        ${rekap ? '' : `<div class="segmen" role="group" aria-label="${tr('Arah permintaan')}">${arahMinta().map(([k, l, fn]) => `<button type="button" data-aksi="pdae-arah" data-nilai="${k}" aria-pressed="${arah[0] === k}">${l} (${terlihat.filter(fn).length})</button>`).join('')}</div>`}
+        ${tombolKirimMinta().map(([aksi, l], i) => `<button type="button" class="tombol ${i ? '' : 'utama'}" data-aksi="${aksi}">${ikon('serah', 16)} ${l}</button>`).join('')}
+        ${daftarDae && I.bolehAturPetaMintaDae(S.me) ? `<button type="button" class="tombol" data-aksi="pdae-peta">${ikon('atur', 16)} ${tr('Peta jenis → inisiatif')}</button>` : ''}
       </div>
       ${rekap ? viewRekapLayanan() : `<div class="dua-kolom">
         <div class="kolom-sisi">
-          ${tampil.length ? `<div class="grup">${tampil.map(baris).join('')}</div>` : `<div class="kosong-isi">${semua.length || semuaTim ? tr('Tak ada permintaan dengan status ini.') : tr('Tim Anda belum mengirim permintaan. Tekan Minta ke tim DAE untuk memulai.')}</div>`}
-          <p class="hint" style="margin-top:10px">${tr('Permintaan baru memberi tahu Lead DAE. Yang diterima dikerjakan di inisiatifnya; yang ditolak selalu disertai alasan.')}</p>
+          ${semua.length ? `<div class="segmen kecil gulir saring-minta" role="group" aria-label="${tr('Status permintaan')}">${SARING_MINTA_DAE.map(([k, fn]) => `<button type="button" data-aksi="pdae-saring" data-nilai="${k}" aria-pressed="${f[0] === k}">${esc(label[k])} (${semua.filter(fn).length})</button>`).join('')}</div>` : ''}
+          ${tampil.length ? `<div class="grup">${tampil.map(baris).join('')}</div>` : `<div class="kosong-isi">${kosong}</div>`}
+          <p class="hint" style="margin-top:10px">${tr('Permintaan baru memberi tahu Lead tim tujuan. Yang ditolak selalu disertai alasan.')}</p>
         </div>
         <div class="kolom-utama">${dipilih ? detailMintaDae(dipilih) : `<div class="kosong-isi">${tr('Pilih permintaan untuk melihat rinciannya.')}</div>`}</div>
       </div>`}`;
@@ -6198,7 +6330,7 @@
       I.lihatMintaDae(m, S.me) ? `<button type="button" class="tombol kecil" data-aksi="buka-minta" data-id="${esc(m.id)}">${tr('Buka di Permintaan')}</button>` : '',
     ].join('');
     return `<div class="banner biru banner-minta" role="status">
-      <p>${(v => (m.proyek ? tr('Dari permintaan {id}: {nama} ({tim}) meminta tim DAE untuk {proyek}.', { ...v, proyek: esc(namaProyekMinta(m)) }) : tr('Dari permintaan {id}: {nama} ({tim}) meminta tim DAE, tidak terkait proyek.', v)))({ id: esc(m.id), nama: `<b>${nama(m.dari)}</b>`, tim: esc(I.singkatTim(m.timPeminta)) })} ${pillLuarKuota(m)}</p>
+      <p>${(v => (m.proyek ? tr('Dari permintaan {id}: {nama} ({tim}) meminta tim {tujuan} untuk {proyek}.', { ...v, proyek: esc(namaProyekMinta(m)) }) : tr('Dari permintaan {id}: {nama} ({tim}) meminta tim {tujuan}, tidak terkait proyek.', v)))({ id: esc(m.id), nama: `<b>${nama(m.dari)}</b>`, tim: esc(I.singkatTim(m.timPeminta)), tujuan: esc(I.singkatTim(I.tujuanMinta(m))) })} ${pillLuarKuota(m)}</p>
       <p class="hint">${tinjau ? (tinjau === m.dari ? tr('Hasilnya wajib ditinjau {nama}, pengirim permintaan. Manager hanya memantau.', { nama: nama(tinjau) }) : tr('Hasilnya wajib ditinjau {nama}, dari tim peminta (pengirimnya tak bisa meninjau). Manager hanya memantau.', { nama: nama(tinjau) })) : peringatanTinjau(t, perIdKini())}${m.revisi ? ' ' + tr('Putaran revisi: {n}', { n: m.revisi }) : ''}</p>
       ${tombol ? `<div class="kartu-langkah-tombol">${tombol}</div>` : ''}
     </div>`;
@@ -12400,6 +12532,16 @@
           if (catat) return selesaiUbah(tr('{id} dicatat atas nama {nama}, yang kini diberi tahu. Terima di halaman Permintaan.', { id: x.id, nama: I.orang(x.dari).pendek }));
           return selesaiUbah(tr('Permintaan terkirim ke tim DAE. {nama} diberi tahu.', { nama: I.orang(I.TIM[I.TIM_DAE].lead).pendek }));
         }
+        case 'minta-tim': {
+          if (!f.tujuan) throw new Error('Pilih tim yang diminta.');
+          const dae = f.tujuan === I.TIM_DAE;
+          const isi = { judul: f.judul, kebutuhan: f.kebutuhan, due: f.due, bahan: tautanDariTeks(f.links) };
+          const x = dae ? ubahData('kirimMintaDae', { proyek: f.proyek || '', f: { ...isi, jenis: f.jenis, hasil: f.hasil } })
+            : ubahData('kirimMintaTim', { proyek: f.proyek || '', f: { ...isi, tujuan: f.tujuan } });
+          tutupModal();
+          if (S.view === 'permintaan') S.pdae = { saring: 'semua', pilih: x.id };
+          return selesaiUbah(tr('Permintaan terkirim ke tim {tim}. {nama} diberi tahu.', { tim: I.singkatTim(f.tujuan), nama: I.orang(I.TIM[f.tujuan].lead).pendek }));
+        }
         case 'minta-dae-ubah': {
           ubahData('ubahMintaDae', { permintaan: m.id, f: { proyek: f.proyek || '', judul: f.judul, jenis: f.jenis, kebutuhan: f.kebutuhan, hasil: f.hasil, due: f.due, bahan: tautanDariTeks(f.links) } });
           tutupModal();
@@ -12426,7 +12568,7 @@
         case 'minta-dae-balas': {
           ubahData('balasMintaDae', { permintaan: m.id, teks: f.teks });
           tutupModal();
-          return selesaiUbah(tr('Balasan terkirim. Lead DAE diberi tahu.'));
+          return selesaiUbah(tr('Balasan terkirim. Lead {tim} diberi tahu.', { tim: I.singkatTim(I.tujuanMinta(cariMintaDae(m.id))) }));
         }
         case 'minta-dae-komentar': {
           ubahData('komentariMintaDae', { permintaan: m.id, teks: f.teks });
@@ -13227,6 +13369,8 @@
         break;
       /* Permintaan ke tim DAE (2.46.0). */
       case 'minta-dae': bukaFormMintaDae(d.proyek || ''); break;
+      case 'minta-tim': bukaFormMintaTim(d.proyek || ''); break;
+      case 'pilih-tujuan': pilihTujuanMinta(el); break;
       case 'ini-terima-pilih': pilihIniTerima(el.closest('.pilih-cari'), d.id); break;
       case 'nilai-dae': { const x = cariMintaDae(d.id); if (x && I.bolehNilaiDae(x, S.me, Date.now())) bukaNilaiDae(x); break; }
       case 'setujui-tanpa-nilai': {
@@ -13241,7 +13385,7 @@
       }
       case 'minta-dae-ubah': {
         const x = cariMintaDae(d.id);
-        if (x) bukaModal({ jenis: 'minta-dae-ubah', id: x.id }, formMintaDae(x.proyek, x));
+        if (x) bukaModal({ jenis: 'minta-dae-ubah', id: x.id }, I.mintaKeDae(x) ? formMintaDae(x.proyek, x) : formMintaTim(x.proyek, x));
         break;
       }
       case 'pilih-jenis': {
@@ -13258,7 +13402,7 @@
       }
       case 'minta-dae-balas': {
         const x = cariMintaDae(d.id);
-        if (x) bukaModal({ jenis: 'minta-dae-balas', id: x.id }, formUtasMintaDae(x, tr('Balas pertanyaan'), tr('Balasan'), tr('Kirim balasan'), tr('Lead DAE diberi tahu. Anda juga bisa menyunting permintaannya dengan Sunting.')));
+        if (x) bukaModal({ jenis: 'minta-dae-balas', id: x.id }, formUtasMintaDae(x, tr('Balas pertanyaan'), tr('Balasan'), tr('Kirim balasan'), tr('Lead {tim} diberi tahu. Anda juga bisa menyunting permintaannya dengan Sunting.', { tim: esc(I.singkatTim(I.tujuanMinta(x))) })));
         break;
       }
       case 'minta-dae-komentar': {
@@ -13268,7 +13412,8 @@
       }
       case 'minta-dae-tolak': { const x = cariMintaDae(d.id); if (x) bukaModal({ jenis: 'minta-dae-tolak', id: x.id }, formTolakMintaDae(x)); break; }
       case 'pdae-pilih': S.pdae.pilih = d.id; render(); break;
-      case 'pdae-saring': S.pdae = { ...S.pdae, saring: d.nilai, pilih: '' }; render(); break;
+      case 'pdae-arah': S.pdae = { ...S.pdae, arah: d.nilai, saring: '', pilih: '' }; render(); break;
+      case 'pdae-saring': S.pdae = { ...S.pdae, arah: arahMintaKini()[0], saring: d.nilai, pilih: '' }; render(); break;
       case 'pdae-tampil': S.pdae = { ...S.pdae, tampil: d.nilai, kuartal: '' }; render(); break;
       case 'pdae-kuartal': S.pdae.kuartal = d.nilai; render(); break;
       case 'pdae-salin': salinKeKlip(teksRingkasLayanan(I.rekapLayananDae(S.data, kuartalLayanan().pilih)), '', tr('Ringkasan disalin. Tempel di Cerebrum Center.')); break;
@@ -14090,7 +14235,7 @@
     if (form.dataset.form === 'masuk-dev') { e.preventDefault(); kirimMasukDev(form); return; }
     if (form.dataset.form === 'orang') { e.preventDefault(); kirimOrang(form); return; }
     // PIN profil dan halaman Master (0.14.0).
-    const khusus = { 'ini-tanggap': kirimTanggapan, 'minta-dae-terima': kirimTerimaMintaDae, agenda: kirimAgenda, notulen: kirimNotulen, 'pengingat-agenda': kirimPengingatAgenda, 'pin-profil': kirimPinProfil, 'mst-sub': kirimMasterSub, 'mst-sub-hapus': kirimHapusSub, 'mst-sub-pindah': kirimPindahSub, 'mst-kat': kirimMasterKategori,
+    const khusus = { 'ini-tanggap': kirimTanggapan, 'minta-dae-terima': kirimTerimaMintaDae, 'minta-tim-terima': kirimTerimaMintaTim, agenda: kirimAgenda, notulen: kirimNotulen, 'pengingat-agenda': kirimPengingatAgenda, 'pin-profil': kirimPinProfil, 'mst-sub': kirimMasterSub, 'mst-sub-hapus': kirimHapusSub, 'mst-sub-pindah': kirimPindahSub, 'mst-kat': kirimMasterKategori,
       'mst-tambah': kirimMasterTambah, 'mst-label': kirimMasterLabel, 'mst-pin': kirimFormPin }[form.dataset.form];
     if (khusus) { e.preventDefault(); khusus(form); return; }
     const jenis = form.dataset.form;

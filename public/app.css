@@ -1869,6 +1869,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--garis-2); border-bottom-width: 2
 .calon-tunggu.ikut-fase { border-style: dashed; }
 /* Task di kolom samping (mis. Menunggu tinjauan Anda di Proyek): judul selebar kartu, status,
    tenggat, dan PIC di bawahnya — susunan yang sama dengan di ponsel. */
+.saring-minta { margin-bottom: 10px; }
 .kolom-sisi .baris { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: "isi isi isi isi" "status . orang tenggat"; gap: 8px 10px; padding: 12px 14px; }
 .kolom-sisi .baris > .pill { grid-area: status; min-width: 0; justify-self: start; }
 .kolom-sisi .baris-isi { grid-area: isi; }

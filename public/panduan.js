@@ -59,7 +59,7 @@
       id: 'mulai-menu', peran: 'mulai', judul: 'Peta menu', tujuan: 'Tahu halaman mana untuk apa.',
       langkah: [
         '**Ringkasan**: **Hari Ini** (pekerjaan Anda per tenggat; Lead juga melihat antrean timnya), **Dashboard**, dan **Laporan**.',
-        '**Pekerjaan**, berurutan seperti alurnya: **Rancangan Paket** (target paket) → **Proyek** (ADDIE) → **Task** → **Komunikasi** (utas per task, ruang tim, dan ruang proyek). **Permintaan** berisi permintaan ke tim DAE: tim pengirim melihat permintaan timnya, sedangkan DAE, Manager, dan Dev melihat semuanya. Tim DAE, Manager, dan Dev juga melihat **Pengembangan**.',
+        '**Pekerjaan**, berurutan seperti alurnya: **Rancangan Paket** (target paket) → **Proyek** (ADDIE) → **Task** → **Komunikasi** (utas per task, ruang tim, dan ruang proyek). **Permintaan** berisi permintaan antartim: yang **Terkirim** dari tim Anda dan yang **Masuk** ke tim Anda; Manager dan Dev melihat semuanya. Tim DAE, Manager, dan Dev juga melihat **Pengembangan**.',
         '**Task** satu halaman dengan lima tampilan. Deretan ikon di atas daftar menggantinya: Daftar, Kanban, Per orang, Timeline, dan **Kalender tim** (tenggat task, acara bersama, dan pendaftaran paket). Saringannya berlaku di semua tampilan.',
         'Yang terlihat mengikuti peran: **Staff** melihat task-nya sendiri, **Lead** juga task timnya (**Tim saya**), dan **Manager** juga para Lead serta seluruh divisi (**Semua**).',
         '**Ruang Saya**: **Kalender Saya** (agenda pribadi dan acara yang Anda ikuti), Link Saya (termasuk tautan tim), Catatan Saya, dan **Rekap Saya** (apa yang sudah Anda kerjakan per periode).',
@@ -268,7 +268,7 @@
     {
       id: 'staff-minta-dae', peran: 'staff', judul: 'Meminta tim DAE membangun sesuatu', tujuan: 'Mengirim permintaan ke tim DAE, dengan atau tanpa proyek, lalu meninjau dan menilai hasilnya.',
       langkah: [
-        'Tekan **Minta ke tim DAE** di **Ruang Saya**, di halaman **Permintaan**, atau di bawah judul proyek. Semua anggota RAD, LNA, dan CLO bisa mengirim; anggota DAE membuat task biasa, dan Manager hanya mengawasi. Permintaan yang Anda sampaikan lewat chat atau rapat bisa dicatat Lead DAE atas nama Anda: Anda diberi tahu, dan tetap Anda yang meninjau serta menilai hasilnya.',
+        'Tekan **Minta ke tim DAE** di **Ruang Saya**, di halaman **Permintaan**, atau di bawah judul proyek. Semua anggota RAD, LNA, dan CLO bisa mengirim (bagi Lead tombolnya **Minta ke tim lain**, lalu pilih DAE); anggota DAE membuat task biasa, dan Manager hanya mengawasi. Permintaan yang Anda sampaikan lewat chat atau rapat bisa dicatat Lead DAE atas nama Anda: Anda diberi tahu, dan tetap Anda yang meninjau serta menilai hasilnya.',
         'Isi **Yang diminta**. **Proyek** boleh dibiarkan **Tidak terkait proyek**; daftarnya hanya proyek yang punya task tim Anda. Pilih **Jenis**, tulis **Kebutuhan**, dan kalau perlu **Hasil yang diharapkan** (acuan Anda saat menilai), **Bahan riset** satu per baris ("Judul | https://…"), serta **Tenggat yang diharapkan**. Jenis menentukan inisiatif tujuan di DAE; Lead DAE bisa menggantinya.',
         'Permintaan belum jadi task. Lead DAE diberi tahu, lalu **menerima** (jadi task DAE di sebuah inisiatif), **bertanya** (statusnya **Ditanya** sampai Anda membalas; Anda juga bisa **Sunting** permintaannya), atau **menolak** dengan alasan.',
         'Statusnya ada di halaman **Permintaan**, yang berisi permintaan tim Anda, dan di blok **Permintaan ke tim lain** pada halaman proyeknya kalau proyek dipilih: Dikirim → Diterima → Dikerjakan → Ditinjau → Selesai, ditambah Ditanya, Revisi, atau Ditolak, lengkap dengan PIC DAE, tenggat, dan inisiatifnya.',
@@ -297,6 +297,25 @@
         'Ada beberapa? Tekan **Setujui beberapa task** di **Hari Ini** atau **Task**, buka **Lihat hasil kerja**, centang yang sudah diperiksa, lalu setujui sekaligus. Daftarnya hanya task rutin buatan tim Anda; task proyek tetap ditinjau satu per satu.',
         'Kalau staff mengisi tanggal pengerjaan, tanggal itu tampil bersama tanggal pengajuannya. Tepat waktu atau tidaknya dihitung dari tanggal pengajuan.',
         'Tidak ikut ditinjau: task harian **R3**, task rutin yang Anda berikan ke staff, dan task Anda sendiri. Kalau Lead tidak aktif, yang meninjau Manager.',
+      ],
+    },
+    {
+      id: 'lead-minta-tim', peran: 'lead', judul: 'Meminta kerjaan ke tim lain', tujuan: 'Mengirim permintaan ke tim mana pun tanpa task atau proyek dasar, lalu meninjau hasilnya.',
+      langkah: [
+        'Tekan **Minta ke tim lain** di **Ruang Saya**, di halaman **Permintaan**, atau di bawah judul proyek. Khusus Lead. Staff bisa meminta lewat Anda, atau memakai permintaan lanjutan dari task-nya.',
+        'Pilih **Ke tim**, lalu isi **Yang diminta**, **Kebutuhan**, dan **Tenggat yang diharapkan** (wajib). **Proyek** dan **Bahan** boleh kosong. Kalau memilih DAE, isi juga **Jenis**; permintaannya memakai kuota DAE dan Anda nilai setelah selesai.',
+        'Permintaan ditujukan ke tim, bukan orang. Lead tim itu diberi tahu, lalu **menerima** dan memilih PIC-nya, **bertanya**, atau **menolak** dengan alasan. Tenggatnya bisa ia ubah saat menerima.',
+        'Ikuti statusnya di **Permintaan → Terkirim**. Selama belum dijawab Anda bisa **Sunting**.',
+        'Hasilnya **Anda yang meninjau**: **Setujui** atau **Kembalikan untuk revisi**. PIC wajib mengisi output sebelum mengajukan. Perpanjangan tenggatnya juga Anda yang memutuskan. Manager hanya memantau.',
+      ],
+    },
+    {
+      id: 'lead-terima-tim', peran: 'lead', judul: 'Menjawab permintaan dari tim lain', tujuan: 'Menerima, bertanya, atau menolak permintaan yang masuk ke tim Anda.',
+      langkah: [
+        'Permintaan baru masuk lonceng, **Hari Ini**, dan lencana **Permintaan**. Buka **Permintaan → Masuk**, lalu pilih permintaannya.',
+        '**Terima, buat task**: pilih **PIC** dari tim Anda dan periksa **Tenggat**. Kalau permintaannya terkait proyek, pilih sub-stage milik tim Anda; kalau tidak, jenis rutinnya opsional. Task masuk Antre.',
+        '**Tanya dulu** kalau kebutuhannya belum jelas; pengirim diberi tahu dan membalas di permintaan itu. **Tolak** wajib disertai alasan.',
+        'Hasilnya ditinjau pengirim permintaan, bukan Anda. Menghapus task-nya mengembalikan permintaan ke Menunggu.',
       ],
     },
     {
@@ -468,7 +487,7 @@
     {
       id: 'manager-minta-dae', peran: 'manager', judul: 'Mengawasi permintaan ke tim DAE', tujuan: 'Melihat permintaan lintas tim ke DAE tanpa menjadi gerbangnya.',
       langkah: [
-        'Buka **Permintaan** untuk melihat semua permintaan ke tim DAE: siapa yang meminta, dari proyek mana (kalau ada), jenisnya, dan statusnya. **Rekap KPI** di atas daftar merangkum nilai layanan DAE per kuartal, dengan **Salin ringkasan** untuk Cerebrum Center. Di halaman proyek, blok **Permintaan ke tim lain** menampilkan langkahnya.',
+        'Buka **Permintaan** untuk melihat semua permintaan ke tim DAE (permintaan antartim lain ada di **Antartim**): siapa yang meminta, dari proyek mana (kalau ada), jenisnya, dan statusnya. **Rekap KPI** di atas daftar merangkum nilai layanan DAE per kuartal, dengan **Salin ringkasan** untuk Cerebrum Center. Di halaman proyek, blok **Permintaan ke tim lain** menampilkan langkahnya.',
         'Anda bisa **Tulis komentar** di permintaan mana pun, juga sesudah diterima. Komentar tidak mengubah status, dan pengirim serta Lead DAE diberi tahu.',
         'Anda **tidak** menerima, bertanya, menolak, meninjau, atau menilai: Lead DAE menjawab permintaan, dan hasil kerja DAE ditinjau pengirim permintaannya (Lead tim peminta bila pengirimnya tak aktif). Izin menerima dan memetakan tidak pernah berlaku bagi Anda, berapa pun yang dicentang di **Panel Dev → Izin**. Hasil yang belum punya peninjau aktif muncul di **Hari Ini** Anda sebagai **Menunggu peninjau · dipantau**, hanya untuk dilihat.',
       ],
@@ -504,8 +523,9 @@
     ['Task turunan', 'Bagian pekerjaan yang dibuat Lead di bawah task yang ia pegang, untuk staff timnya atau untuk dirinya sendiri (dulu disebut task anak). Tampil menjorok di bawah induknya; yang dipegang staff ditinjau Lead itu. Induknya baru bisa diajukan setelah semua turunannya selesai.'],
     ['Syarat ajukan', 'Syarat sebelum task proyek diajukan: output, ceklis, task turunan (kalau ada), task yang ditunggu sudah diajukan, tertahan, atau selesai, dan tidak tertahan.'],
     ['Serah-terima', 'Task yang diatur menunggu task lain, juga dari tim lain. Begitu task yang ditunggu diajukan untuk ditinjau atau ditandai tertahan, task berikutnya sudah bisa mulai sejajar; E12 tetap menunggu semuanya disetujui.'],
-    ['Peninjau', 'Yang menyetujui task proyek: Lead untuk task staff-nya (termasuk task turunan), Manager untuk task Lead dan kode bertanda Manager. Task hasil permintaan ke tim DAE ditinjau pengirim permintaannya (cadangannya Lead tim peminta, lalu anggota aktif lain tim itu); Manager hanya memantau.'],
+    ['Peninjau', 'Yang menyetujui task proyek: Lead untuk task staff-nya (termasuk task turunan), Manager untuk task Lead dan kode bertanda Manager. Task hasil permintaan ke tim DAE atau antartim ditinjau pengirim permintaannya (cadangannya Lead tim peminta, lalu anggota aktif lain tim itu); Manager hanya memantau.'],
     ['Permintaan ke tim DAE', 'Permintaan dari anggota tim lain (lewat **Minta ke tim DAE**, atau dicatat Lead DAE atas nama mereka), dengan atau tanpa proyek, agar DAE membangun generator, dashboard, otomasi, atau lainnya. Lead DAE menerimanya jadi task di sebuah inisiatif, bertanya, atau menolak; hasilnya ditinjau dan dinilai pengirim. Dikelola di halaman **Permintaan**; Manager hanya mengawasi.'],
+    ['Permintaan antartim', 'Permintaan dari seorang Lead ke tim RAD, LNA, atau CLO lewat **Minta ke tim lain**, tanpa perlu task atau proyek dasar. Lead tim tujuan memilih PIC-nya, dan pengirim meninjau hasilnya. Tanpa kuota dan penilaian.'],
     ['KPI Layanan', 'Rata-rata nilai tim peminta atas hasil permintaan ke tim DAE dalam satu kuartal, dibandingkan target 8. Dihitung untuk permintaan yang disetujui mulai 1 Januari 2027, dan tampil di **Permintaan → Rekap KPI**.'],
     ['Jalur', '**Proyek** (ADDIE per tim), **rutin** (kode R), atau **lepas** (kode ADDIE di luar proyek, warisan v1). Di form Tambah task dipilih lewat **Task ini untuk apa?**, ditambah **Pembaruan** untuk pembaruan inisiatif atau proyek (tim DAE dan Manager).'],
     ['Fase', 'A Analysis, D Design, V Development (kodenya DV), I Implementation, E Evaluation, dijalankan tiap tim di proyek. Task sefase dalam satu tim dikerjakan bersamaan; fase berikutnya menunggu fase sebelumnya tim itu selesai.'],

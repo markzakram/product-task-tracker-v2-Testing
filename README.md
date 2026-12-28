@@ -1008,6 +1008,7 @@ Paket, Task, Pengaturan, Halaman, Ruang Saya) dengan kolom Manager, Lead, dan St
   | Membuka Riwayat Aktivitas | Manager |
   | Mengelola Inisiatif (sementara hanya tim DAE) | Lead, Manager |
   | Menerima, bertanya, dan menolak permintaan ke tim DAE, serta mencatatnya atas nama tim lain (2.65.0); mengatur peta jenis → inisiatif (2.46.0; hanya anggota DAE) | Lead |
+  | Mengirim permintaan ke tim RAD, LNA, atau CLO dan menjawab yang masuk ke timnya (2.67.0; tetap) | Lead |
   | Membuat acara bersama: mengundang peserta, atau membukanya untuk semua (2.33.0) | Staff, Lead, Manager |
 
 - **Tetap** (tampil abu-abu, tak bisa dicentang): yang ditentukan struktur tim dan alur
@@ -1565,6 +1566,33 @@ Aturannya `Inti.kirimMintaDae`, `ubahMintaDae`, `terimaMintaDae`, `tolakMintaDae
 `test/permintaan-dae.test.js` (aturan, transisi, izin, notifikasi, data contoh, skema, dan jalur
 server data real). Panduan: **Meminta tim DAE membangun sesuatu** (Staff), **Menerima permintaan
 ke tim DAE** (Lead), **Mengawasi permintaan ke tim DAE** (Manager).
+
+### Minta ke tim lain (2.67.0)
+
+Permintaan user: Lead perlu meminta kerjaan ke tim lain tanpa task atau proyek dasar. Rancangan
+disetujui lewat pratinjau, dengan pengirim **khusus Lead**.
+
+- **Mengirim.** **Minta ke tim lain** di Ruang Saya, halaman Permintaan, detail proyek, dan Ctrl+K.
+  Tujuannya RAD, LNA, atau CLO selain tim sendiri yang Lead-nya aktif; Lead RAD, LNA, dan CLO juga
+  bisa memilih DAE, yang lalu mengikuti alur DAE di atas (jenis, kuota, penilaian). Isian: yang
+  diminta, kebutuhan, **tenggat (wajib, hari kerja)**, proyek (opsional), dan bahan. Staff tetap punya
+  Minta ke tim DAE dan permintaan lanjutan dari task-nya.
+- **Menjawab.** Hanya Lead tim tujuan. **Terima** membuat task Antre untuk PIC dari timnya; tenggatnya
+  boleh diubah. Di luar proyek task-nya rutin dengan jenis opsional. Di proyek ADDIE sub-stage milik tim
+  tujuan wajib dipilih (yang direview Manager tidak ditawarkan), di Proyek umum tahapnya opsional.
+  Proyek yang keburu diarsipkan atau dihapus: task dibuat di luar proyek. **Tanya dulu** dan **Tolak**
+  sama dengan permintaan ke DAE.
+- **Meninjau.** Pengirim, dengan cadangan yang sama seperti hasil DAE (Lead tim peminta, lalu anggota
+  aktif lain). Output wajib. Perpanjangan tenggat juga diputuskan pengirim. Manager hanya memantau.
+- **Melihat.** Anggota tim pengirim dan tim tujuan, Manager, dan Dev. Halaman Permintaan terbagi
+  **Terkirim** dan **Masuk** (Manager dan Dev: **Ke tim DAE** dan **Antartim**).
+- **Data.** Satu koleksi dengan permintaan DAE (`permintaanDae`), dibedakan `m.tujuan` (kode tim;
+  kosong = DAE) dan nomor `MTM-nnn`. Tanpa migrasi. Kuota, penilaian, dan Rekap KPI menyaring yang ke DAE.
+
+Aturannya `Inti.kirimMintaTim`, `terimaMintaTim`, `bolehMintaTim`, `tujuanMintaTim`,
+`mintaTimMenunggu`; tolak, tanya, balas, sunting, dan komentar memakai aksi `*MintaDae` yang sama.
+Diuji di `test/permintaan-tim.test.js`. Panduan: **Meminta kerjaan ke tim lain** dan **Menjawab
+permintaan dari tim lain** (Lead).
 
 ### Layanan permintaan DAE: penilaian, kuota, dan Rekap KPI (2.64.0)
 

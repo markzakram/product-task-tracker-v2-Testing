@@ -1,5 +1,22 @@
 # Changelog — ProductTrack v2
 
+## 2.67.0 — Minta ke tim lain: Lead meminta tim mana pun tanpa task dasar (2026-12-28)
+
+Permintaan user: Lead (mis. Lead LNA) perlu meminta kerjaan ke tim lain walau belum ada task atau
+proyek yang jadi dasarnya. Dulu hanya bisa ke DAE, atau lewat permintaan lanjutan dari sebuah task.
+
+- **Minta ke tim lain** untuk semua Lead, di Ruang Saya, halaman Permintaan, detail proyek, dan
+  Ctrl+K. Satu form untuk RAD, LNA, CLO, dan DAE; proyek opsional. Bagi Lead RAD, LNA, dan CLO tombol
+  ini menggantikan Minta ke tim DAE. Staff tetap memakai **Minta ke tim DAE**.
+- **Ditujukan ke tim, bukan orang.** Lead tim tujuan menerima dan memilih PIC, bertanya dulu, atau
+  menolak dengan alasan. **Tenggat wajib** diisi pengirim; Lead tujuan boleh mengubahnya.
+- **Pengirim meninjau hasilnya**, dan output wajib diisi sebelum diajukan. Manager hanya memantau.
+- **Halaman Permintaan** kini terbagi **Terkirim** dan **Masuk**. Manager dan Dev: **Ke tim DAE** dan
+  **Antartim**. Permintaan masuk yang menunggu dihitung di lencana dan Hari Ini.
+- **Layanan DAE tidak berubah:** kuota, jenis, inisiatif, penilaian, dan Rekap KPI hanya menghitung
+  permintaan ke DAE.
+- Tanpa migrasi. Permintaan lama tetap permintaan ke DAE.
+
 ## 2.66.0 — Task rutin buatan staff ditinjau Lead-nya (2026-12-28)
 
 Permintaan user: anggota boleh membuat task sendiri dulu, tapi ujungnya tetap ditinjau Lead. Task
