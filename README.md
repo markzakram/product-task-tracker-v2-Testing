@@ -1569,6 +1569,11 @@ ke tim DAE** (Lead), **Mengawasi permintaan ke tim DAE** (Manager).
 
 ### Pembaruan 2027 (2.69.0, branch `fitur/pembaruan-2027`)
 
+Pratinjau untuk orang di jaringan lain: `npm run pratinjau:online` menyusun folder di luar repo:
+situs mandiri berisi data contoh dan berkode akses, tanpa kredensial. Unggah hanya lewat `unggah.js` di folder itu,
+yang menolak proyek selain `producttrack-pratinjau`. Jangan menjalankan `vercel` dari dalam repo ini: tujuannya
+situs ProductTrack asli.
+
 Pratinjau: `npm run pratinjau`, lalu buka `http://127.0.0.1:4127/lihat/nynda` (ganti nama untuk melihat
 sebagai orang lain). Server ini hanya memuat data contoh dan tidak membaca `.env` atau `credentials.json`.
 
@@ -1586,8 +1591,8 @@ sebagai orang lain). Server ini hanya memuat data contoh dan tidak membaca `.env
 - **Serah terima** (`masihMenahan`): E1, E2, E3 menahan langkah berikutnya sampai disetujui, bukan sekadar diajukan.
 - **Tanggal mulai** memakai kolom `start` yang sudah ada di tab tasks. Tanpa migrasi.
 - **Libur** (`I.LIBUR`) berisi 2027 saja dan belum dipakai menghitung hari kerja.
-- **KPI** (`I.hitungKpi`, `I.ATURAN_KPI`) masih contoh. Perubahan target dan bobot di layar tidak disimpan.
-  Staff melihat miliknya, Lead melihat timnya, Manager melihat semua.
+- **KPI** terkunci (**Segera hadir**) lewat `segera: true` di `HALAMAN` (`public/app.js`). Rumusnya
+  (`I.hitungKpi`, `I.ATURAN_KPI`) masih contoh; hapus penanda itu setelah rumus resmi dipasang.
 
 ### Minta ke tim lain (2.67.0)
 

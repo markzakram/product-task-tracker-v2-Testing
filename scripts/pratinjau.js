@@ -78,7 +78,8 @@ function dataPratinjau() {
   return { data, acara: demo.acara || [] };
 }
 
-const palsu = sheetPalsu([{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }], { email: 'contoh@contoh.iam.gserviceaccount.com' });
+const TABS = [{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }];
+const palsu = sheetPalsu(TABS, { email: 'contoh@contoh.iam.gserviceaccount.com' });
 sheet.klien = async () => palsu.k;
 
 const panggil = (cookie, action, ...args) => new Promise((ok, gagal) => {
@@ -92,6 +93,7 @@ const masuk = async orang => kue(await panggil(kue(await panggil(null, 'masuk', 
 const JENIS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' };
 const PUBLIK = path.join(AKAR, 'public');
 const ALUR = new Map();
+const rpcBeralur = require('./_alur-contoh')(rpc, ALUR);
 
 async function layani(req, res) {
   const u = new URL(req.url, 'http://127.0.0.1');
@@ -106,18 +108,7 @@ async function layani(req, res) {
     const potong = [];
     for await (const c of req) potong.push(c);
     req.body = potong.length ? JSON.parse(Buffer.concat(potong).toString('utf8')) : undefined;
-    // Tab contoh tak punya kolom alur (data real menyimpannya di jurnal), jadi dipasang lagi di sini.
-    if (req.body && req.body.action === 'muatContoh') {
-      const kirim = res.end.bind(res);
-      res.end = t => {
-        try {
-          const j = JSON.parse(t), isi = (j.data && j.data.tasks) || (j.result && j.result.data && j.result.data.tasks) || [];
-          for (const x of isi) if (ALUR.has(x.id)) x.alur = ALUR.get(x.id);
-          return kirim(JSON.stringify(j));
-        } catch { return kirim(t); }
-      };
-    }
-    return rpc(req, res);
+    return rpcBeralur(req, res);
   }
   let f = path.join(PUBLIK, path.normalize(decodeURIComponent(u.pathname)));
   if (!f.startsWith(PUBLIK) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUBLIK, 'index.html');
@@ -126,16 +117,22 @@ async function layani(req, res) {
   return fs.createReadStream(f).pipe(res);
 }
 
-async function mulai() {
+/* Mengisi spreadsheet tiruan; isinya juga dipakai pratinjau-online.js. */
+async function siapkanData() {
   const { data, acara } = dataPratinjau();
   for (const t of data.tasks) if (t.alur) ALUR.set(t.id, t.alur);
   const k = await sheet.klien();
   const id = process.env.SPREADSHEET_ID;
   await sheet.tulisContoh(k, id, urai(data), { sumber: 'Pratinjau (data contoh)' });
   for (const a of acara) await sheet.tulisAgenda(k, id, a, true);
+  return { tabs: TABS, alur: [...ALUR] };
+}
+
+async function mulai() {
+  await siapkanData();
   http.createServer((req, res) => layani(req, res).catch(e => { res.statusCode = 500; res.end(String(e && e.message)); }))
     .listen(PORT, '127.0.0.1', () => console.log(`Pratinjau data contoh: http://127.0.0.1:${PORT}/lihat/nynda`));
 }
 
 if (require.main === module) mulai().catch(e => { console.error(e); process.exit(1); });
-module.exports = { dataPratinjau };
+module.exports = { dataPratinjau, siapkanData };

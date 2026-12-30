@@ -250,7 +250,7 @@
     { grup: 'Ruang Saya', id: 'link', judul: 'Link Saya', ikon: 'penanda' },
     { grup: 'Ruang Saya', id: 'catatan', judul: 'Catatan Saya', ikon: 'catatan' },
     { grup: 'Ruang Saya', id: 'rekap', judul: 'Rekap Saya', ikon: 'papanKlip' },
-    { grup: 'Ruang Saya', id: 'kpi', judul: 'KPI', ikon: 'grafik', boleh: () => S.me !== I.DEV },
+    { grup: 'Ruang Saya', id: 'kpi', judul: 'KPI', ikon: 'grafik', segera: true, boleh: () => S.me !== I.DEV },
     { grup: 'Manajer', id: 'riwayat', judul: 'Riwayat Aktivitas', ikon: 'riwayat', izin: 'halaman.riwayat' },
     { grup: 'Manajer', id: 'master', judul: 'Master', ikon: 'atur', izin: 'master.ubah' },
     { grup: 'Bantuan', id: 'panduan', judul: 'Panduan', ikon: 'buku' },
@@ -2024,7 +2024,7 @@
         const isi = HALAMAN.filter(h => h.grup === g && halamanBoleh(h.id));
         if (!isi.length) return '';
         return `<div class="nav-grup"><p class="nav-grup-judul">${tr(g)}</p>${isi.map(h => `
-          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${halamanAktif() === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}${g === 'Ruang Saya' ? tombolKirimMinta().map(([aksi, label]) => `
+          <button type="button" class="nav-item" data-aksi="ke" data-view="${h.id}" ${halamanAktif() === h.id ? 'aria-current="page"' : ''}>${ikon(h.ikon)}<span>${tr(h.judul)}</span>${h.segera ? `<small class="nav-segera">${ikon('gembok', 12)}${tr('Segera')}</small>` : lencanaHtml(h.id, lencana[h.id])}</button>`).join('')}${g === 'Ruang Saya' ? tombolKirimMinta().map(([aksi, label]) => `
           <button type="button" class="nav-item nav-aksi" data-aksi="${aksi}">${ikon('tambah')}<span>${label}</span></button>`).join('') : ''}</div>`;
       }).join('')}</nav>
       <div class="samping-kaki">
@@ -4782,7 +4782,11 @@
     return I.hitungKpi(r.butir, S.kpi.aturan);
   }
   const angkaKpi = (n, satuan) => (n === null ? '—' : `${n.toLocaleString(B.lokal(), { maximumFractionDigits: 1 })}${satuan === '%' ? '%' : ''}`);
+  /* Terkunci sampai rumus resminya diterima (keputusan user): hapus `segera` di HALAMAN untuk membuka. */
+  const segeraHadir = (judul, isi) => `<div class="judul-halaman"><div><h1>${tr(judul)}</h1></div></div>
+      <section class="kartu-polos segera-hadir">${ikon('gembok', 30)}<h2>${tr('Segera hadir')}</h2><p>${tr(isi)}</p></section>`;
   function viewKpi() {
+    if (HALAMAN.find(h => h.id === 'kpi').segera) return segeraHadir('KPI', 'Halaman ini dibuka setelah rumus KPI resmi per orang ditetapkan. Belum ada nilai yang dihitung atau dipakai menilai.');
     const K = S.kpi;
     const daftar = orangKpi();
     const id = daftar.some(o => o.id === K.orang) ? K.orang : (daftar.find(o => o.id === S.me) || daftar[0] || {}).id;

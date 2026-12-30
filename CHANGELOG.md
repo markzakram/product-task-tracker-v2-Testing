@@ -1,9 +1,9 @@
 # Changelog — ProductTrack v2
 
-## 2.69.0 — Pembaruan 2027 dari Manager, untuk ditinjau (belum dirilis)
+## 2.69.0 — Pembaruan 2027 dari Manager
 
-Sepuluh masukan lisan Manager, dikerjakan di branch `fitur/pembaruan-2027` supaya bisa dilihat
-sekaligus tanpa mengubah `main`. Buka dengan `npm run pratinjau` (hanya data contoh).
+Sepuluh masukan lisan Manager, ditinjau lebih dulu lewat pratinjau (`npm run pratinjau`, hanya data
+contoh). Rumus KPI per orang dan rincian riset/mapping menyusul.
 
 - **Istilah ADDIE hilang dari tampilan.** Tahapnya kini Riset, Rancangan, Produksi, Tayang, dan QC.
   Kode jenis pekerjaan (DV1, E1, dst.) dan datanya tidak berubah.
@@ -38,6 +38,8 @@ sekaligus tanpa mengubah `main`. Buka dengan `npm run pratinjau` (hanya data con
   - **Dashboard**: task aktif per tim dan **Kemajuan proyek** menggantikan hitungan per tahap.
   - **Laporan** tidak lagi memuat perpindahan tahap; siklus baru tetap ditulis.
   - **Pengembangan** meletakkan tandanya sebaris, dan saringan **Permintaan** tidak lagi terpotong.
+- **Pratinjau online** (`npm run pratinjau:online`) menyusun situs mandiri berisi data contoh dan berkode
+  akses, untuk ditunjukkan ke orang di jaringan lain. Skripnya tidak mengunggah apa pun.
 - **Task hanya menampilkan task utama.** Turunan dibuka lewat "n/m turunan selesai". Kolom PIC memuat
   orang dan timnya, dan ada kolom Hasil. Turunan milik sendiri tetap tampil di cakupan Saya.
 - **Tiga tanggal:** Mulai, Tenggat, Selesai. Tanggal mulai bisa diisi di semua form task.
@@ -49,7 +51,7 @@ sekaligus tanpa mengubah `main`. Buka dengan `npm run pratinjau` (hanya data con
   (E4–E6), hanya diingatkan.
 - **Kalender 2027:** libur nasional dan cuti bersama (SKB 3 Menteri) serta tampilan Setahun. Baru
   ditampilkan; hitungan tenggat dan keterlambatan belum berubah.
-- **Halaman KPI (contoh).** Rumus, target, dan bobotnya sementara, menunggu rumus resmi per orang.
+- **KPI** tampil di menu tetapi terkunci (**Segera hadir**) sampai rumus resmi per orang ditetapkan.
 - Rancangan tetap dibuat Manager dan Lead. Tanpa migrasi.
 
 ## 2.68.0 — Usulan PIC di Minta ke tim lain (2026-12-28)

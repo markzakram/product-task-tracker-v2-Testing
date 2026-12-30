@@ -7,6 +7,7 @@
     "start": "node server.js",
     "dev": "node scripts/dev.js",
     "pratinjau": "node scripts/pratinjau.js",
+    "pratinjau:online": "node scripts/pratinjau-online.js",
     "test": "node --test \"test/*.test.js\"",
     "impor:v1": "node scripts/impor-v1.js",
     "mysql:cek": "node scripts/mysql.js cek",

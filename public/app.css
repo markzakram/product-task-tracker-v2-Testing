@@ -3015,6 +3015,10 @@ button.rkp-orang-baris:hover { background: var(--dasar); }
 .rantai-pic { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: calc(13px * var(--skala-huruf)); }
 .rantai-hasil { font-size: calc(13px * var(--skala-huruf)); overflow-wrap: anywhere; }
 .rantai-akhir { margin: 0; padding: 12px 18px; font-size: calc(13px * var(--skala-huruf)); }
+.nav-segera { display: inline-flex; align-items: center; gap: 4px; color: var(--redup); font-size: calc(11px * var(--skala-huruf)); font-weight: 500; }
+.segera-hadir { display: grid; justify-items: center; gap: 8px; padding: 56px 20px; text-align: center; color: var(--redup); }
+.segera-hadir h2 { margin: 4px 0 0; color: var(--tinta); font-size: calc(20px * var(--skala-huruf)); }
+.segera-hadir p { margin: 0; max-width: 46ch; }
 .kpi-utama { display: grid; gap: 12px; margin-bottom: 14px; }
 .kpi-skor { display: flex; align-items: baseline; gap: 10px; }
 .kpi-skor b { font-size: calc(36px * var(--skala-huruf)); line-height: 1; font-variant-numeric: tabular-nums; }

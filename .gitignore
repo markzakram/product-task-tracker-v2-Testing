@@ -32,3 +32,9 @@ agen/laporan/
 # Salinan data dan laporan migrasi berisi data tim/PIN hash; jangan masuk Git.
 db/backups/
 db/laporan-migrasi/
+
+# Situs pratinjau yang disusun npm run pratinjau:online (memuat kode akses dan kunci sesi)
+pratinjau-online/
+
+.vercel
+.env*
