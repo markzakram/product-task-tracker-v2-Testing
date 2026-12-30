@@ -12,7 +12,7 @@ const data = (projects = [proyek()]) => ({ tasks: [], projects, log: [], package
 const baru = (d, sub, pic, me = 'nynda') => I.taskBaru(d, { title: sub + ' uji', project: 'PRJ-1', sub, pic }, me, WAKTU, HARI);
 const jenis = (xs) => xs.map(x => `${x.jenis}:${x.t.sub}`).sort();
 
-test('bawaan fleksibel: Development boleh mulai selagi Analysis dan gerbang Manager belum selesai; keduanya jadi pengingat', () => {
+test('bawaan fleksibel: Produksi boleh mulai selagi Riset dan gerbang Manager belum selesai; keduanya jadi pengingat', () => {
   const d = data();
   const a1 = baru(d, 'A1', 'nynda');
   const a2 = baru(d, 'A2', 'uma', 'andika');
@@ -54,14 +54,14 @@ test('proyek yang diketatkan: fase dan gerbang kembali menahan; hanya Lead atau 
   baru(d, 'A2', 'uma', 'andika');
   const dv1 = baru(d, 'DV1', 'uma', 'andika');
   const p = d.projects[0];
-  assert.throws(() => I.aturUrutanProyek(d, p, true, 'uma', WAKTU), /Hanya Lead atau Manager yang mengatur urutan ADDIE proyek/);
+  assert.throws(() => I.aturUrutanProyek(d, p, true, 'uma', WAKTU), /Hanya Lead atau Manager yang mengatur urutan proyek/);
   I.aturUrutanProyek(d, p, true, 'andika', WAKTU + 1);
   assert.equal(p.ketat, true);
   assert.match(d.log[0].detail, /diketatkan/);
   const perId = () => I.indeks(d);
   assert.deepEqual(I.depsBelum(dv1, perId()).map(x => x.sub).sort(), ['A1', 'A2']);
   assert.deepEqual(I.pengingatFase(dv1, perId()), []);
-  assert.match(I.alasanTunggu(dv1, perId()), new RegExp('^Menunggu gerbang Manager: ' + a1.id));
+  assert.match(I.alasanTunggu(dv1, perId()), new RegExp('^Menunggu persetujuan Manager: ' + a1.id));
   assert.ok(I.aksiUntuk(dv1, 'uma', perId()).find(a => a.kunci === 'mulai').nonaktif);
   // Mengatur ke keadaan yang sama tak menulis riwayat lagi; melonggarkan lewat perintah data.
   const n = d.log.length;

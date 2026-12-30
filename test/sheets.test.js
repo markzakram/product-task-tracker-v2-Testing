@@ -258,7 +258,7 @@ const contoh = () => ({
     },
     {
       id: 'PRD-646', project: 'PRJ-3', lane: 'proyek', kategori: 'QC', title: 'Langkah 2', platform: 'PCPM', stage: 'V',
-      sub: '3.2 Learning Content Implementation', detail: '', pic: 'kiki', support: [], priority: 'Normal', start: '2026-07-20', due: '',
+      sub: '3.2 Learning Content Tayang', detail: '', pic: 'kiki', support: [], priority: 'Normal', start: '2026-07-20', due: '',
       status: 'Antre', tertahan: true, alasanTertahan: 'Menunggu tabel konversi', output: '', deps: ['PRD-001'], tunggu: ['PRD-001'], lepasFase: true, notes: '', assignedBy: 'nynda', cycle: 1,
       createdAt: Date.parse('2026-07-20T04:00:00Z'), updatedAt: Date.parse('2026-07-20T04:00:00Z'), selesaiAt: 0, induk: 'PRD-001', inisiatif: '', diminta: 'andika', pembaruanProyek: '', permintaanDae: 'MDA-001', peminta: 'andika', tahapProyek: 'tp2',
       subtasks: [], comments: [], tinjauan: [], evidence: [],

@@ -56,7 +56,7 @@ test('induk dengan lima turunan bisa berpindah Lead ↔ staff tanpa mengubah PIC
   assert.equal(I.peninjau(anak[0]), 'andika');
   assert.throws(() => I.ubahTask(d, t, { pic: 'alya' }, 'nynda', WAKTU + 14), /tim yang sama/);
   assert.throws(() => I.ubahTask(d, t, { sub: 'DV8' }, 'nynda', WAKTU + 14), /tim pembaginya tetap/);
-  assert.throws(() => I.ubahTask(d, t, { sub: 'E1' }, 'andika', WAKTU + 14), /tetap di tahap/);
+  assert.throws(() => I.ubahTask(d, t, { sub: 'E1' }, 'andika', WAKTU + 14), /tetap di kelompok/);
   assert.equal(t.pic, 'uma');
   assert.equal(t.sub, 'DV1');
 });

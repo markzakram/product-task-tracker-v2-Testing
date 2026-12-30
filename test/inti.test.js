@@ -229,8 +229,8 @@ test('tahap proyek dihitung dari task terbuka paling awal; perpindahannya tercat
   I.terapkanAksi(d, a, 'ajukan', 'uma', WAKTU);
   I.terapkanAksi(d, a, 'setujui', 'andika', WAKTU);
   I.segarkanTahap(d, WAKTU + 1, 'andika');
-  assert.equal(p.stage, 'I', 'Development tuntas → tahap ikut task terbuka berikutnya, tanpa klik Manager');
-  assert.match(d.log[0].detail, /Development → Implementation/);
+  assert.equal(p.stage, 'I', 'Produksi tuntas → tahap ikut task terbuka berikutnya, tanpa klik Manager');
+  assert.match(d.log[0].detail, /Produksi → Tayang/);
   b.status = 'Selesai';
   assert.equal(I.tahapDihitung(d, p), 'I', 'semua selesai → tahap terakhir yang dikerjakan');
   assert.equal(I.ringkasProyek(d, p, HARI).keadaan, 'sepi');
@@ -241,7 +241,7 @@ test('siklus ditutup task E12 yang disetujui; Manager memulai siklus berikutnya'
   const e12 = siap({ project: 'PRJ-1', stage: 'E', sub: 'E12', pic: 'alya', status: 'Dikerjakan' });
   const d = data([e12], [p]);
   assert.equal(I.peninjau(e12), 'nynda', 'E12 bertanda Manager');
-  assert.throws(() => I.mulaiSiklus(d, p, 'nynda', WAKTU), /E12/);
+  assert.throws(() => I.mulaiSiklus(d, p, 'nynda', WAKTU), /penutupan proyeknya/);
   I.terapkanAksi(d, e12, 'ajukan', 'alya', WAKTU);
   I.terapkanAksi(d, e12, 'setujui', 'nynda', WAKTU);
   assert.deepEqual(I.antreKeputusan(d, HARI).map(x => x.id), ['PRJ-1']);
@@ -268,9 +268,9 @@ test('membuat task: sub-stage wajib & menentukan tahap; Lead untuk timnya atau L
   const d = data([task({})], [p]);
   const t = I.taskBaru(d, { title: 'QC paket 4', project: 'PRJ-1', sub: 'E4', pic: 'kiki', due: '2026-10-09' }, 'alya', WAKTU, HARI);
   assert.deepEqual([t.id, t.lane, t.stage, t.sub, t.status, t.assignedBy], ['PRD-002', 'proyek', 'E', 'E4', 'Antre', 'alya']);
-  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', pic: 'kiki' }, 'alya', WAKTU, HARI), /Pilih sub-stage/);
-  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', sub: 'R1', pic: 'kiki' }, 'alya', WAKTU, HARI), /Pilih sub-stage ADDIE/);
-  assert.throws(() => I.taskBaru(d, { title: 'x', sub: 'DV1', pic: 'kiki' }, 'alya', WAKTU, HARI), /sub-stage rutin/);
+  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', pic: 'kiki' }, 'alya', WAKTU, HARI), /Pilih jenis pekerjaan/);
+  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', sub: 'R1', pic: 'kiki' }, 'alya', WAKTU, HARI), /Pilih jenis pekerjaan proyek/);
+  assert.throws(() => I.taskBaru(d, { title: 'x', sub: 'DV1', pic: 'kiki' }, 'alya', WAKTU, HARI), /jenis pekerjaan rutin/);
   assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', sub: 'E4', pic: 'uma' }, 'alya', WAKTU, HARI), /di luar tim/);
   const serah = I.taskBaru(d, { title: 'Produksi soal batch 2', project: 'PRJ-1', sub: 'DV1', pic: 'andika' }, 'alya', WAKTU, HARI);
   assert.equal(serah.pic, 'andika', 'Alya menyerahkan DV1 ke Andika, Lead tim pemiliknya');
@@ -317,7 +317,7 @@ test('ubah task: PIC Lead dan staff bisa diganti, sub-stage menentukan tahap, ba
   I.ubahTask(d, t, { pic: 'bilar' }, 'nynda', WAKTU);
   assert.equal(t.pic, 'bilar', 'Manager bisa mengganti PIC dalam tim');
   assert.throws(() => I.ubahTask(d, t, { pic: 'uma' }, 'alya', WAKTU), /di luar tim/);
-  assert.throws(() => I.ubahTask(d, t, { sub: 'R3' }, 'alya', WAKTU), /ADDIE/);
+  assert.throws(() => I.ubahTask(d, t, { sub: 'R3' }, 'alya', WAKTU), /jenis pekerjaan proyek/);
   assert.throws(() => I.ubahTask(d, t, { title: ' ' }, 'alya', WAKTU), /Judul/);
   I.ubahTask(d, t, { sub: 'I1' }, 'alya', WAKTU);
   assert.deepEqual([t.sub, t.stage], ['I1', 'I']);
@@ -327,7 +327,7 @@ test('ubah task: PIC Lead dan staff bisa diganti, sub-stage menentukan tahap, ba
   d.tasks.push(lepas);
   I.ubahTask(d, lepas, { title: 'Riset kompetitor' }, 'andika', WAKTU);
   assert.equal(lepas.sub, 'A2', 'kode ADDIE task lepas warisan v1 boleh tetap');
-  assert.throws(() => I.ubahTask(d, lepas, { sub: 'A3' }, 'andika', WAKTU), /sub-stage rutin/);
+  assert.throws(() => I.ubahTask(d, lepas, { sub: 'A3' }, 'andika', WAKTU), /jenis pekerjaan rutin/);
   I.ubahTask(d, lepas, { sub: 'R2' }, 'andika', WAKTU);
   assert.deepEqual([I.jenisJalur(lepas), lepas.kategori], ['rutin', 'Report berkala']);
   assert.deepEqual(I.cari(d, 'r2').map(x => x.id), [lepas.id], 'kode sub-stage ikut dicari');
@@ -392,13 +392,13 @@ test('ADDIE per tim: fase tiap tim berurutan; tim lain hanya menunggu gerbang Ma
   const tunggu = t => I.depsBelum(t, perId()).map(x => x.id).sort();
   const jenis = t => I.ditunggu(t, perId()).map(x => `${x.jenis}:${x.t.sub}`).sort();
   assert.deepEqual([dv8.tunggu, dv8.lepasFase], [[], false], 'task baru tanpa urutan yang diatur');
-  assert.deepEqual([tunggu(a1), tunggu(a2)], [[], []], 'Analysis jalan bersamaan, termasuk gerbang Manager');
-  assert.deepEqual(jenis(dv1), ['fase:A2', 'gerbang:A1'], 'Development RAD menunggu Analysis RAD dan gerbang Manager');
+  assert.deepEqual([tunggu(a1), tunggu(a2)], [[], []], 'Riset jalan bersamaan, termasuk gerbang Manager');
+  assert.deepEqual(jenis(dv1), ['fase:A2', 'gerbang:A1'], 'Produksi RAD menunggu Riset RAD dan gerbang Manager');
   assert.deepEqual(jenis(dv8), ['gerbang:A1'], 'LNA tak menunggu RAD; deps ke DV1 hanya catatan');
   assert.deepEqual(jenis(i1), ['fase:DV8', 'gerbang:A1']);
   assert.deepEqual(jenis(i6), ['gerbang:A1'], 'CLO menjalankan fasenya sendiri');
-  assert.equal(I.alasanTunggu(dv1, perId()), `Menunggu gerbang Manager: ${a1.id} "A1 uji" (MG · Nynda) dan 1 task lain`);
-  assert.equal(I.tungguSingkat(dv1, perId()), 'Menunggu gerbang Manager');
+  assert.equal(I.alasanTunggu(dv1, perId()), `Menunggu persetujuan Manager: ${a1.id} "A1 uji" (MG · Nynda) dan 1 task lain`);
+  assert.equal(I.tungguSingkat(dv1, perId()), 'Menunggu persetujuan Manager');
   assert.equal(I.labelKeadaan(dv8, perId()), 'Menunggu');
   const menahan = id => I.laporan(d, HARI).perOrang.find(o => o.id === id).menahan;
   assert.equal(menahan('uma'), 1, 'A2 hanya menahan RAD');
@@ -407,11 +407,11 @@ test('ADDIE per tim: fase tiap tim berurutan; tim lain hanya menunggu gerbang Ma
   assert.deepEqual(I.gerbangProyek(d, d.projects[0]).map(t => t.id), [a1.id]);
 
   Object.assign(a1, { status: 'Selesai', selesaiAt: WAKTU + 1 });
-  assert.deepEqual([tunggu(dv8), tunggu(i6)], [[], []], 'gerbang lolos: LNA dan CLO mulai tanpa menunggu Analysis RAD');
-  assert.equal(I.alasanTunggu(dv1, perId()), `Menunggu fase Analysis RAD selesai: ${a2.id} "A2 uji" (RAD · Uma)`);
+  assert.deepEqual([tunggu(dv8), tunggu(i6)], [[], []], 'gerbang lolos: LNA dan CLO mulai tanpa menunggu Riset RAD');
+  assert.equal(I.alasanTunggu(dv1, perId()), `Menunggu Riset RAD selesai: ${a2.id} "A2 uji" (RAD · Uma)`);
   I.terapkanAksi(d, dv8, 'mulai', 'alya', WAKTU + 2);
-  assert.equal(I.alasanTunggu(i1, perId()), `Menunggu fase Development LNA selesai: ${dv8.id} "DV8 uji" (LNA · Alya)`);
-  assert.equal(I.tungguSingkat(i1, perId()), 'Menunggu fase Development LNA');
+  assert.equal(I.alasanTunggu(i1, perId()), `Menunggu Produksi LNA selesai: ${dv8.id} "DV8 uji" (LNA · Alya)`);
+  assert.equal(I.tungguSingkat(i1, perId()), 'Menunggu Produksi LNA');
   const ajukan = I.aksiUntuk(siap({ id: 'PRD-900', project: 'PRJ-1', stage: 'I', sub: 'I4', pic: 'kiki', status: 'Dikerjakan' }), 'kiki', perId()).find(a => a.kunci === 'ajukan');
   assert.equal(ajukan.alasan, 'Lengkapi dulu: task yang ditunggu sudah diajukan, tertahan, atau selesai');
 
@@ -457,15 +457,15 @@ test('aturTunggu: Lead tim mengatur siapa yang ditunggu task timnya; urutan yang
   assert.deepEqual(jenis(dv8), ['atur:DV1']);
   assert.equal(I.alasanTunggu(dv8, perId()), `Menunggu ${dv1.id} "DV1 uji" (RAD · Andika)`);
   assert.equal(I.tungguSingkat(dv8, perId()), `Menunggu RAD · ${dv1.id}`);
-  assert.equal(d.log[0].detail, `Urutan tunggu diatur: ikut fase LNA, menunggu ${dv1.id}`);
+  assert.equal(d.log[0].detail, `Urutan tunggu diatur: ikut urutan LNA, menunggu ${dv1.id}`);
 
   // Setim ke fase lebih lambat: I1 yang menunggu QC berdiri di Evaluation, jadi E4 tak balik menunggunya.
   I.aturTunggu(d, i1, { tunggu: [e4.id] }, 'alya', WAKTU + 2);
   assert.deepEqual(jenis(i1), ['atur:E4', 'fase:DV8']);
   assert.deepEqual(jenis(e4), ['fase:DV8']);
   I.aturTunggu(d, i1, { tunggu: [], lepasFase: true }, 'alya', WAKTU + 3);
-  assert.deepEqual(jenis(i1), [], 'lepas dari fase LNA: tak menunggu DV8');
-  assert.equal(d.log[0].detail, 'Urutan tunggu diatur: lepas dari fase LNA');
+  assert.deepEqual(jenis(i1), [], 'lepas dari urutan LNA: tak menunggu DV8');
+  assert.equal(d.log[0].detail, 'Urutan tunggu diatur: lepas dari urutan LNA');
   assert.deepEqual(jenis(e4), ['fase:DV8', 'fase:I1']);
 
   // Saling menunggu ditolak dan tak mengubah apa pun: DV1 → E4 → (fase) DV8 → DV1.
@@ -476,7 +476,7 @@ test('aturTunggu: Lead tim mengatur siapa yang ditunggu task timnya; urutan yang
   for (const [pilih, pola] of [
     [[lain.id], /bukan task lain di proyek dan siklus yang sama/],
     [[i1.id], /bukan task lain/],
-    [[e12.id], /E12 menutup siklus/],
+    [[e12.id], /Penutupan proyek dikerjakan paling akhir/],
     [['PRD-999'], /bukan task lain/],
   ]) assert.throws(() => I.aturTunggu(d, i1, { tunggu: pilih }, 'alya', WAKTU), pola, pilih.join());
   const anak = I.taskAnak(d, dv1, { title: 'Soal 1–10', pic: 'uma' }, 'andika', WAKTU + 5, HARI);
@@ -540,12 +540,12 @@ test('task turunan: Lead membagi task-nya ke staff tim; anak ditinjau Lead itu, 
   assert.throws(() => I.ubahTask(d, anak, { pic: 'kiki' }, 'nynda', WAKTU + 6), /Tulis catatan/, 'PIC tim lain perlu catatan (2.56.0)');
   I.ubahTask(d, anak, { pic: 'tri' }, 'andika', WAKTU + 6);
   assert.throws(() => I.ubahTask(d, induk, { pic: 'alya' }, 'nynda', WAKTU + 7), /sudah dibagi/);
-  assert.throws(() => I.ubahTask(d, anak, { sub: 'E1' }, 'andika', WAKTU + 7), /tetap di tahap Development/);
-  assert.throws(() => I.ubahTask(d, induk, { sub: 'E1' }, 'andika', WAKTU + 7), /tetap di tahap Development/);
+  assert.throws(() => I.ubahTask(d, anak, { sub: 'E1' }, 'andika', WAKTU + 7), /tetap di kelompok Produksi/);
+  assert.throws(() => I.ubahTask(d, induk, { sub: 'E1' }, 'andika', WAKTU + 7), /tetap di kelompok Produksi/);
   // Form Tambah dengan task induk memakai aturan yang sama.
   const lain = I.taskBaru(d, { title: 'Soal Kimia', project: 'PRJ-1', sub: 'DV2', pic: 'wildan', induk: induk.id }, 'andika', WAKTU + 8, HARI);
   assert.equal(lain.induk, induk.id);
-  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', sub: 'E1', pic: 'wildan', induk: induk.id }, 'andika', WAKTU + 9, HARI), /tahap yang sama/);
+  assert.throws(() => I.taskBaru(d, { title: 'x', project: 'PRJ-1', sub: 'E1', pic: 'wildan', induk: induk.id }, 'andika', WAKTU + 9, HARI), /kelompok yang sama/);
   // Task turunan rutin: Lead menandai induknya selesai setelah turunannya beres.
   const r = I.taskBaru(d, { title: 'Show/hide harian', sub: 'R3', pic: 'alya' }, 'alya', WAKTU, HARI);
   const ra = I.taskAnak(d, r, { title: 'Show/hide Senin', pic: 'kiki' }, 'alya', WAKTU + 1, HARI);
@@ -625,7 +625,7 @@ test('antrean tim: langkah yang sudah dibagi ke task turunan tak lagi "siap diba
   const dv = I.taskBaru(d, { title: 'DV8 input', project: 'PRJ-1', sub: 'DV8', pic: 'kiki' }, 'alya', WAKTU, HARI);
   const i1 = I.taskBaru(d, { title: 'I1 generate', project: 'PRJ-1', sub: 'I1', pic: 'alya' }, 'nynda', WAKTU, HARI);
   I.taskAnak(d, i1, { title: 'Generate 1–5', pic: 'kiki' }, 'alya', WAKTU + 1, HARI);
-  assert.equal(i1.status, 'Antre', 'dibagi selagi menunggu Development: tetap antre');
+  assert.equal(i1.status, 'Antre', 'dibagi selagi menunggu Produksi: tetap antre');
   Object.assign(dv, { status: 'Selesai', selesaiAt: WAKTU + 2 });
   const grup = I.pekerjaanSaya(d, 'alya', HARI).grup;
   assert.equal(grup.find(g => g.kunci === 'antrean'), undefined, 'sudah dibagi, bukan antrean');
@@ -987,7 +987,7 @@ test('inisiatif (2.31.0): dideklarasikan tim DAE atau Manager; pembaruannya task
 
 
 test('singkatTahap: fase ditulis singkat di chip tim, V tak tertukar dengan D (2.33.0)', () => {
-  assert.deepEqual(['A', 'D', 'V', 'I', 'E', 'R'].map(I.singkatTahap), ['Ana', 'Des', 'Dev', 'Imp', 'Eva', 'Rutin']);
+  assert.deepEqual(['A', 'D', 'V', 'I', 'E', 'R'].map(I.singkatTahap), ['Riset', 'Rancang', 'Produksi', 'Tayang', 'QC', 'Rutin']);
   assert.notEqual(I.singkatTahap('V'), I.singkatTahap('D'));
   // Setiap fase ADDIE punya singkatan, dan singkatannya awalan nama lengkapnya.
   for (const t of I.TAHAP) assert.ok(I.namaTahap(t.id).startsWith(I.singkatTahap(t.id)), t.id);

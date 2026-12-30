@@ -35,11 +35,11 @@
   const KAPASITAS = 6;
   const STATUS = ['Antre', 'Dikerjakan', 'Ditinjau', 'Selesai'];
   const TAHAP = [
-    { id: 'A', nama: 'Analysis' },
-    { id: 'D', nama: 'Design' },
-    { id: 'V', nama: 'Development' },
-    { id: 'I', nama: 'Implementation' },
-    { id: 'E', nama: 'Evaluation' },
+    { id: 'A', nama: 'Riset' },
+    { id: 'D', nama: 'Rancangan' },
+    { id: 'V', nama: 'Produksi' },
+    { id: 'I', nama: 'Tayang' },
+    { id: 'E', nama: 'QC' },
   ];
   const PERAN = { manager: 'Manager', lead: 'Lead', staff: 'Staff' };
 
@@ -54,9 +54,9 @@
   const PERAN_IZIN = ['manager', 'lead', 'staff'];
   const IZIN = [
     { kunci: 'proyek.buat', grup: 'Proyek', label: 'Membuat proyek', aksi: 'membuat proyek', peran: ['manager'] },
-    { kunci: 'proyek.buatUmum', grup: 'Proyek', label: 'Membuat Proyek umum (di luar ADDIE dan rancangan paket); Lead untuk timnya', aksi: 'membuat Proyek umum', peran: ['manager', 'lead'] },
+    { kunci: 'proyek.buatUmum', grup: 'Proyek', label: 'Membuat Proyek umum (di luar alur produk dan rancangan paket); Lead untuk timnya', aksi: 'membuat Proyek umum', peran: ['manager', 'lead'] },
     { kunci: 'proyek.ubah', grup: 'Proyek', label: 'Mengubah nama, platform, dan tujuan proyek', aksi: 'mengubah proyek', peran: ['manager'] },
-    { kunci: 'proyek.urutan', grup: 'Proyek', label: 'Mengetatkan atau melonggarkan urutan ADDIE proyek', aksi: 'mengatur urutan ADDIE proyek', peran: ['manager', 'lead'] },
+    { kunci: 'proyek.urutan', grup: 'Proyek', label: 'Mengetatkan atau melonggarkan urutan proyek', aksi: 'mengatur urutan proyek', peran: ['manager', 'lead'] },
     // Sejak 2.42.0 (permintaan user) Lead juga boleh menghapus proyek.
     { kunci: 'proyek.hapus', grup: 'Proyek', label: 'Menghapus proyek', aksi: 'menghapus proyek', peran: ['manager', 'lead'] },
     { kunci: 'proyek.arsip', grup: 'Proyek', label: 'Mengarsipkan dan mengaktifkan lagi proyek', aksi: 'mengarsipkan proyek', peran: ['manager'] },
@@ -72,7 +72,7 @@
     // 2.44.0: yang boleh menghapus proyek juga bisa mengembalikan task yang ikut terhapus.
     { kunci: 'task.pulihkan', grup: 'Task', label: 'Memulihkan task yang terhapus (data real) sebagai task rutin', aksi: 'memulihkan task yang terhapus', peran: ['manager', 'lead'] },
     { kunci: 'task.urutanSemua', grup: 'Task', label: 'Mengatur urutan tunggu task tim mana pun', aksi: 'mengatur urutan tunggu semua tim', peran: ['manager'] },
-    { kunci: 'master.ubah', grup: 'Pengaturan', label: 'Mengubah Master (sub-stage, kategori, platform, label)', aksi: 'bisa mengubah Master', peran: ['manager', 'lead'] },
+    { kunci: 'master.ubah', grup: 'Pengaturan', label: 'Mengubah Master (jenis pekerjaan, kategori, platform, label)', aksi: 'bisa mengubah Master', peran: ['manager', 'lead'] },
     { kunci: 'tautanTim.kelola', grup: 'Pengaturan', label: 'Mengelola Tautan tim', aksi: 'mengelola tautan tim', peran: ['manager'] },
     { kunci: 'halaman.laporan', grup: 'Halaman', label: 'Membuka Laporan', aksi: 'membuka Laporan', peran: ['manager', 'lead'] },
     { kunci: 'halaman.riwayat', grup: 'Halaman', label: 'Membuka Riwayat Aktivitas', aksi: 'membuka Riwayat Aktivitas', peran: ['manager'] },
@@ -86,7 +86,7 @@
     { kunci: 'task.ubah', grup: 'Task', label: 'Mengubah task: Manager semua, Lead task timnya, staff yang ia buat sendiri', peran: ['manager', 'lead', 'staff'], tetap: true },
     { kunci: 'task.kerjakan', grup: 'Task', label: 'Mengisi output, tautan, dan ceklis pengerjaan task yang dipegangnya', peran: ['manager', 'lead', 'staff'], tetap: true },
     { kunci: 'task.turunan', grup: 'Task', label: 'Membagi task jadi task turunan (Lead tim pemiliknya)', peran: ['lead'], tetap: true },
-    { kunci: 'task.tinjau', grup: 'Task', label: 'Meninjau task: Lead untuk staff timnya, Manager untuk Lead dan sub-stage bertanda Manager', peran: ['manager', 'lead'], tetap: true },
+    { kunci: 'task.tinjau', grup: 'Task', label: 'Meninjau task: Lead untuk staff timnya, Manager untuk Lead dan jenis pekerjaan bertanda Manager', peran: ['manager', 'lead'], tetap: true },
     { kunci: 'task.hapusTim', grup: 'Task', label: 'Menghapus task di tab timnya sendiri', peran: ['lead'], tetap: true },
     { kunci: 'task.urutanTim', grup: 'Task', label: 'Mengatur urutan tunggu task timnya sendiri', peran: ['lead'], tetap: true },
     { kunci: 'permintaan.kirim', grup: 'Permintaan ke DAE', label: 'Mengirim permintaan ke tim DAE, dengan atau tanpa proyek (Lead dan staff tim lain; Manager hanya mengawasi)', peran: ['lead', 'staff'], tetap: true },
@@ -181,10 +181,6 @@
   };
   /* Tab yang terbuka saat halaman proyek dibuka (2.23.0, permintaan user): tab tim sendiri untuk
      Lead dan staff; Ringkasan untuk Manager dan orang yang timnya tak punya tab proyek. */
-  const tabAwalProyek = me => {
-    const t = timOrang(me);
-    return orang(me).peran !== 'manager' && t && TIM_PROYEK.includes(t.kode) ? t.kode : 'ringkas';
-  };
 
   /* ---------- Kelola orang (mode Dev, 0.13.0) ----------
      Satu baris tab `orang` = satu orang lengkap (bawaan yang diubah, atau orang baru):
@@ -313,6 +309,10 @@
   const subTahap = kode => SUB_PER_KODE.get(kode) || null;
   /* Lead yang mendelegasikan task di sub-stage itu (tim pemiliknya). */
   const leadSub = kode => { const s = subTahap(kode); return s && TIM[s.tim] ? TIM[s.tim].lead : ''; };
+  /* Judul task untuk layar (2.69.0): kode di depan judul lama ("DV8 · Latsol") diganti nama pekerjaannya,
+     atau dibuang bila nama itu sudah tampil di sampingnya. */
+  const judulPokok = t => { const awal = `${t.sub} · `, j = String(t.title || ''); const s = subTahap(t.sub), p = t.sub && j.startsWith(awal) ? j.slice(awal.length) : j; return s && p.startsWith(s.nama + ' · ') ? p.slice(s.nama.length + 3) : p; };
+  const judulTask = t => { const s = subTahap(t.sub), p = judulPokok(t); return s && p !== t.title ? (p.startsWith(s.nama) ? p : `${s.nama} · ${p}`) : p; };
   const namaSub = kode => { const s = subTahap(kode); return s ? `${s.kode} · ${s.nama}` : ''; };
 
 
@@ -588,8 +588,8 @@
     if (jalan.has(akar.id)) return f;   // putaran yang diatur: berhenti di sini
     jalan.add(akar.id);
     const tim = timTask(akar);
-    for (const id of akar.tunggu || []) {
-      const y = perId.get(id);
+    const dulu = akar.alur && akar.alur.urut ? sesiklus(akar, perId).filter(y => !y.induk && y.alur && y.alur.id === akar.alur.id && y.alur.urut && y.alur.urut < akar.alur.urut) : [];
+    for (const y of [...(akar.tunggu || []).map(id => perId.get(id)), ...dulu]) {
       if (y && y.project === akar.project && (y.cycle || 1) === (akar.cycle || 1) && timJalur(y, perId) === tim) f = Math.max(f, faseUrut(y, perId, memo, jalan));
     }
     jalan.delete(akar.id);
@@ -613,6 +613,14 @@
       const x = perId.get(id);
       if (x && siklus.includes(x)) tambah(x, 'atur');
     }
+    // Alur (2.69.0): input menunggu QC kontennya; langkah lain sebelum task ini hanya
+    // pengingat, kecuali di proyek yang urutannya diketatkan.
+    if (akar.alur) {
+      const isiAlur = siklus.filter(x => x !== akar && !x.induk && x.alur && x.alur.id === akar.alur.id);
+      if (kunciInput(akar)) for (const x of isiAlur) if (QC_KONTEN.has(x.sub)) tambah(x, 'atur');
+      if (akar.alur.urut) for (const x of isiAlur) if (x.alur.urut && x.alur.urut < akar.alur.urut) tambah(x, saran ? 'alur' : 'atur', saran);
+      if (saran) return out;   // urutan alur menggantikan pengingat fase dan gerbang
+    }
     const tim = timTask(akar);
     const fase = urutFase(akar.stage);
     if (tim !== 'MG' && fase > 0) for (const x of siklus) if (x.stage === 'A' && timJalur(x, perId) === 'MG') tambah(x, 'gerbang', saran);
@@ -622,13 +630,30 @@
     }
     return out;
   }
+  /* ---------- QC konten (permintaan Manager) ----------
+     QC soal, materi, dan video dikerjakan orang yang berbeda dari pembuat kontennya, dan tim
+     berikutnya baru mulai (dan diberi tahu) sesudah QC itu DISETUJUI, bukan sekadar diajukan. */
+  const QC_KONTEN = new Set(['E1', 'E2', 'E3']);
+  const PRODUKSI_KONTEN = /^DV[1-5]$/;
+  const kunciInput = t => t.sub === 'DV8' && !!t.alur && !t.alur.buka;
+  // Yang benar-benar mengerjakan: PIC task turunannya, atau PIC task itu bila tak dibagi.
+  const pelakuTask = (t, perId) => { const anak = anakTask(perId, t.id); return anak.length ? [...new Set(anak.map(x => x.pic))] : [t.pic]; };
+  function pembuatKonten(t, perId) {
+    const akar = t && akarTask(t, perId);
+    if (!akar || !akar.project || !QC_KONTEN.has(akar.sub)) return [];
+    const sealur = akar.alur ? sesiklus(akar, perId).filter(x => !x.induk && x.alur && x.alur.id === akar.alur.id) : [];
+    const sumber = [...new Set([...(akar.tunggu || []).map(id => perId.get(id)), ...(akar.deps || []).map(id => perId.get(id)), ...sealur])].filter(x => x && PRODUKSI_KONTEN.test(x.sub));
+    return [...new Set(sumber.flatMap(x => pelakuTask(x, perId)))];
+  }
+  const salahQc = (t, pic, perId) => (pembuatKonten(t, perId).includes(pic) ? `${orang(pic).pendek} ikut membuat kontennya, jadi QC-nya harus orang lain.` : '');
+
   /* Yang ditunggu masih menahan? Sejak 2.30.0 (permintaan user) task yang sudah diajukan dan
      sedang ditinjau tak lagi menahan: langkah berikutnya, juga di tim lain, boleh berjalan sejajar
      selagi Lead atau Manager meninjaunya. Sejak 2.34.2 (permintaan user) begitu pula task yang
      ditandai tertahan: hambatannya tak ikut menghentikan langkah berikutnya. E12 tetap menunggu
      semua task lain benar-benar selesai (disetujui), supaya siklus tak tertutup sebelum
      tinjauannya beres. */
-  const masihMenahan = x => !x.saran && aktif(x.t) && (x.jenis === 'tutup' || (x.t.status !== 'Ditinjau' && !x.t.tertahan));
+  const masihMenahan = x => !x.saran && aktif(x.t) && (x.jenis === 'tutup' || QC_KONTEN.has(x.t.sub) || (x.t.status !== 'Ditinjau' && !x.t.tertahan));
   /* Pengingat urutan ADDIE (2.43.0): fase dan gerbang yang belum beres, tapi tak menahan. */
   const pengingatFase = (t, perId) => ditunggu(t, perId).filter(x => x.saran && aktif(x.t) && x.t.status !== 'Ditinjau' && !x.t.tertahan);
   /* Mengetatkan (fase dan gerbang kembali menahan) atau melonggarkan urutan ADDIE satu proyek. */
@@ -636,7 +661,7 @@
     wajibIzin(me, 'proyek.urutan');
     if (!!p.ketat === !!ketat) return p;
     p.ketat = !!ketat;
-    catatLog(data, 'gate', `${p.id} · ${p.name}`, ketat ? 'Urutan ADDIE diketatkan: fase dan gerbang Manager kembali menahan' : 'Urutan ADDIE dilonggarkan: fase dan gerbang Manager jadi pengingat', me, waktu);
+    catatLog(data, 'gate', `${p.id} · ${p.name}`, ketat ? 'Urutan proyek diketatkan' : 'Urutan proyek dilonggarkan', me, waktu);
     return p;
   }
   const tungguBelum = (t, perId) => ditunggu(t, perId).filter(masihMenahan);
@@ -895,7 +920,7 @@
     }
     if ((induk.project || '') !== (anak.project || '')) return 'Task turunan ada di proyek yang sama dengan induknya.';
     if (induk.project && ((induk.cycle || 1) !== anak.cycle || induk.stage !== anak.stage)) {
-      return `Task turunan ada di tahap yang sama dengan induknya (${namaTahap(induk.stage)}).`;
+      return `Task turunan ada di kelompok yang sama dengan induknya (${namaTahap(induk.stage)}).`;
     }
     return '';
   }
@@ -908,20 +933,20 @@
     if (menungguAmbil(t)) return `Menunggu konfirmasi ${orang(t.pic).pendek}`;
     const d = tungguBelum(t, perId);
     if (d.length && tungguTahap(t)) {
-      const sebut = x => `${x.id} "${potong(x.title, 40)}" (${singkatTim(timJalur(x, perId))} · ${orang(x.pic).pendek})`;
+      const sebut = x => `${x.id} "${potong(judulTask(x), 40)}" (${singkatTim(timJalur(x, perId))} · ${orang(x.pic).pendek})`;
       const jenis = ['atur', 'gerbang', 'fase', 'tutup'].find(j => d.some(x => x.jenis === j));
       const sejenis = d.filter(x => x.jenis === jenis).map(x => x.t);
       const dan = d.length > 1 ? ` dan ${d.length - 1} task lain` : '';
       if (jenis === 'tutup') return `Menunggu semua task lain di siklus ini selesai (${d.length} lagi)`;
-      if (jenis === 'gerbang') return `Menunggu gerbang Manager: ${sebut(sejenis[0])}${dan}`;
+      if (jenis === 'gerbang') return `Menunggu persetujuan Manager: ${sebut(sejenis[0])}${dan}`;
       if (jenis === 'fase') {
         const tahap = URUT_TAHAP.find(s => sejenis.some(x => x.stage === s));
         const satu = sejenis.find(x => x.stage === tahap && !x.induk) || sejenis.find(x => x.stage === tahap);
-        return `Menunggu fase ${namaTahap(tahap)} ${singkatTim(timJalur(t, perId))} selesai: ${sebut(satu)}${dan}`;
+        return `Menunggu ${namaTahap(tahap)} ${singkatTim(timJalur(t, perId))} selesai: ${sebut(satu)}${dan}`;
       }
       return `Menunggu ${sebut(sejenis[0])}${dan}`;
     }
-    if (d.length) return 'Menunggu ' + d.map(x => `${x.t.id} "${potong(x.t.title, 48)}" (${orang(x.t.pic).pendek})`).join(', ');
+    if (d.length) return 'Menunggu ' + d.map(x => `${x.t.id} "${potong(judulTask(x.t), 48)}" (${orang(x.t.pic).pendek})`).join(', ');
     if (t.status === 'Ditinjau') {
       const tinjau = peninjau(t, perId);
       // Hasil permintaan ke DAE tanpa peninjau aktif: bukan "Manager" (yang hanya memantau).
@@ -938,8 +963,8 @@
     if (!tungguTahap(t)) return 'Menunggu ' + d[0].t.id;
     const x = ['atur', 'gerbang', 'fase', 'tutup'].map(j => d.find(y => y.jenis === j)).find(Boolean);
     if (x.jenis === 'tutup') return 'Menunggu semua task lain';
-    if (x.jenis === 'gerbang') return 'Menunggu gerbang Manager';
-    if (x.jenis === 'fase') return `Menunggu fase ${namaTahap(x.t.stage)} ${singkatTim(timJalur(t, perId))}`;
+    if (x.jenis === 'gerbang') return 'Menunggu persetujuan Manager';
+    if (x.jenis === 'fase') return `Menunggu ${namaTahap(x.t.stage)} ${singkatTim(timJalur(t, perId))}`;
     return `Menunggu ${singkatTim(timJalur(x.t, perId))} · ${x.t.id}`;
   }
 
@@ -1003,13 +1028,15 @@
     }
     if (!bolehUbah(t, me)) return [];
     const hambat = depsBelum(t, perId);
+    // Induk QC yang dibagi tak dikerjakan PIC-nya sendiri, jadi yang diperiksa turunannya.
+    const qc = anakTask(perId, t.id).length ? '' : salahQc(t, t.pic, perId);
     const daftar = [];
     if (t.status === 'Antre') {
-      const alasan = t.tertahan ? 'Lepas tanda tertahan dulu' : hambat.length ? alasanTunggu(t, perId) : '';
+      const alasan = t.tertahan ? 'Lepas tanda tertahan dulu' : hambat.length ? alasanTunggu(t, perId) : qc;
       daftar.push({ kunci: 'mulai', label: 'Mulai kerjakan', utama: true, nonaktif: !!alasan, alasan });
     }
     if (t.status === 'Dikerjakan') {
-      let alasan = t.tertahan ? 'Lepas tanda tertahan dulu' : '';
+      let alasan = t.tertahan ? 'Lepas tanda tertahan dulu' : qc;
       if (!alasan && perluSyarat(t)) {
         const kurang = syaratAjukan(t, perId).filter(s => !s.ok).map(s => s.label.toLowerCase());
         if (kurang.length) alasan = 'Lengkapi dulu: ' + kurang.join(', ');
@@ -1147,6 +1174,16 @@
     else if ((Number(ada.n) || 0) < n) ada.n = n;
   }
 
+  /* Tanggal mulai yang direncanakan (kosong = hari ini); tak boleh sesudah tenggat. Tanggal selesai
+     tak pernah diisi orang: ia dari persetujuan (hariEfektif), jadi aman untuk KPI. */
+  function mulaiRencana(f, bawaan) {
+    const m = teks(f.start);
+    if (!m) return bawaan || '';
+    if (!hariSah(m)) throw new Error('Tanggal mulai tidak sah.');
+    if (teks(f.due) && m > teks(f.due)) throw new Error('Tanggal mulai tidak boleh sesudah tenggat.');
+    return m;
+  }
+
   /* Task proyek wajib bersub-stage ADDIE (tahapnya ikut kode, lalu terkunci); task di
      luar proyek adalah jalur rutin, bersub-stage R1–R4. */
   function taskBaru(data, f, me, waktu, hariIni) {
@@ -1154,17 +1191,18 @@
     if (f.project && !p) throw new Error('Proyek tidak ditemukan.');
     if (!String(f.title || '').trim()) throw new Error('Judul task wajib diisi.');
     wajibHariKerja(f.due);   // juga task turunan, task Proyek umum, dan task dari permintaan
+    mulaiRencana(f, hariIni);
     const s = subTahap(f.sub);
-    if (s && s.dihapus && !teks(f.induk)) throw new Error(`Sub-stage ${s.kode} sudah dihapus dari Master. Pilih sub-stage lain.`);
-    if (p && !proyekUmum(p) && (!s || s.tahap === 'R')) throw new Error('Pilih sub-stage ADDIE untuk task proyek.');
-    if (!p && s && s.tahap !== 'R') throw new Error('Task di luar proyek memakai sub-stage rutin (kode R).');
+    if (s && s.dihapus && !teks(f.induk)) throw new Error(`Jenis pekerjaan ${s.kode} sudah dihapus dari Master. Pilih jenis pekerjaan lain.`);
+    if (p && !proyekUmum(p) && (!s || s.tahap === 'R')) throw new Error('Pilih jenis pekerjaan proyek untuk task proyek.');
+    if (!p && s && s.tahap !== 'R') throw new Error('Task di luar proyek memakai jenis pekerjaan rutin (kode R).');
     if (proyekUmum(p)) return taskUmumBaru(data, p, f, me, waktu, hariIni);
     if (!bolehBuatTask(me)) throw new Error('Pilih profil dulu.');
     if (orang(me).peran === 'staff') {
       if (f.pic !== me) throw new Error('Staff menambah task untuk dirinya sendiri. Penyerahan ke orang lain lewat Lead.');
-      if (s && !subBolehBagi(me, s.kode)) throw new Error(`${s.kode} dipegang tim lain atau direview Manager. Staff memakai sub-stage milik timnya sendiri.`);
+      if (s && !subBolehBagi(me, s.kode)) throw new Error(`${s.kode} dipegang tim lain atau direview Manager. Staff memakai jenis pekerjaan milik timnya sendiri.`);
     }
-    if (!teks(f.induk) && !picSah(me, f.pic, f.sub)) throw new Error('PIC itu di luar tim Anda, dan bukan Lead tim pemilik sub-stage ini.');
+    if (!teks(f.induk) && !picSah(me, f.pic, f.sub)) throw new Error('PIC itu di luar tim Anda, dan bukan Lead tim pemilik jenis pekerjaan ini.');
     const pInduk = teks(f.induk) ? data.tasks.find(x => x.id === teks(f.induk)) || null : null;
     const ini = inisiatifUntukTask(data, f.inisiatif, p, me);
     const pb = proyekUntukPembaruan(data, f.pembaruanProyek, p, me);
@@ -1172,6 +1210,8 @@
     if (teks(f.induk)) {
       const salah = salahInduk(pInduk, me, { pic: f.pic, project: p ? p.id : '', cycle: p ? p.cycle || 1 : 1, stage: p ? s.tahap : '', detail: f.detail, due: f.due });
       if (salah) throw new Error(salah);
+      const qc = salahQc(pInduk, f.pic, indeks(data));
+      if (qc) throw new Error(qc);
     }
     // Tautan awal pembaruan tersimpan bersama task dalam satu perintah (2.49.0).
     // Validasi sebelum task/nomor/riwayat dibuat; jalur lain mengabaikan isian yang tersembunyi.
@@ -1183,7 +1223,7 @@
       title: String(f.title).trim(), platform: f.platform || (p ? p.platform : 'All Platform'),
       stage: p ? s.tahap : '', sub: s ? s.kode : '', detail: String(f.detail || '').trim(),
       pic: f.pic, support: (f.support || []).filter(x => x !== f.pic), priority: f.priority || 'Normal',
-      start: hariIni, due: f.due || '', status: 'Antre', tertahan: false, alasanTertahan: '',
+      start: mulaiRencana(f, hariIni), due: f.due || '', status: 'Antre', tertahan: false, alasanTertahan: '',
       output: String(f.output || '').trim(), deps: (f.deps || []).slice(), tunggu: [], lepasFase: false,
       notes: '', assignedBy: me, cycle: p ? p.cycle || 1 : 1, induk: pInduk ? pInduk.id : '', inisiatif: ini ? ini.id : '',
       pembaruanProyek: pb ? pb.id : '', permintaanDae: '', peminta: '',
@@ -1192,7 +1232,7 @@
       ...isiBantuan(pInduk, f.pic, me),
       ...(p && ['perlu', 'tidak'].includes(f.setor) ? { setor: f.setor } : {}),
       ...(mulaiKerja ? { mulaiKerja } : {}),
-      // Buatan staff sendiri di luar proyek: ditinjau Lead-nya sebelum selesai, kecuali R3 (2.66.0).
+      // Buatan staff sendiri di luar proyek: ditinjau Lead-nya sebelum selesai, kecuali show/hide harian (2.66.0).
       ...(!p && !pInduk && orang(me).peran === 'staff' ? { tinjauLead: !s || s.kode !== TANPA_TINJAU_RUTIN } : {}),
       createdAt: waktu, updatedAt: waktu, selesaiAt: 0,
       subtasks: [], comments: [], tinjauan: [], evidence: buktiAwal ? [buktiAwal] : [],
@@ -1210,7 +1250,7 @@
 
   /* Task Proyek umum (2.51.0): tanpa sub-stage; tahap bebas opsional; ditinjau seperti task proyek. */
   function taskUmumBaru(data, p, f, me, waktu, hariIni) {
-    if (teks(f.sub)) throw new Error('Proyek umum tak memakai sub-stage. Pilih tahapnya saja.');
+    if (teks(f.sub)) throw new Error('Proyek umum tak memakai jenis pekerjaan. Pilih tahapnya saja.');
     if (!String(f.title || '').trim()) throw new Error('Judul task wajib diisi.');
     if (p.arsip) throw new Error(`Proyek ${p.name} sudah diarsipkan.`);
     if (!bolehTaskUmum(p, me)) throw new Error(orang(me).peran === 'staff' ? `Staff menambah task di Proyek umum yang melibatkan timnya (${(p.timProyek || []).map(singkatTim).join(', ')}).` : 'Pilih profil dulu.');
@@ -1233,7 +1273,7 @@
       id: 'PRD-' + String(nomorBerikut(data.tasks, 'PRD', data)).padStart(3, '0'),
       project: p.id, lane: 'proyek', kategori: '', title: String(f.title).trim(), platform: f.platform || p.platform || 'All Platform',
       stage: '', sub: '', detail: String(f.detail || '').trim(), pic, support: (f.support || []).filter(x => x !== pic), priority: f.priority || 'Normal',
-      start: hariIni, due: f.due || '', status: 'Antre', tertahan: false, alasanTertahan: '',
+      start: mulaiRencana(f, hariIni), due: f.due || '', status: 'Antre', tertahan: false, alasanTertahan: '',
       output: String(f.output || '').trim(), deps: (f.deps || []).slice(), tunggu: [], lepasFase: false,
       notes: '', assignedBy: me, cycle: 1, induk: pInduk ? pInduk.id : '', inisiatif: '', pembaruanProyek: '',
       ...isiBantuan(pInduk, pic, me),
@@ -1256,7 +1296,7 @@
     if (salah) throw new Error(salah);
     return taskBaru(data, {
       title: f.title, project: induk.project, sub: induk.sub, pic: f.pic, due: f.due, priority: f.priority || induk.priority, tahapProyek: induk.tahapProyek || '',
-      platform: induk.platform, detail: f.detail, kategori: induk.kategori, induk: induk.id, inisiatif: induk.inisiatif || '',
+      platform: induk.platform, start: f.start, detail: f.detail, kategori: induk.kategori, induk: induk.id, inisiatif: induk.inisiatif || '',
       pembaruanProyek: induk.pembaruanProyek || '',
     }, me, waktu, hariIni);
   }
@@ -1402,16 +1442,18 @@
     const judul = teks(ambil('title', t.title));
     if (!judul) throw new Error('Judul task wajib diisi.');
     wajibHariKerja(ambil('due', t.due), t.due);
+    // Tanggal lama yang tak diubah tak diperiksa ulang.
+    const mulai = f.start === undefined || (teks(f.start) === (t.start || '') && teks(ambil('due', t.due)) === (t.due || '')) ? t.start : mulaiRencana({ start: f.start, due: ambil('due', t.due) }, t.start);
     const kode = teks(ambil('sub', t.sub));
     const s = subTahap(kode);
-    if (kode && !s) throw new Error('Sub-stage tidak dikenal.');
-    if (kode !== t.sub && s && !subBolehBagi(me, kode)) throw new Error(`${kode} dipegang tim lain atau direview Manager. Staff memakai sub-stage milik timnya sendiri.`);
+    if (kode && !s) throw new Error('Jenis pekerjaan tidak dikenal.');
+    if (kode !== t.sub && s && !subBolehBagi(me, kode)) throw new Error(`${kode} dipegang tim lain atau direview Manager. Staff memakai jenis pekerjaan milik timnya sendiri.`);
     // Task Proyek umum (2.51.0): tanpa sub-stage; tahapnya bebas.
     const pU = t.project ? data.projects.find(x => x.id === t.project) : null;
     const umumKah = proyekUmum(pU);
-    if (umumKah && kode) throw new Error('Proyek umum tak memakai sub-stage. Pilih tahapnya saja.');
-    if (t.lane === 'proyek' && !umumKah && (!s || s.tahap === 'R')) throw new Error('Pilih sub-stage ADDIE untuk task proyek.');
-    if (t.lane !== 'proyek' && s && s.tahap !== 'R' && kode !== t.sub) throw new Error('Task di luar proyek memakai sub-stage rutin (kode R).');
+    if (umumKah && kode) throw new Error('Proyek umum tak memakai jenis pekerjaan. Pilih tahapnya saja.');
+    if (t.lane === 'proyek' && !umumKah && (!s || s.tahap === 'R')) throw new Error('Pilih jenis pekerjaan proyek untuk task proyek.');
+    if (t.lane !== 'proyek' && s && s.tahap !== 'R' && kode !== t.sub) throw new Error('Task di luar proyek memakai jenis pekerjaan rutin (kode R).');
     const tahapU = umumKah ? teks(ambil('tahapProyek', t.tahapProyek || '')) : '';
     if (umumKah && !tahapUmumSah(pU, tahapU)) throw new Error('Tahap itu tidak ada di proyek ini.');
     const pic = teks(ambil('pic', t.pic));
@@ -1421,7 +1463,11 @@
     if (pic !== t.pic && !pilihanPicUbah(t, me, indeks(data), kode).includes(pic) && !(umumKah && !t.induk && !anak.length && pilihanPicUmum(pU, me).includes(pic))) {
       if (induk) throw new Error(bantuanLuarTim(t) && t.bantuan !== me && orang(me).peran !== 'manager' ? 'PIC task turunan: alihkan ke Anda sendiri atau staff tim Anda.' : `PIC task turunan: ${orang(picTurunan(induk)[0]).pendek}, staff timnya, atau anggota aktif tim lain selain Manager.`);
       if (anak.length) throw new Error('Task ini sudah dibagi ke task turunan: pilih Lead atau staff aktif di tim yang sama.');
-      throw new Error('PIC itu di luar tim Anda atau tim pemilik sub-stage ini.');
+      throw new Error('PIC itu di luar tim Anda atau tim pemilik jenis pekerjaan ini.');
+    }
+    if (induk && pic !== t.pic) {
+      const qc = salahQc(induk, pic, indeks(data));
+      if (qc) throw new Error(qc);
     }
     if (induk && pic !== t.pic && !picTurunan(induk).includes(pic)) {
       if (t.status === 'Ditinjau') throw new Error('Task ini sedang ditinjau: setujui atau kembalikan dulu sebelum menyerahkannya ke tim lain.');
@@ -1433,7 +1479,7 @@
       throw new Error('Task ini sudah dibagi ke task turunan: tim pembaginya tetap sama.');
     }
     if (t.lane === 'proyek' && s && s.tahap !== t.stage && (anak.length || induk)) {
-      throw new Error(`Task ${induk ? 'turunan' : 'induk'} tetap di tahap ${namaTahap(t.stage)}, sama dengan ${induk ? 'induknya' : 'task turunannya'}.`);
+      throw new Error(`Task ${induk ? 'turunan' : 'induk'} tetap di kelompok ${namaTahap(t.stage)}, sama dengan ${induk ? 'induknya' : 'task turunannya'}.`);
     }
     // R3 buatan sendiri yang berganti jenis ikut ditinjau, jadi tak bisa dipakai melewati tinjauan (2.66.0).
     const jadiTinjau = t.tinjauLead === false && kode !== TANPA_TINJAU_RUTIN;
@@ -1441,7 +1487,7 @@
     const ubah = [];
     const lama = { sub: t.sub, stage: t.stage, kategori: t.kategori, pic: t.pic };
     if (kode !== t.sub) {
-      ubah.push(`sub-stage ${t.sub || '—'} → ${kode || '—'}`);
+      ubah.push(`jenis pekerjaan ${t.sub || '—'} → ${kode || '—'}`);
       t.sub = kode;
       if (t.lane === 'proyek') t.stage = s.tahap;
       else if (s) t.kategori = s.nama;
@@ -1462,7 +1508,7 @@
       const setor = ['perlu', 'tidak'].includes(f.setor) ? f.setor : '';
       if (setor !== (t.setor || '')) {
         if (setor) t.setor = setor; else delete t.setor;
-        ubah.push(setor === 'perlu' ? 'perlu setoran ke paket' : setor === 'tidak' ? 'tanpa setoran ke paket' : 'penanda setoran mengikuti sub-stage');
+        ubah.push(setor === 'perlu' ? 'perlu setoran ke paket' : setor === 'tidak' ? 'tanpa setoran ke paket' : 'penanda setoran mengikuti jenis pekerjaan');
       }
     }
     if (umumKah && tahapU !== (t.tahapProyek || '')) {
@@ -1479,7 +1525,7 @@
     // Butir ceklis milik PIC task (2.29.0): ikut pindah bersama task-nya.
     if (t.pic !== lama.pic) for (const s of t.subtasks || []) s.pic = t.pic;
     Object.assign(t, {
-      title: judul, due: teks(ambil('due', t.due)), priority: teks(ambil('priority', t.priority)) || 'Normal',
+      title: judul, start: mulai, due: teks(ambil('due', t.due)), priority: teks(ambil('priority', t.priority)) || 'Normal',
       output: teks(ambil('output', t.output)), detail: teks(ambil('detail', t.detail)), updatedAt: waktu,
     });
     t.support = (t.support || []).filter(x => x !== t.pic);
@@ -1490,7 +1536,7 @@
 
   /* ---------- Proyek umum (2.51.0, permintaan user) ----------
      Pekerjaan di luar rancangan paket dan ADDIE, untuk semua tim (contoh user: cari guru). Tanpa
-     sub-stage, fase, gerbang Manager, dan E12. Task-nya task proyek biasa (lane proyek, stage dan
+     sub-stage, fase, persetujuan Manager, dan E12. Task-nya task proyek biasa (lane proyek, stage dan
      sub kosong): hasil kerja, ceklis, bukti, diskusi; staff mengajukan, Lead-nya menyetujui, task
      Lead ditinjau Manager. Keputusan user: tahap bebas (tahapUmum, hanya pengelompokan, tak
      menahan task berikutnya; task.tahapProyek = ID tahap), task ditinjau Lead, pembuatnya Lead
@@ -1691,7 +1737,7 @@
 
   const namaTahap = id => (TAHAP.find(x => x.id === id) || { nama: '—' }).nama;
   /* Singkatan fase di chip tim (2.33.0): "Dev", bukan "V" yang mudah tertukar dengan D = Design. */
-  const SINGKAT_TAHAP = { A: 'Ana', D: 'Des', V: 'Dev', I: 'Imp', E: 'Eva', R: 'Rutin' };
+  const SINGKAT_TAHAP = { A: 'Riset', D: 'Rancang', V: 'Produksi', I: 'Tayang', E: 'QC', R: 'Rutin' };
   const singkatTahap = id => SINGKAT_TAHAP[id] || id || '';
   const tahapBerikut = id => ({ A: 'D', D: 'V', V: 'I', I: 'E', E: 'A' })[id] || 'A';
 
@@ -1776,15 +1822,15 @@
 
   /* Sesudah E12 disetujui, Manager memulai siklus berikutnya: kembali ke Analysis. */
   function mulaiSiklus(data, p, me, waktu) {
-    if (proyekUmum(p)) throw new Error('Proyek umum tak memakai siklus ADDIE.');
+    if (proyekUmum(p)) throw new Error('Proyek umum tak memakai siklus kerja.');
     wajibIzin(me, 'proyek.siklus');
-    if (!siklusTutup(data, p)) throw new Error('Siklus ditutup lewat task E12 · Final approval yang sudah disetujui.');
+    if (!siklusTutup(data, p)) throw new Error('Siklus ditutup setelah penutupan proyeknya disetujui.');
     const dari = p.cycle || 1;
     p.cycle = dari + 1;
     p.history = p.history || [];
     p.history.unshift({ jenis: 'siklus', dari: p.stage, ke: 'A', siklus: p.cycle, oleh: me, at: waktu });
     p.stage = 'A';
-    catatLog(data, 'gate', `${p.id} · ${p.name}`, `Siklus ${dari} ditutup, siklus ${p.cycle} dimulai di Analysis`, me, waktu);
+    catatLog(data, 'gate', `${p.id} · ${p.name}`, `Siklus ${dari} ditutup, siklus ${p.cycle} dimulai di Riset`, me, waktu);
   }
 
   /* Keputusan proyek (PRD: dicatat di gate Analysis). Hold juga menahan proyek. */
@@ -1981,7 +2027,8 @@
   /* Kolom Selesai hanya 7 hari terakhir; yang lebih lama adalah arsip (Laporan). */
   function kolomPapan(data, f, hariIni) {
     const perId = indeks(data);
-    const isi = saring(data, f, hariIni, perId);
+    const semua = saring(data, f, hariIni, perId);
+    const isi = f.utama === undefined ? semua : taskUtama(semua, perId, f.utama);
     const batas = tambahHari(hariIni, -6);
     return STATUS.map(status => {
       let daftar = isi.filter(t => t.status === status);
@@ -2319,12 +2366,17 @@
     title: (a, b) => urutSubDaftar(a) - urutSubDaftar(b) || (a.sub || '').localeCompare(b.sub || '', 'id', { numeric: true }) || a.title.localeCompare(b.title, 'id'),
     status: (a, b) => URUT_STATUS.get(a.status) - URUT_STATUS.get(b.status),
     pic: (a, b) => orang(a.pic).pendek.localeCompare(orang(b.pic).pendek, 'id'),
+    start: (a, b) => (a.start || '9999').localeCompare(b.start || '9999'),
+    selesai: (a, b) => (hariEfektif(a) || '9999').localeCompare(hariEfektif(b) || '9999'),
     platform: (a, b) => (a.platform || '').localeCompare(b.platform || '', 'id'),
   };
 
   /* f: saringan papan + status ('' | 'aktif' | salah satu STATUS), q, urut, arah (1 | -1). */
   function daftarTask(data, f, hariIni) {
-    const isi = saring(data, f, hariIni, indeks(data)).filter(t => !f.status || (f.status === 'aktif' ? aktif(t) : t.status === f.status));
+    // f.utama (halaman Task): hanya task utama; isinya ID orang yang turunannya sendiri tetap tampil.
+    const perId = indeks(data);
+    const semua = saring(data, f, hariIni, perId);
+    const isi = (f.utama === undefined ? semua : taskUtama(semua, perId, f.utama)).filter(t => !f.status || (f.status === 'aktif' ? aktif(t) : t.status === f.status));
     const banding = PEMBANDING[f.urut] || PEMBANDING.due;
     const arah = f.arah === -1 ? -1 : 1;
     return isi.sort((a, b) => arah * banding(a, b) || a.id.localeCompare(b.id, 'id', { numeric: true }));
@@ -2795,7 +2847,8 @@
         // Yang ditunggunya baru tuntas (atau, sejak 2.30.0, diajukan; sejak 2.34.2, ditandai
         // tertahan): task ini siap dimulai (kecuali sudah siap sejak dibuat).
         // Hanya yang menahan: pengingat fase (2.43.0) tak membuat task "baru siap".
-        const sebelum = ditunggu(t, perId).filter(x => !x.saran);
+        // Di alur, giliran juga dikabarkan: langkah sebelumnya sudah beres (2.69.0).
+        const sebelum = ditunggu(t, perId).filter(x => !x.saran || x.jenis === 'alur').map(x => ({ t: x.t, jenis: x.jenis }));
         const at = Math.max(0, ...sebelum.map(x => x.t.selesaiAt || waktuDiajukan(x.t) || sejakTertahan(x.t)));
         if (sebelum.length && !sebelum.some(masihMenahan) && at > (t.createdAt || 0)) tambah('siap', t, at, '');
       } else if (t.pic === me && t.status === 'Antre' && (t.deps || []).length) {
@@ -3553,6 +3606,7 @@
         const ket = String(t.detail || '');
         const detail = r.barisLama !== r.barisBaru && ket.includes(r.barisLama) ? ket.replace(r.barisLama, r.barisBaru) : ket;
         if (judul !== t.title || detail !== ket) Object.assign(t, { title: judul, detail, updatedAt: waktu });
+        if (t.alur && t.alur.nama === r.labelLama) t.alur = { ...t.alur, nama: r.labelBaru };
       }
       if (r.jumlahBaru !== r.jumlahLama) {
         for (const s of data.setoran || []) {
@@ -3907,8 +3961,8 @@
     const rincian = teks(f.rincian);
     if (rincian.length > 2000) throw new Error('Rincian paling panjang 2.000 huruf.');
     const s = teks(f.sub) ? subTahap(teks(f.sub)) : null;
-    if (teks(f.sub) && (!s || s.dihapus)) throw new Error(`Sub-stage ${teks(f.sub)} tidak ada di Master.`);
-    if (s && !!t.project === (s.tahap === 'R')) throw new Error(t.project ? 'Lanjutan task proyek memakai sub-stage ADDIE.' : 'Lanjutan task di luar proyek memakai sub-stage rutin (kode R).');
+    if (teks(f.sub) && (!s || s.dihapus)) throw new Error(`Jenis pekerjaan ${teks(f.sub)} tidak ada di Master.`);
+    if (s && !!t.project === (s.tahap === 'R')) throw new Error(t.project ? 'Lanjutan task proyek memakai jenis pekerjaan proyek.' : 'Lanjutan task di luar proyek memakai jenis pekerjaan rutin (kode R).');
     const due = teks(f.due);
     if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('Tanggal tenggat tidak valid.');
     if (due && hariIni && due < hariIni) throw new Error('Tenggat harapan sudah lewat.');
@@ -4055,7 +4109,7 @@
   const calonPemintaDae = () => Object.keys(TIM).map(kode => [kode, anggotaTimKode(kode).filter(id => timPengirimDae(id) === kode)]).filter(([, ids]) => ids.length);
   /* Menyunting: pengirimnya, atau pencatatnya selama masih berhak mencatat. */
   const bolehUbahMintaDae = (m, me) => bukaMintaDae(m) && (m.dari === me || (m.dicatat === me && bolehCatatMintaDae(me)));
-  /* Tim yang punya task di proyek (semua siklus dan status), tanpa gerbang Manager. */
+  /* Tim yang punya task di proyek (semua siklus dan status), tanpa persetujuan Manager. */
   function timPemilikProyek(data, p) {
     const perId = indeks(data);
     return [...new Set(data.tasks.filter(t => t.project === p.id).map(t => timJalur(t, perId)).filter(k => k && k !== 'MG'))];
@@ -4251,7 +4305,7 @@
     if (!isoSah(due)) throw new Error('Tanggal tenggat tidak valid.');
     if (!peninjauDae({ permintaanDae: m.id, peminta: m.dari, pic }, indeks(data))) throw new Error('Tak ada orang di tim peminta yang bisa meninjau hasilnya selain PIC ini. Pilih PIC lain.');
     const p = proyekTerimaMinta(data, m), umum = proyekUmum(p), sub = umum ? '' : teks(f.sub);
-    if (p && !umum && !subTerimaMinta(m).some(s => s.kode === sub)) throw new Error(`Pilih sub-stage milik tim ${singkatTim(m.tujuan)}.`);
+    if (p && !umum && !subTerimaMinta(m).some(s => s.kode === sub)) throw new Error(`Pilih jenis pekerjaan milik tim ${singkatTim(m.tujuan)}.`);
     const t = taskBaru(data, { title: m.judul, project: p ? p.id : '', sub, pic, due, detail: keteranganMintaDae(m), platform: p ? p.platform : '',
       tahapProyek: umum ? teks(f.tahapProyek) : '' }, me, waktu, hariIni);
     delete t.tinjauLead;
@@ -4803,6 +4857,7 @@
           comments: [], tinjauan: [], evidence: [],
         };
         if (umumKah) x.tahapProyek = t.tahapProyek || '';
+        if (t.alur) x.alur = { ...t.alur, id: `${t.alur.id}-${baru.id}` };
         data.tasks.unshift(x);
         peta.set(t.id, x);
         tasks.push(x);
@@ -5036,8 +5091,8 @@
   const paketUtamaProyek = (data, proj) => proj.paket || (paketProyek(data, proj)[0] || {}).id || '';
 
   /* Rancangan paket → proyek (PRD "Buat / hubungkan Project"). Setiap target terpilih yang
-     masih terbuka menjadi satu BATCH: rangkaian task sesuai alur jenisnya, masing-masing
-     menunggu langkah sebelumnya dan diserahkan ke Lead tim pemilik sub-stage-nya. Langkah
+     masih terbuka menjadi satu BATCH: rangkaian task sesuai alur jenisnya, berurutan
+     dalam satu alur dan diserahkan ke Lead tim pemilik sub-stage-nya. Langkah
      bertanda capaian membawa setoran, sehingga progres paket naik per tahap begitu
      langkahnya lolos gate.
        f.proyek   kosong = proyek baru (f.name), atau ID proyek yang sudah ada
@@ -5048,6 +5103,7 @@
   function elaborasiPaket(data, p, f, me, waktu, hariIni) {
     wajibIzin(me, 'paket.elaborasi');
     wajibHariKerja(f.due);   // sebelum proyeknya dibuat
+    mulaiRencana(f, hariIni);
     let proj = null;
     if (teks(f.proyek)) {
       proj = data.projects.find(x => x.id === f.proyek);
@@ -5110,7 +5166,7 @@
       langkah.forEach((l, i) => {
         const sub = subTahap(l.kode);
         const t = taskBaru(data, {
-          title: `${l.kode} · ${batch}`, project: proj.id, sub: l.kode, pic: leadSub(l.kode) || me, due: teks(f.due),
+          title: `${l.kode} · ${batch}`, project: proj.id, sub: l.kode, pic: leadSub(l.kode) || me, start: teks(f.start), due: teks(f.due),
           priority: 'Normal', platform: platform || proj.platform, deps: sebelumnya ? [sebelumnya] : [],
           detail: [`Langkah ${i + 1} dari ${langkah.length}: ${sub.kode} · ${sub.nama}.`,
             barisTargetBatch(p, it, jumlah),
@@ -5125,29 +5181,215 @@
         tasks.push(t);
         batchIni.push(t);
       });
-      /* Urutan yang dipasang untuk batch ini (2.19.0), lihat ditunggu(); Lead timnya bisa
-         mengubahnya:
-         - serah-terima: langkah pertama sebuah tim menunggu langkah tim lain sebelumnya di batch
-           ini yang fasenya sama atau lebih awal (Input LNA menunggu Produksi soal RAD, tapi tak
-           menunggu QC soal RAD);
-         - urutan alur: langkah yang di alur paket datang sesudah langkah setim di fase lebih
-           lambat menunggu langkah itu (I4 tayang menunggu QC E4–E6, seperti PRD). */
-      batchIni.forEach((t, i) => {
-        if (!i) return;
-        const tim = timTask(t);
-        const fase = urutFase(t.stage);
-        const dulu = batchIni.slice(0, i);
-        const serah = timTask(batchIni[i - 1]) !== tim ? dulu.filter(x => timTask(x) !== tim && urutFase(x.stage) <= fase) : [];
-        const alur = dulu.filter(x => timTask(x) === tim && urutFase(x.stage) > fase);
-        if (serah.length || alur.length) t.tunggu = [...new Set([...serah, ...alur].map(x => x.id))];
-      });
-      // Pengaman untuk alur kategori yang disusun sendiri di Master: urutan otomatis tak boleh
-      // membuat task saling menunggu. Yang memutar dilepas; Lead bisa mengaturnya sendiri.
-      const perIdBatch = indeks(data);
-      for (const t of batchIni) if (t.tunggu.length && putaranTunggu(t, perIdBatch)) t.tunggu = [];
+      /* Tiap batch jadi satu alur (2.69.0, permintaan Manager): urutannya penunjuk giliran seperti
+         Task Collaboration v1; hanya input ke SIADU yang terkunci sampai QC kontennya disetujui. */
+      const idAlur = `A-${batchIni[0].id}-${waktu.toString(36)}`;
+      batchIni.forEach((t, i) => { t.alur = { id: idAlur, nama: batch, urut: i + 1 }; });
     }
     segarkanTahap(data);
     return { project: proj, tasks };
+  }
+
+  /* ---------- Alur kerja (bentuk Task Collaboration v1) ----------
+     Satu alur = satu kartu berisi langkah berurutan dan task di luar urutan. Penandanya t.alur =
+     { id, nama, urut, buka }: urut 0 = di luar urutan, urut sama = berjalan bersamaan. Urutan hanya
+     penunjuk giliran: langkah berikutnya boleh mendahului, dengan tanda. Yang mengunci cuma input
+     (DV8) menunggu QC kontennya (kunciInput), dan buka = kunci itu dilepas untuk alur ini.
+     Tersimpan di jurnal data real dan _payload MySQL, tanpa kolom baru (seperti penugasan).
+     Task lama tanpa penanda tetap dirangkai dari deps dan tunggu-nya. lepas = task tanpa alur. */
+  const TERBUKA_ALUR = ['giliran', 'jalan', 'tinjau', 'tahan'];
+  function alurKerja(tasks, perId, hariIni) {
+    const ada = new Map(tasks.filter(t => !t.induk).map(t => [t.id, t]));
+    const sambung = t => [...new Set([...(t.deps || []), ...(t.tunggu || [])])].map(id => ada.get(id)).filter(x => x && !x.alur && x.project === t.project);
+    const wakil = new Map([...ada.keys()].map(id => [id, id]));
+    const akar = id => { while (wakil.get(id) !== id) id = wakil.get(id); return id; };
+    for (const t of ada.values()) if (!t.alur) for (const x of sambung(t)) wakil.set(akar(t.id), akar(x.id));
+    const grup = new Map();
+    for (const t of ada.values()) { const k = t.alur ? 'alur:' + t.alur.id : akar(t.id); if (!grup.has(k)) grup.set(k, []); grup.get(k).push(t); }
+    const dalam = new Map();
+    const tingkat = (t, jalan = new Set()) => {
+      if (t.alur) return t.alur.urut;
+      if (dalam.has(t.id)) return dalam.get(t.id);
+      if (jalan.has(t.id)) return 1;
+      jalan.add(t.id);
+      const n = Math.max(0, ...sambung(t).map(x => tingkat(x, jalan))) + 1;
+      dalam.set(t.id, n);
+      return n;
+    };
+    const alur = [], lepas = [];
+    for (const isi of grup.values()) {
+      const tanda = isi[0].alur;
+      if (!tanda && isi.length < 2) { lepas.push(isi[0]); continue; }
+      isi.sort((x, y) => tingkat(x) - tingkat(y) || x.createdAt - y.createdAt || x.id.localeCompare(y.id, 'id', { numeric: true }));
+      const semua = isi.map(t => {
+        const urut = tingkat(t);
+        const belum = urut ? isi.filter(x => tingkat(x) > 0 && tingkat(x) < urut && masihMenahan({ t: x })) : [];
+        const kunci = depsBelum(t, perId).length > 0;
+        const keadaan = selesai(t) ? 'selesai' : t.tertahan ? 'tahan' : t.status === 'Ditinjau' ? 'tinjau' : t.status === 'Dikerjakan' ? 'jalan'
+          : kunci ? 'kunci' : !urut ? 'bebas' : belum.length ? 'tunggu' : 'giliran';
+        return { t, urut, keadaan, dulu: aktif(t) && t.status !== 'Antre' && belum.length > 0, anak: anakTask(perId, t.id) };
+      });
+      const batch = String(isi[0].title).split(' · ').slice(1).join(' · ');
+      alur.push({
+        id: tanda ? tanda.id : isi[0].id, tersusun: !!tanda, buka: !!(tanda && tanda.buka), project: isi[0].project,
+        judul: tanda ? tanda.nama : batch && isi.every(t => String(t.title).endsWith(batch)) ? batch : isi[0].title,
+        langkah: semua.filter(x => x.urut), bebas: semua.filter(x => !x.urut),
+        selesai: semua.filter(x => x.keadaan === 'selesai').length, total: semua.length,
+        kini: semua.filter(x => TERBUKA_ALUR.includes(x.keadaan)),
+        telat: [...isi, ...semua.flatMap(x => x.anak)].filter(t => telat(t, hariIni)).length,
+      });
+    }
+    return { alur: alur.sort((x, y) => (x.selesai === x.total) - (y.selesai === y.total) || y.telat - x.telat || x.judul.localeCompare(y.judul, 'id', { numeric: true })), lepas };
+  }
+
+  /* Jenis pekerjaan (sub-stage) dari nama langkah yang diketik bebas; '' = tak yakin, dipilih orang.
+     Nama sub-stage sendiri selalu menang, baru kata kuncinya. */
+  const KATA_SUB = [
+    [/\b(qc|cek|periksa|review)\b/, n => (/\b(siadu|markaz)\b/.test(n) ? 'E4' : /\bandroid\b/.test(n) ? 'E6' : /\bios\b/.test(n) ? 'E7' : /\bweb\b/.test(n) ? 'E5' : /\bvideo\b/.test(n) ? 'E3' : /\b(materi|modul)\b/.test(n) ? 'E2' : 'E1')],
+    [/\b(input|siadu|markaz)\b/, 'DV8'], [/\b(mapping|kisi|kurikulum)\b/, 'A4'], [/\briset\b/, 'A2'], [/\bblueprint\b/, 'D2'],
+    [/\b(tayang|publikasi|publish|rilis)\b/, 'I4'], [/\b(live ?class)\b/, 'I7'], [/\b(cover|desain|editing|edit|thumbnail)\b/, 'DV5'], [/\b(syuting|rekam|video)\b/, 'DV4'],
+    [/\b(materi|modul)\b/, 'DV3'], [/\bgenerator\b/, 'DV2'], [/\bsoal\b/, 'DV1'],
+  ];
+  function tebakSub(nama) {
+    const n = teks(nama).toLowerCase();
+    if (!n) return '';
+    const hidup = k => { const s = subTahap(k); return s && s.aktif !== false && !s.dihapus ? k : ''; };
+    const sama = SUB_TAHAP.find(s => s.tahap !== 'R' && s.nama.toLowerCase() === n);
+    if (sama) return hidup(sama.kode);
+    const k = KATA_SUB.find(([pola]) => pola.test(n));
+    return k ? hidup(typeof k[1] === 'function' ? k[1](n) : k[1]) : '';
+  }
+
+  /* Menyusun alur dalam satu form: baru, mengubah yang ada, atau merapikan rangkaian lama. Lead dan
+     Manager. f = { id, nama, buka, langkah: [{ task, nama, sub, pic, start, due, posisi }] }, posisi =
+     'urut' | 'bareng' (bersamaan dengan langkah di atasnya) | 'bebas'. Langkah yang dikeluarkan tetap
+     ada sebagai task biasa. Gagal di satu langkah = tak ada yang berubah. */
+  const MAKS_LANGKAH_ALUR = 40;
+  const bolehSusunAlur = me => ['manager', 'lead'].includes(orang(me).peran) && ORANG_PER_ID.has(me);
+  function simpanAlur(data, p, f, me, waktu, hariIni) {
+    if (!bolehSusunAlur(me)) throw new Error('Alur disusun Lead atau Manager.');
+    if (!p || p.arsip) throw new Error('Proyek tujuan tidak ditemukan atau sudah diarsipkan.');
+    if (proyekUmum(p)) throw new Error('Alur belum tersedia untuk Proyek umum.');
+    const nama = teks(f.nama);
+    if (!nama) throw new Error('Nama alur wajib diisi.');
+    const baris = (Array.isArray(f.langkah) ? f.langkah : []).filter(x => x && (teks(x.task) || teks(x.nama) || teks(x.sub)));
+    if (!baris.length) throw new Error('Isi minimal satu langkah.');
+    if (baris.length > MAKS_LANGKAH_ALUR) throw new Error(`Paling banyak ${MAKS_LANGKAH_ALUR} langkah dalam satu alur.`);
+    const siklus = p.cycle || 1;
+    const perId = indeks(data);
+    const idLama = teks(f.id);
+    const lama = idLama ? data.tasks.filter(t => t.alur && t.alur.id === idLama && t.project === p.id) : [];
+    if (idLama && !lama.length) throw new Error('Alur ini sudah tidak ada. Muat ulang halaman.');
+    const pakai = baris.map(x => {
+      if (!teks(x.task)) return null;
+      const t = perId.get(teks(x.task));
+      if (!t || t.project !== p.id || (t.cycle || 1) !== siklus || t.induk || (t.alur && t.alur.id !== idLama)) throw new Error(`${teks(x.task)} tidak bisa dimasukkan ke alur ini.`);
+      return t;
+    });
+    if (new Set(pakai.filter(Boolean)).size !== pakai.filter(Boolean).length) throw new Error('Satu task hanya boleh sekali di alur ini.');
+    // Semua yang bisa berubah disalin dulu, supaya kegagalan di tengah tak meninggalkan alur setengah jadi.
+    const tersentuh = [...new Set([...lama, ...pakai.filter(Boolean)])].map(t => [t, structuredClone(t)]);
+    const logLama = data.log.slice();
+    const dibuat = [];
+    let n = 0;
+    try {
+      const isi = baris.map((x, i) => {
+        n = i + 1;
+        const sub = teks(x.sub);
+        if (!pakai[i]) {
+          if (!subTahap(sub)) throw new Error('pilih jenis pekerjaannya.');
+          const t = taskBaru(data, { title: teks(x.nama) || subTahap(sub).nama, project: p.id, sub, pic: teks(x.pic) || leadSub(sub) || me, start: x.start, due: x.due, priority: 'Normal', detail: teks(x.detail) }, me, waktu, hariIni);
+          dibuat.push(t);
+          return t;
+        }
+        const t = pakai[i];
+        const ubah = {};
+        for (const [k, dari] of [['title', 'nama'], ['sub', 'sub'], ['pic', 'pic'], ['start', 'start'], ['due', 'due']]) if (x[dari] !== undefined && teks(x[dari]) !== (t[k] || '')) ubah[k] = x[dari];
+        if (Object.keys(ubah).length) ubahTask(data, t, ubah, me, waktu);
+        return t;
+      });
+      n = 0;
+      const id = idLama || `A-${isi[0].id}-${waktu.toString(36)}`;
+      let urut = 0;
+      isi.forEach((t, i) => {
+        const posisi = baris[i].posisi;
+        if (posisi !== 'bebas' && !(posisi === 'bareng' && urut)) urut++;
+        const tanda = { id, nama, urut: posisi === 'bebas' ? 0 : urut, ...(f.buka ? { buka: true } : {}) };
+        if (JSON.stringify(tanda) !== JSON.stringify(t.alur)) Object.assign(t, { alur: tanda, updatedAt: waktu });
+        // Urutan tunggu lama di dalam alur ini diganti urutan yang tak mengunci.
+        const dalam = (t.tunggu || []).filter(x => !isi.some(y => y.id === x));
+        if (dalam.length !== (t.tunggu || []).length) t.tunggu = dalam;
+      });
+      for (const t of lama) if (!isi.includes(t)) { delete t.alur; t.updatedAt = waktu; }
+      const peta = indeks(data);
+      isi.forEach((t, i) => {
+        n = i + 1;
+        // Lead boleh memegang QC-nya karena ia membaginya; staff mengerjakan sendiri.
+        const salah = aktif(t) && orang(t.pic).peran === 'staff' && !anakTask(peta, t.id).length ? salahQc(t, t.pic, peta) : '';
+        if (salah) throw new Error(salah);
+      });
+      n = 0;
+      catatLog(data, idLama ? 'update' : 'create', `${p.id} · ${p.name}`, `Alur "${nama}" ${idLama ? 'diubah' : 'disusun'}: ${isi.length} langkah${dibuat.length ? `, ${dibuat.length} task baru` : ''}${f.buka ? ', input boleh mendahului QC' : ''}`, me, waktu);
+      return { id, project: p, tasks: isi };
+    } catch (e) {
+      for (const t of dibuat) data.tasks.splice(data.tasks.indexOf(t), 1);
+      for (const [t, asli] of tersentuh) { for (const k of Object.keys(t)) if (!(k in asli)) delete t[k]; Object.assign(t, asli); }
+      data.log.splice(0, data.log.length, ...logLama);
+      throw n ? new Error(`Langkah ${n}: ${e.message}`) : e;
+    }
+  }
+
+  /* Daftar yang hanya memuat task utama: turunan diwakili induknya, kecuali turunan yang dipegang
+     `milik` sendiri (lingkup Saya), supaya daftar staff tak kosong. */
+  function taskUtama(daftar, perId, milik = '') {
+    const out = new Map();
+    for (const t of daftar) {
+      const x = t.induk && t.pic !== milik ? perId.get(t.induk) || t : t;
+      if (!out.has(x.id)) out.set(x.id, x);
+    }
+    return [...out.values()];
+  }
+
+  /* ---------- Libur 2027 ----------
+     SKB 3 Menteri No. 1205/3/2 Tahun 2026 (setneg.go.id, 15 September 2026). Idulfitri dan Iduladha
+     masih menunggu ketetapan Menteri Agama. Baru ditampilkan; belum mengubah hitungan hari kerja. */
+  const LIBUR = new Map([
+    ['2027-01-01', 'Tahun Baru 2027'], ['2027-01-05', 'Isra Mikraj'], ['2027-02-06', 'Tahun Baru Imlek'], ['2027-03-08', 'Nyepi'],
+    ['2027-03-10', 'Idulfitri'], ['2027-03-11', 'Idulfitri'], ['2027-03-26', 'Wafat Yesus Kristus'], ['2027-03-28', 'Paskah'],
+    ['2027-05-01', 'Hari Buruh'], ['2027-05-06', 'Kenaikan Yesus Kristus'], ['2027-05-17', 'Iduladha'], ['2027-05-20', 'Waisak'],
+    ['2027-06-01', 'Hari Lahir Pancasila'], ['2027-06-06', 'Tahun Baru Islam'], ['2027-08-15', 'Maulid Nabi'], ['2027-08-17', 'Hari Kemerdekaan'],
+    ['2027-12-25', 'Natal'], ['2027-12-26', 'Isra Mikraj'],
+  ].map(([d, nama]) => [d, { nama, cuti: false }]).concat([
+    ['2027-02-05', 'Imlek'], ['2027-03-09', 'Idulfitri'], ['2027-03-12', 'Idulfitri'], ['2027-03-15', 'Idulfitri'], ['2027-03-25', 'Wafat Yesus Kristus'],
+    ['2027-05-18', 'Iduladha'], ['2027-05-19', 'Waisak'], ['2027-12-24', 'Natal'],
+  ].map(([d, nama]) => [d, { nama: 'Cuti bersama ' + nama, cuti: true }])));
+  const liburPada = iso => LIBUR.get(iso) || null;
+
+  /* ---------- KPI per orang (contoh, menunggu rumus resmi) ----------
+     Tiap indikator memakai satu rumus dari RUMUS_KPI atas task yang selesai di periode itu; target
+     dan bobotnya bisa diatur. pembilang/penyebut = daftar task-nya, jadi angkanya bisa ditelusuri.
+     Capaian dibatasi 120%. Indikator tanpa data tak ikut dihitung. */
+  const dikembalikan = t => (t.tinjauan || []).filter(r => r.action === 'Dikembalikan').length;
+  const RUMUS_KPI = {
+    jumlah: { nama: 'Task selesai', rumus: 'jumlah task yang selesai', satuan: 'task', hitung: b => ({ ada: b, dari: null }) },
+    tepat: { nama: 'Tepat waktu', rumus: 'selesai tepat waktu ÷ task bertenggat × 100', satuan: '%', hitung: b => { const d = b.filter(x => x.t.due); return { ada: d.filter(x => x.tepat), dari: d }; } },
+    mutu: { nama: 'Lolos tanpa revisi', rumus: 'disetujui tanpa dikembalikan ÷ task yang ditinjau × 100', satuan: '%', hitung: b => { const d = b.filter(x => (x.t.tinjauan || []).length); return { ada: d.filter(x => !dikembalikan(x.t)), dari: d }; } },
+    hasil: { nama: 'Hasil kerja tercatat', rumus: 'task dengan output atau tautan ÷ task selesai × 100', satuan: '%', hitung: b => ({ ada: b.filter(x => !x.tanpaHasil), dari: b }) },
+  };
+  const ATURAN_KPI = [{ id: 'jumlah', target: 10, bobot: 30 }, { id: 'tepat', target: 90, bobot: 30 }, { id: 'mutu', target: 80, bobot: 25 }, { id: 'hasil', target: 100, bobot: 15 }];
+  function hitungKpi(butir, aturan = ATURAN_KPI) {
+    const baris = aturan.filter(a => RUMUS_KPI[a.id]).map(a => {
+      const r = RUMUS_KPI[a.id];
+      const { ada, dari } = r.hitung(butir);
+      const kosong = dari ? !dari.length : !butir.length;
+      const nilai = kosong ? null : dari ? ada.length / dari.length * 100 : ada.length;
+      const target = Number(a.target) || 0, bobot = Math.max(0, Number(a.bobot) || 0);
+      const capaian = nilai === null || !target ? null : Math.min(120, nilai / target * 100);
+      return { id: a.id, nama: r.nama, rumus: r.rumus, satuan: r.satuan, target, bobot, nilai, capaian, ada: ada.map(x => x.t), dari: dari ? dari.map(x => x.t) : null };
+    });
+    const pakai = baris.filter(b => b.capaian !== null && b.bobot);
+    const jumlah = pakai.reduce((n, b) => n + b.bobot, 0);
+    return { baris, skor: jumlah ? pakai.reduce((n, b) => n + b.capaian * b.bobot, 0) / jumlah : null, totalBobot: baris.reduce((n, b) => n + b.bobot, 0) };
   }
 
   /* ---------- Tab tim di halaman proyek (2.19.0) ---------- */
@@ -5216,7 +5458,7 @@
   function aturTunggu(data, t, f, me, waktu) {
     const perId = indeks(data);
     if (!bolehAturTunggu(t, me, perId)) {
-      throw new Error(t && t.induk ? 'Task turunan mengikuti urutan induknya.' : t && t.sub === 'E12' ? 'E12 selalu menunggu semua task lain di siklusnya.'
+      throw new Error(t && t.induk ? 'Task turunan mengikuti urutan induknya.' : t && t.sub === 'E12' ? 'Penutupan proyek selalu menunggu semua task lain.'
         : 'Urutan tunggu diatur Lead tim pemilik task ini, atau Manager.');
     }
     const siklus = sesiklus(t, perId);
@@ -5225,7 +5467,7 @@
       const x = perId.get(id);
       if (!x || x === t || !siklus.includes(x)) throw new Error(`${id} bukan task lain di proyek dan siklus yang sama.`);
       if (x.induk) throw new Error(`${id} adalah task turunan: pilih induknya, ${x.induk}.`);
-      if (x.sub === 'E12') throw new Error('E12 menutup siklus sesudah semua task lain, jadi tak bisa ditunggu.');
+      if (x.sub === 'E12') throw new Error('Penutupan proyek dikerjakan paling akhir, jadi tak bisa ditunggu.');
     }
     const lama = { tunggu: t.tunggu, lepasFase: t.lepasFase };
     Object.assign(t, { tunggu: pilih, lepasFase: !!f.lepasFase });
@@ -5236,7 +5478,7 @@
     }
     t.updatedAt = waktu;
     const tim = singkatTim(timJalur(t, perId));
-    catatLog(data, 'update', `${t.id} · ${t.title}`, `Urutan tunggu diatur: ${t.lepasFase ? `lepas dari fase ${tim}` : `ikut fase ${tim}`}${pilih.length ? `, menunggu ${pilih.join(', ')}` : ''}`, me, waktu);
+    catatLog(data, 'update', `${t.id} · ${t.title}`, `Urutan tunggu diatur: ${t.lepasFase ? `lepas dari urutan ${tim}` : `ikut urutan ${tim}`}${pilih.length ? `, menunggu ${pilih.join(', ')}` : ''}`, me, waktu);
     return t;
   }
 
@@ -5958,9 +6200,9 @@
     switch (jenis) {
       case 'substage': {
         const kode = kunci.toUpperCase();
-        if (!POLA_KODE_SUB.test(kode)) return salah('Kode sub-stage diawali A, D, DV, I, E, atau R lalu angka, mis. DV10 atau R5.');
+        if (!POLA_KODE_SUB.test(kode)) return salah('Kode jenis pekerjaan diawali A, D, DV, I, E, atau R lalu angka, mis. DV10 atau R5.');
         const nama = teksM(x.nama);
-        if (nama.length < 2 || nama.length > 80) return salah('Nama sub-stage wajib diisi (2–80 karakter).');
+        if (nama.length < 2 || nama.length > 80) return salah('Nama jenis pekerjaan wajib diisi (2–80 karakter).');
         const tim = String(x.tim || '').toUpperCase();
         if (tim && !KODE_TIM.includes(tim)) return salah('Tim pemilik tidak dikenal.');
         const review = x.reviewManager === true || /^(ya|true|1)$/i.test(String(x.reviewManager == null ? '' : x.reviewManager).trim());
@@ -6007,7 +6249,7 @@
         for (const l of alur) {
           const [kode, cap = ''] = l.split(':');
           const k = String(kode).toUpperCase();
-          if (!POLA_KODE_SUB.test(k) || tahapDariKode(k) === 'R') return salah(`Langkah "${l}" bukan sub-stage ADDIE.`);
+          if (!POLA_KODE_SUB.test(k) || tahapDariKode(k) === 'R') return salah(`Langkah "${l}" bukan jenis pekerjaan proyek.`);
           if (cap && !KODE_CAPAIAN.includes(cap)) return salah(`Capaian "${cap}" tidak dikenal.`);
           langkah.push(cap ? `${k}:${cap}` : k);
         }
@@ -6074,8 +6316,8 @@
         if (!tanda.includes('tayang')) return `Alur ${k.label}: tandai langkah terakhirnya "tayang" (100%).`;
         for (const l of k.alur) {
           const kode = l.split(':')[0];
-          if (subAda && !subAda.has(kode)) return `Alur ${k.label}: sub-stage ${kode} tidak ada.`;
-          if (subAktif && k.aktif && !subAktif.has(kode)) return `Alur ${k.label}: sub-stage ${kode} nonaktif. Aktifkan dulu atau ganti langkahnya.`;
+          if (subAda && !subAda.has(kode)) return `Alur ${k.label}: jenis pekerjaan ${kode} tidak ada.`;
+          if (subAktif && k.aktif && !subAktif.has(kode)) return `Alur ${k.label}: jenis pekerjaan ${kode} nonaktif. Aktifkan dulu atau ganti langkahnya.`;
         }
       }
       return '';
@@ -6239,15 +6481,15 @@
      daftar hidup sudah memakai hasilnya; gagal = daftar hidup dikembalikan ke baris semula. */
   function pindahSub(dari, ke, baris, dipakai) {
     const asal = daftarMaster('substage').find(s => s.kunci === dari && !s.dihapus);
-    if (!asal) throw new Error(`Sub-stage ${dari || '(kosong)'} tidak ditemukan.`);
+    if (!asal) throw new Error(`Jenis pekerjaan ${dari || '(kosong)'} tidak ditemukan.`);
     if (SUB_TERKUNCI.includes(dari)) throw new Error(`${dari} · Final approval menutup siklus dan dirujuk langsung oleh aturan, jadi tak bisa dipindah.`);
     const kode = String(ke == null ? '' : ke).trim().toUpperCase();
     if (!kode) throw new Error('Isi kode tujuan.');
     if (kode === dari) throw new Error(`Pilih kode selain ${dari}.`);
     const ada = daftarMaster('substage').find(s => s.kunci === kode && !s.dihapus);
-    if (ada) throw new Error(`${kode} sudah dipakai sub-stage "${ada.nama}". Pilih kode yang belum ada, mis. ${kodeSubBerikut(tahapDariKode(kode))}.`);
+    if (ada) throw new Error(`${kode} sudah dipakai jenis pekerjaan "${ada.nama}". Pilih kode yang belum ada, mis. ${kodeSubBerikut(tahapDariKode(kode))}.`);
     const alurAsal = daftarMaster('kategori').filter(x => x.alur.some(l => l.split(':')[0] === dari)).map(x => x.label);
-    if (alurAsal.length && tahapDariKode(kode) === 'R') throw new Error(`${dari} dipakai alur kategori paket ${alurAsal.join(', ')}, jadi kode tujuannya harus sub-stage ADDIE, bukan rutin (R).`);
+    if (alurAsal.length && tahapDariKode(kode) === 'R') throw new Error(`${dari} dipakai alur kategori paket ${alurAsal.join(', ')}, jadi kode tujuannya harus jenis pekerjaan proyek, bukan rutin (R).`);
     const awal = (baris || []).slice();
     let kini = awal;
     const tulis = [];
@@ -6329,6 +6571,7 @@
     simpanPaket: (d, x, me, w) => simpanPaket(d, paketX(d, x), x.f || {}, me, w),
     hapusPaket: (d, x, me, w) => hapusPaket(d, paketX(d, x), me, w),
     aturTunggu: (d, x, me, w) => aturTunggu(d, tugas(d, x), x, me, w),
+    simpanAlur: (d, x, me, w, h) => simpanAlur(d, proyekX(d, x), x.f || {}, me, w, h),
     hapusProyek: (d, x, me, w) => hapusProyek(d, proyekX(d, x), me, w),
     ubahProyek: (d, x, me, w) => ubahProyek(d, proyekX(d, x), x.f || {}, me, w),
     // Proyek umum (2.51.0).
@@ -6522,6 +6765,7 @@
     tautanGoogle, icsAgenda, teksKalender, wajibIzin, tolakIzin,
     platformPaket, rapikanPlatform, jadwalDaftar, daftarBeririsan, ubahNamaPaket,
     SINGKAT_TIM, singkatTim, labelTim, TIM_PROYEK, tugasSiklus, timJalur, ditunggu, tungguBelum, masihMenahan, pengingatFase, aturUrutanProyek, proyekKetat, putaranTunggu, tungguSingkat, faseTim, gerbangProyek, putaranProyek,
-    bolehAturTunggu, aturTunggu, ringkasHapusProyek, hapusProyek, ubahProyek, tabAwalProyek, SUB_TERKUNCI, kodeSubBerikut, salahHapusSub, pindahSub, bolehHapusTask, ringkasHapusTask, hapusTask, MAKS_HAPUS_TASK,
+    alurKerja, akarTask, judulTask, judulPokok, simpanAlur, bolehSusunAlur, tebakSub, kunciInput, perluSyarat, MAKS_LANGKAH_ALUR, taskUtama, pelakuTask, QC_KONTEN, pembuatKonten, salahQc, LIBUR, liburPada, RUMUS_KPI, ATURAN_KPI, hitungKpi,
+    bolehAturTunggu, aturTunggu, ringkasHapusProyek, hapusProyek, ubahProyek, SUB_TERKUNCI, kodeSubBerikut, salahHapusSub, pindahSub, bolehHapusTask, ringkasHapusTask, hapusTask, MAKS_HAPUS_TASK,
   };
 }));

@@ -105,8 +105,10 @@ function simulasi(benih, jumlah) {
       // Lead membagi task yang ia pegang; ditolak tepat saat bolehBuatAnak menolak. Lead tanpa staff
       // (mis. Ali, DAE) memecah untuk dirinya sendiri.
       const staf = I.timDari(t.pic);
-      const bisa = I.bolehBuatAnak(t, t.pic);
-      const ok = coba(() => I.taskAnak(d, t, { title: 'Bagian uji ' + i, pic: staf.length ? pilih(staf) : t.pic }, t.pic, w, HARI), 'anak');
+      const untuk = staf.length ? pilih(staf) : t.pic;
+      // QC konten tak boleh dipegang pembuat kontennya (2.69.0).
+      const bisa = I.bolehBuatAnak(t, t.pic) && !I.salahQc(t, untuk, I.indeks(d));
+      const ok = coba(() => I.taskAnak(d, t, { title: 'Bagian uji ' + i, pic: untuk }, t.pic, w, HARI), 'anak');
       assert.equal(ok, bisa, `${t.id}: taskAnak ${ok ? 'lolos' : 'ditolak'}, padahal bolehBuatAnak = ${bisa}`);
       if (ok) hitung.anak++;
     } else if (jenis < 0.8) {

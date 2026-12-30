@@ -137,12 +137,6 @@ test('hapus task ditolak utuh bila ada yang tak boleh; yang sudah hilang dilewat
   assert.equal(h2.hasil.turunan, 1);
 });
 
-test('tab bawaan halaman proyek: tim sendiri, Ringkasan untuk Manager', () => {
-  assert.equal(I.tabAwalProyek('nynda'), 'ringkas');
-  assert.deepEqual(['ali', 'andika', 'alya', 'dhea'].map(I.tabAwalProyek), ['SI', 'AK', 'LA', 'CO']);
-  assert.deepEqual(['uma', 'kiki', 'nadya'].map(I.tabAwalProyek), ['AK', 'LA', 'CO'], 'staff mengikuti tim Lead-nya');
-});
-
 test('agen AI tak boleh menghapus task', () => {
   assert.equal(I.AKSI_AGEN.includes('hapusTask'), false);
   assert.equal(I.AKSI_AGEN.includes('hapusProyek'), false);

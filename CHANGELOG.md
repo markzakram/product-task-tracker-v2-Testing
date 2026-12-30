@@ -1,5 +1,57 @@
 # Changelog — ProductTrack v2
 
+## 2.69.0 — Pembaruan 2027 dari Manager, untuk ditinjau (belum dirilis)
+
+Sepuluh masukan lisan Manager, dikerjakan di branch `fitur/pembaruan-2027` supaya bisa dilihat
+sekaligus tanpa mengubah `main`. Buka dengan `npm run pratinjau` (hanya data contoh).
+
+- **Istilah ADDIE hilang dari tampilan.** Tahapnya kini Riset, Rancangan, Produksi, Tayang, dan QC.
+  Kode jenis pekerjaan (DV1, E1, dst.) dan datanya tidak berubah.
+- **Alur, bentuknya seperti Task Collaboration v1**, di halaman Task dan tab proyek. Satu kartu berisi
+  semua langkah dengan PIC, tiga tanggal, dan hasilnya.
+  - **Giliran Anda** selalu paling atas, lalu yang berjalan, dan yang selesai dilipat. Baris yang harus
+    dikerjakan ditandai dengan satu tombol. Langkah yang sudah selesai dilipat di dalam kartunya.
+  - Lead dan Manager menyusunnya di satu form (**Buat alur**, **Susun alur**). Satu langkah cukup nama,
+    PIC, dan tenggat; jenis pekerjaannya ditebak dari namanya dan bisa diganti di **Rincian**.
+    Tanggal bisa diisi sekaligus. **Duplikat** menyalin kerangkanya tanpa tanggal dan hasil.
+  - Tiap langkah bisa berurutan, bersamaan dengan langkah lain, atau **di luar urutan** (kapan saja).
+  - Urutan hanya penunjuk giliran. Langkah berikutnya boleh dimulai duluan dan diberi tanda
+    "mendahului urutan". Proyek yang urutannya diketatkan tetap mengunci.
+  - Yang terkunci hanya input ke SIADU, sampai QC kontennya disetujui. Lead atau Manager bisa membuka
+    kunci itu per alur.
+  - Mulai, isi hasil, tautan, dan catatan, ajukan, serta setujui bisa langsung dari kartunya.
+- **Halaman Proyek disusun ulang**, tidak lagi menurut tahap.
+  - Daftar: tiap kartu menulis kemajuan, siapa sedang mengerjakan apa, tim yang ikut, tenggat, dan
+    berapa yang menjadi giliran Anda. Saringan yang tak ada isinya tidak ditampilkan.
+  - Detail: tujuh tab menjadi tiga atau empat (**Pekerjaan, Semua task, Pembaruan, Info proyek**), dan
+    selalu terbuka di Pekerjaan. Kartu tim di atasnya menunjukkan kemajuan dan pekerjaan sekarang; klik
+    untuk menyaring. **Semua task** dikelompokkan menurut keadaan, bukan tahap.
+  - Keputusan, siklus, paket, persetujuan Manager, acara, dan riwayat pindah ke **Info proyek**.
+  - Kemajuan dihitung dari task utama. "Perlu perhatian Anda" tak mengulang isi Giliran Anda.
+  - Detail task menampilkan langkah sebelum dan sesudahnya di alur, menggantikan jalur fase.
+- **Halaman lain diseragamkan** dengan Alur dan Proyek.
+  - Istilahnya sama di semua halaman: "sub-stage" menjadi **jenis pekerjaan**, "gerbang Manager" menjadi
+    **persetujuan Manager**, "E12" menjadi **penutupan proyek**, dan kata "fase" tidak dipakai lagi.
+  - Task ditulis dengan nama pekerjaannya, tanpa kode dan tanpa mengulang nama yang sama. Kode hanya
+    tampil di **Master**; data dan judul yang tersimpan tidak berubah, dan CSV tetap memuat kodenya.
+  - **Hari Ini** memakai lebar penuh. Detail task terbuka di laci samping seperti di halaman lain.
+  - **Dashboard**: task aktif per tim dan **Kemajuan proyek** menggantikan hitungan per tahap.
+  - **Laporan** tidak lagi memuat perpindahan tahap; siklus baru tetap ditulis.
+  - **Pengembangan** meletakkan tandanya sebaris, dan saringan **Permintaan** tidak lagi terpotong.
+- **Task hanya menampilkan task utama.** Turunan dibuka lewat "n/m turunan selesai". Kolom PIC memuat
+  orang dan timnya, dan ada kolom Hasil. Turunan milik sendiri tetap tampil di cakupan Saya.
+- **Tiga tanggal:** Mulai, Tenggat, Selesai. Tanggal mulai bisa diisi di semua form task.
+- **QC soal, materi, dan video harus oleh orang lain**, bukan yang ikut membuat kontennya. Ditolak saat
+  task dibagi, PIC diganti, dan QC mau dikerjakan.
+- **Giliran dikabarkan.** Orang berikutnya diberi tahu begitu langkah sebelumnya selesai. QC baru dihitung
+  selesai setelah disetujui.
+- **Elaborasi rancangan** kini membuat alur per batch. Tayang (I4) tidak lagi terkunci menunggu QC LNA
+  (E4–E6), hanya diingatkan.
+- **Kalender 2027:** libur nasional dan cuti bersama (SKB 3 Menteri) serta tampilan Setahun. Baru
+  ditampilkan; hitungan tenggat dan keterlambatan belum berubah.
+- **Halaman KPI (contoh).** Rumus, target, dan bobotnya sementara, menunggu rumus resmi per orang.
+- Rancangan tetap dibuat Manager dan Lead. Tanpa migrasi.
+
 ## 2.68.0 — Usulan PIC di Minta ke tim lain (2026-12-28)
 
 Masukan Alya: permintaan ke tim lain sebaiknya bisa menyebut staff yang diharapkan mengerjakan.

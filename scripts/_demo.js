@@ -219,7 +219,9 @@ function skenarioTka(data, sekarang) {
   batch.forEach((langkah, i) => {
     const [posisi, keadaan] = RENCANA_TKA[i % RENCANA_TKA.length];
     const jumlah = jumlahBatch(data, langkah);
-    const dev = langkah.filter(t => t.stage === 'V');
+    // QC konten ikut diselesaikan: input tim LNA baru mulai sesudah QC soal disetujui.
+    const akhirV = langkah.reduce((n, t, k) => (t.stage === 'V' ? k : n), -1);
+    const dev = langkah.slice(0, akhirV + 1).filter(t => t.stage === 'V' || Inti.QC_KONTEN.has(t.sub));
     const kini = posisi === 'semua' ? dev.length : posisi === 'akhir' ? dev.length - 1 : 0;
     let w = mulaiProyek + 1.2 * HARI + i * 0.35 * HARI;
     dev.forEach((t, k) => {
@@ -228,7 +230,7 @@ function skenarioTka(data, sekarang) {
       else t.due = Inti.tambahHariKerja(hariIni, 6 + k);
     });
     // Implementation dan Evaluation menunggu fase Development timnya selesai.
-    langkah.filter(t => ['I', 'E'].includes(t.stage)).forEach((t, k) => { t.due = Inti.tambahHariKerja(hariIni, 10 + k); });
+    langkah.filter(t => ['I', 'E'].includes(t.stage) && !dev.includes(t)).forEach((t, k) => { t.due = Inti.tambahHariKerja(hariIni, 10 + k); });
   });
   return { project, tasks };
 }
@@ -266,8 +268,8 @@ function skenarioOjk(data, sekarang) {
     siap.forEach((t, j) => {
       const [i, langkah] = asal.get(t.id);
       const mulai = w + j * 3 * JAM;
-      tuntaskan(data, t, stafUntuk(t.sub, i, jumlahBatch(data, langkah)), mulai, mulai + 2.5 * HARI);
-      akhir = Math.max(akhir, mulai + 2.5 * HARI);
+      tuntaskan(data, t, stafUntuk(t.sub, i, jumlahBatch(data, langkah)), mulai, mulai + 1.4 * HARI);
+      akhir = Math.max(akhir, mulai + 1.4 * HARI);
     });
     w = akhir + 6 * JAM;
   }

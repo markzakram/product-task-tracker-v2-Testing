@@ -85,7 +85,7 @@ test('pilihan: proyek aktif beserta timnya, sub-stage (tim sendiri di atas), rut
   assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
   const teks = T.teksPilihan(p);
   assert.match(teks, /^Pilihan form Tambah task untuk Ali \(DAE\) · data real · Jumat, 16 Oktober 2026/);
-  assert.match(teks, /- PRJ-2 · Bank soal · tahap Development · tim RAD\n/);
+  assert.match(teks, /- PRJ-2 · Bank soal · tahap Produksi · tim RAD\n/);
   assert.match(teks, /- INI-003 · ProductFreelance · Ditunda \(tidak dipilih\) · PIC Ali/);
   assert.match(teks, /- inisiatif \(dikirim sebagai jalur rutin\): butuh inisiatif, sub opsional\. Status: Antre, Dikerjakan, Selesai\./);
 });
@@ -208,13 +208,13 @@ test('butir tidak sah ditolak dengan alasan yang jelas; butir lain tetap diperik
     [proyek({ proyek: 'PRJ-9' }), /Proyek PRJ-9 tidak ditemukan/],
     [proyek({ proyek: 'PRJ-3' }), /Proyek PRJ-3 sudah diarsipkan/],
     [proyek({ sub: '' }), /Sub-stage ADDIE wajib untuk task proyek/],
-    [proyek({ sub: 'R1' }), /Pilih sub-stage ADDIE untuk task proyek/],
+    [proyek({ sub: 'R1' }), /Pilih (?:sub-stage|jenis pekerjaan) proyek untuk task proyek/],
     [proyek({ sub: 'ZZ9' }), /Sub-stage ZZ9 tidak dikenal/],
     [rutin({ sub: '' }), /Jenis rutin \(sub-stage R1–R4\) wajib untuk task rutin/],
-    [rutin({ sub: 'DV6' }), /Task di luar proyek memakai sub-stage rutin \(kode R\)/],
+    [rutin({ sub: 'DV6' }), /Task di luar proyek memakai (?:sub-stage|jenis pekerjaan) rutin \(kode R\)/],
     [rutin({ proyek: 'PRJ-1' }), /Jalur rutin tidak memakai proyek/],
     [rutin({ pic: 'siapa' }), /PIC "siapa" tidak dikenal\. Pilihan: nynda, ali,/],
-    [rutin({ pic: 'uma' }), /PIC itu di luar tim Anda, dan bukan Lead tim pemilik sub-stage ini/],
+    [rutin({ pic: 'uma' }), /PIC itu di luar tim Anda, dan bukan Lead tim pemilik (?:sub-stage|jenis pekerjaan) ini/],
     [rutin({ pendukung: 'andika' }), /pendukung harus berupa daftar id orang/],
     [rutin({ pendukung: ['nobody'] }), /Pendukung "nobody" tidak dikenal/],
     [rutin({ tenggat: '2026-02-30' }), /Tenggat "2026-02-30" bukan tanggal YYYY-MM-DD yang sah/],
@@ -233,7 +233,7 @@ test('butir tidak sah ditolak dengan alasan yang jelas; butir lain tetap diperik
     [{ id: 'i', judul: 'x', jalur: 'inisiatif' }, /^Jalur inisiatif butuh isian inisiatif \(id, mis\. INI-001\)\.$/],
     [{ id: 'i', judul: 'x', jalur: 'rutin', inisiatif: 'INI-099' }, /Inisiatif INI-099 tidak ditemukan \(yang ada: INI-001, INI-002, INI-003\)/],
     [{ id: 'i', judul: 'x', jalur: 'rutin', inisiatif: 'INI-004' }, /Inisiatif INI-004 · Arsip lama sudah selesai\. Aktifkan lagi dulu/],
-    [{ id: 'i', judul: 'x', jalur: 'rutin', inisiatif: 'INI-001', sub: 'DV6' }, /Task di luar proyek memakai sub-stage rutin \(kode R\)/],
+    [{ id: 'i', judul: 'x', jalur: 'rutin', inisiatif: 'INI-001', sub: 'DV6' }, /Task di luar proyek memakai (?:sub-stage|jenis pekerjaan) rutin \(kode R\)/],
     [{ id: 'i', judul: 'x', jalur: 'proyek', proyek: 'PRJ-1', sub: 'DV6', inisiatif: 'INI-001' }, /Inisiatif hanya untuk task di luar proyek \(jalur rutin\)/],
     [rutin({ deskripsi: 'kunci sk-ant-api03-abcdefghij1234' }), /memuat rahasia/],
     [rutin({ bukti: ['https://contoh.id/x?token=abcdef123'] }), /memuat rahasia/],
@@ -247,7 +247,7 @@ test('butir tidak sah ditolak dengan alasan yang jelas; butir lain tetap diperik
   }
   // Beberapa kesalahan dilaporkan sekaligus.
   const banyak = satu(k, { id: 'm', judul: '', jalur: 'proyek', proyek: 'PRJ-9', sub: 'R1', tenggat: 'besok', status: 'Mulai' });
-  assert.match(banyak.alasan, /Judul task wajib diisi\. Proyek PRJ-9 tidak ditemukan\. Pilih sub-stage ADDIE untuk task proyek\. Tenggat "besok".+Status "Mulai" tidak dikenal/);
+  assert.match(banyak.alasan, /Judul task wajib diisi\. Proyek PRJ-9 tidak ditemukan\. Pilih (?:sub-stage|jenis pekerjaan) proyek untuk task proyek\. Tenggat "besok".+Status "Mulai" tidak dikenal/);
   // Yang tidak sah tidak menghentikan yang lain, dan id ganda atau kosong ditolak tersendiri.
   const campur = periksa(k, [rutin({ id: 'a' }), rutin({ id: 'b', sub: 'DV6' }), rutin({ id: 'a', judul: 'ganda' }), rutin({ id: 'c' }), { judul: 'tanpa id' }]);
   assert.deepEqual(campur.map(x => [x.id, x.status]), [['a', 'sah'], ['b', 'ditolak'], ['a', 'ditolak'], ['c', 'sah'], ['', 'ditolak']]);
@@ -307,7 +307,7 @@ test('status yang tak bisa dicapai ditolak sebelum menulis; pemeriksaan butir be
   // D4 (Design, DAE) dibuat dulu di Antre: DV7 sesudahnya menunggu fase Design timnya.
   const urut = periksa(k, [proyek({ id: 'a', sub: 'DV7', status: 'Dikerjakan' }), proyek({ id: 'b', judul: 'Rancang', sub: 'D4' }), proyek({ id: 'c', sub: 'DV7', status: 'Dikerjakan' }), proyek({ id: 'd', sub: 'DV7' })]);
   assert.deepEqual(urut.map(x => x.status), ['sah', 'sah', 'ditolak', 'sah']);
-  assert.match(urut[2].alasan, /^Status Dikerjakan belum bisa dicapai: Menunggu fase Design DAE selesai: PRD-\d+ "Rancang" \(DAE · Ali\)\. Pakai status Antre kalau belum bisa dimulai\.$/);
+  assert.match(urut[2].alasan, /^Status Dikerjakan belum bisa dicapai: Menunggu Rancangan DAE selesai: PRD-\d+ "Rancang" \(DAE · Ali\)\. Pakai status Antre kalau belum bisa dimulai\.$/);
   // Urutan sebaliknya: DV7 lebih dulu, lalu D4: keduanya sah (D4 dibuat sesudah DV7 dimulai).
   assert.deepEqual(periksa(k, [proyek({ id: 'x', sub: 'DV7', status: 'Dikerjakan' }), proyek({ id: 'y', sub: 'D4' })]).map(x => x.status), ['sah', 'sah']);
   // Butir yang ditolak tidak mengubah keadaan untuk butir sesudahnya.

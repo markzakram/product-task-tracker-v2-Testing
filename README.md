@@ -57,7 +57,9 @@ dengan satu penyederhanaan: tetap empat status.
   status sendiri; ia dihitung dan tampil sebagai label: **Siap** (yang ditunggunya sudah
   selesai), **Menunggu** (yang ditunggunya belum selesai), **Revisi** (dikembalikan peninjau),
   dan **Tertahan** (tanda yang disertai alasan).
-- **Sub-stage.** Setiap task berkode: A1–A6, D1–D7, DV1–DV9, I1–I8, E1–E12 di dalam proyek;
+- **Sub-stage** (di layar: **jenis pekerjaan**, sejak 2.69.0; kodenya hanya tampil di Master, lewat
+  `Inti.judulTask` dan `Inti.judulPokok`). Istilah kode di dokumen ini tetap: *fase* = kelompok pekerjaan,
+  *gerbang* = persetujuan Manager, *tutup/E12* = penutupan proyek. Setiap task berkode: A1–A6, D1–D7, DV1–DV9, I1–I8, E1–E12 di dalam proyek;
   R1–R4 untuk pekerjaan rutin. Kode menentukan fase task dan **tim pemiliknya**: **DAE** Data &
   AI Engineer, **RAD** Research, Academic & Development, **LNA** Learning & Architecture,
   **CLO** Content & Learning Operation, dan **MG** Manager. Sejak 2.19.0 tim tampil dengan
@@ -101,9 +103,11 @@ dengan satu penyederhanaan: tetap empat status.
   sama. Tandanya `t.bantuan` (Lead pembagi) dan `t.bantuanTunggu` tersimpan di jurnal data real dan
   kolom `_payload` MySQL, tanpa kolom atau migrasi baru. Aturannya `Inti.bantuanLuarTim`,
   `menungguAmbil`, `penanggung`, dan `menanggung`; diuji di `test/bantuan.test.js`.
-- **ADDIE per tim (2.19.0, keputusan user 13 Okt 2026).** Halaman proyek dibagi per tim: tab
-  **DAE · RAD · LNA · CLO** ditambah **Ringkasan**, dan tiap tim menjalankan ADDIE-nya sendiri.
-  Sebuah task proyek menunggu (`Inti.ditunggu`):
+- **Halaman proyek (2.69.0).** Tab **Pekerjaan** (alur dan task di luar alur), **Semua task**
+  (menurut keadaan), **Pembaruan**, dan **Info proyek** (keputusan, paket, persetujuan Manager, acara,
+  riwayat). Kartu tim di bawah tab menunjukkan kemajuan (task utama) dan pekerjaan sekarang, dan bisa
+  diklik untuk menyaring. Tab per tim dan jalur tahap dari 2.19.0 tidak ada lagi di tampilan.
+- **Yang ditunggu sebuah task.** Sebuah task proyek menunggu (`Inti.ditunggu`):
   - **fase** — task tim yang sama di fase lebih awal, di siklus yang sama (bawaan; bisa
     dimatikan per task). Yang sefase dalam satu tim dikerjakan bersamaan.
   - **atur** — task yang dipilih Lead timnya lewat **Atur urutan tunggu** (`t.tunggu`), boleh
@@ -189,19 +193,15 @@ dengan satu penyederhanaan: tetap empat status.
 - **Tinjauan:** task staff oleh Lead-nya (termasuk task turunan; bantuan luar tim oleh Lead pembaginya), task Lead oleh Manager, sub-stage
   bertanda Manager oleh Manager. Pekerjaan rutin tanpa tinjauan; PIC langsung menandai selesai,
   kecuali yang dibuat staff sendiri (2.66.0, lihat di bawah).
-- **Tab bawaan (2.23.0).** Setiap kali proyek dibuka, halaman proyek langsung terbuka di tab
-  tim sendiri (Lead dan staff, mis. Lead dan staff RAD di tab RAD); Manager di **Ringkasan**. Tab
-  yang dipilih bertahan selama proyek itu terbuka.
-- **Proyek tanpa Lead tetap.** Yang tampil adalah tim yang punya task di siklus ini beserta
-  fasenya, mis. **RAD V**, **CLO ✓**.
+- **Tab bawaan (2.69.0).** Proyek selalu terbuka di **Pekerjaan**. Tab dan saringan tim yang dipilih
+  bertahan selama proyek itu terbuka.
+- **Proyek tanpa Lead tetap.** Yang tampil adalah tim yang punya task di siklus ini.
 - **Proyek tim saya disorot (2.30.0, permintaan user).** Di daftar Proyek, proyek yang punya
   task tim Lead atau staff yang sedang masuk diberi garis biru di tepi kiri, chip timnya diberi
   bingkai, dan judul halaman menyebut jumlahnya ("8 melibatkan tim RAD"). Manager tak disorot,
   karena terlibat di semua proyek.
-- **Fase tim dihitung, bukan diputuskan:** fase task terbuka tim itu yang paling awal. Jalur
-  **A D V I E** tiap tim (di Ringkasan, tab tim, dan detail task) bisa diklik untuk membuka task
-  fase itu di tab timnya. Tahap proyek (fase paling awal di antara semua task terbukanya) tetap
-  dihitung untuk riwayat tahap dan Dashboard. **Siklus ditutup** oleh task E12 · Final approval
+- **Fase tim dihitung, bukan diputuskan** (`Inti.faseTim`), dan sejak 2.69.0 tidak ditampilkan. Tahap proyek (fase paling awal di antara semua task terbukanya) tetap
+  dihitung di data (`stage`), tetapi tak lagi tampil di Dashboard dan Laporan. **Siklus ditutup** oleh task E12 · Final approval
   yang disetujui. Sesudah Evaluation tidak ada tahap keenam; Manager memilih:
   **arsipkan** (proyek tuntas, pilihan utama kalau semua task beres), **mulai siklus
   berikutnya** (ADDIE diulang dari Analysis untuk perbaikan atau versi berikutnya), atau
@@ -244,9 +244,9 @@ dengan satu penyederhanaan: tetap empat status.
   hapus proyek memakai lagi PRJ-… dan PRD-… yang dihapus, sehingga riwayat dan pesan Komunikasi
   task lama menempel ke task baru). Nomor tertinggi dicatat saat menghapus di koleksi `nomor`
   (tab `nomor`, tabel `nomor`, ikut data real).
-- **Hapus task (2.23.0).** Di tab tim proyek, **⋯ → Pilih task untuk dihapus** memunculkan
+- **Hapus task (2.23.0).** Di **Semua task** proyek, **Pilih untuk dihapus** memunculkan
   kotak centang di tiap task:
-  - centang satu per satu (klik barisnya juga mencentang), **Pilih semua di <fase>**, atau
+  - centang satu per satu (klik barisnya juga mencentang), atau
     **Pilih semua** di bilah yang tetap terlihat saat daftar digulir;
   - task turunan ikut tercentang dan terkunci bila induknya dipilih;
   - **Hapus N task** membuka jendela konfirmasi berisi daftar task, jumlah turunan, yang sudah
@@ -261,9 +261,9 @@ dengan satu penyederhanaan: tetap empat status.
 - **Dashboard (disusun ulang di 2.33.0):** dibuka dengan **Perlu perhatian** (beban di atas
   kapasitas, pekerjaan yang ditunggu 3 task lain atau lebih, yang terlambat dan tertahan, serta
   proyek berisiko, masing-masing bertombol), lalu ubin angka, selesai per minggu, task aktif per
-  tahap, dan tabel per orang: task aktif dari kapasitas 6, **Ditunggu task lain**, **Menunggu
-  tinjauannya**, terlambat, dan selesai 30 hari. Per status, tim pemilik, platform, dan proyek
-  per tahap dilipat di **Rincian lain**. Skor bottleneck PRD (ditunggu × 2 + tinjauan × 2 +
+  tim, dan tabel per orang: task aktif dari kapasitas 6, **Ditunggu task lain**, **Menunggu
+  tinjauannya**, terlambat, dan selesai 30 hari. Sejak 2.69.0 ada
+  **Kemajuan proyek**; per status dan platform dilipat di **Rincian lain**. Skor bottleneck PRD (ditunggu × 2 + tinjauan × 2 +
   telat) masih dihitung `Inti.laporan`, tetapi tak lagi ditampilkan: kolom-kolomnya lebih mudah
   dibaca daripada satu angka gabungan.
 - **Staff** menerima task dari Lead, dan sejak 0.9.0 boleh **menambah task untuk dirinya
@@ -1566,6 +1566,28 @@ Aturannya `Inti.kirimMintaDae`, `ubahMintaDae`, `terimaMintaDae`, `tolakMintaDae
 `test/permintaan-dae.test.js` (aturan, transisi, izin, notifikasi, data contoh, skema, dan jalur
 server data real). Panduan: **Meminta tim DAE membangun sesuatu** (Staff), **Menerima permintaan
 ke tim DAE** (Lead), **Mengawasi permintaan ke tim DAE** (Manager).
+
+### Pembaruan 2027 (2.69.0, branch `fitur/pembaruan-2027`)
+
+Pratinjau: `npm run pratinjau`, lalu buka `http://127.0.0.1:4127/lihat/nynda` (ganti nama untuk melihat
+sebagai orang lain). Server ini hanya memuat data contoh dan tidak membaca `.env` atau `credentials.json`.
+
+- **Nama tahap.** Kode A/D/V/I/E tetap di data; yang tampil Riset, Rancangan, Produksi, Tayang, QC. Bagian
+  lain README ini masih memakai istilah ADDIE untuk aturan yang sama.
+- **Alur** (`I.alurKerja`, `I.simpanAlur`): penandanya `t.alur = { id, nama, urut, buka }` di task utama.
+  `urut` sama = bersamaan, `0` = di luar urutan. Tersimpan di jurnal `data_real` dan `_payload` MySQL,
+  tanpa kolom baru; tab contoh tidak menyimpannya. Task lama tanpa penanda tetap dirangkai dari
+  `deps`/`tunggu` dan bisa dirapikan lewat **Susun alur**. Langkah yang dikeluarkan tetap ada sebagai task.
+- **Jenis pekerjaan** di form alur ditebak dari nama langkah (`I.tebakSub`). Yang tak dikenali harus dipilih sendiri.
+- **Kunci alur** (`ditunggu`): urutan hanya pengingat (jenis `alur`, `saran`), kecuali proyeknya `ketat`.
+  Yang mengunci hanya DV8 menunggu E1–E3 sealur (`I.kunciInput`), dan `buka` melepasnya.
+- **QC orang lain** (`I.salahQc`): E1, E2, E3 tak boleh dipegang orang yang mengerjakan produksi yang
+  ditunggunya. Induk QC yang sudah dibagi boleh dipegang Lead; yang diperiksa orang di turunannya.
+- **Serah terima** (`masihMenahan`): E1, E2, E3 menahan langkah berikutnya sampai disetujui, bukan sekadar diajukan.
+- **Tanggal mulai** memakai kolom `start` yang sudah ada di tab tasks. Tanpa migrasi.
+- **Libur** (`I.LIBUR`) berisi 2027 saja dan belum dipakai menghitung hari kerja.
+- **KPI** (`I.hitungKpi`, `I.ATURAN_KPI`) masih contoh. Perubahan target dan bobot di layar tidak disimpan.
+  Staff melihat miliknya, Lead melihat timnya, Manager melihat semua.
 
 ### Minta ke tim lain (2.67.0)
 

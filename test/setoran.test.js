@@ -61,19 +61,22 @@ test('elaborasi beralur: satu batch per target terbuka, langkah sesuai jenis, di
   assert.deepEqual(fisika.slice(1).map((t, i) => t.deps), fisika.slice(0, -1).map(t => [t.id]), 'urutan langkah tercatat (untuk menemukan batch-nya)');
   const perId = I.indeks(d);
   assert.deepEqual(fisika.map(t => I.depsBelum(t, perId).length > 0), [false, true, true, true, true, true, true, true],
-    'hanya produksi soal yang langsung jalan');
+    'proyek yang diketatkan: urutan alur mengunci, jadi hanya produksi soal yang langsung jalan');
+  project.ketat = false;
+  assert.deepEqual(fisika.map(t => I.depsBelum(t, I.indeks(d)).length > 0), [false, false, true, false, false, false, false, false],
+    'bawaan: urutan hanya penunjuk giliran; yang terkunci cuma input, menunggu QC soal (2.69.0)');
   const id = kode => fisika.find(t => t.sub === kode).id;
-  assert.deepEqual(fisika.map(t => t.tunggu), [[], [], [id('DV1')], [], [], [], [], [id('E4'), id('E5'), id('E6')]],
-    'serah-terima: input LNA menunggu produksi soal RAD (bukan QC-nya); I4 tayang menunggu QC LNA yang di alur datang lebih dulu');
+  assert.ok(fisika.every(t => !t.tunggu.length));
+  assert.deepEqual(fisika.map(t => t.alur.urut), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual([...new Set(fisika.map(t => t.alur.nama))], ['Latsol Fisika — 3 Paket'], 'satu batch = satu alur');
+  assert.deepEqual(I.depsBelum(fisika[2], perId).map(t => t.id), [id('E1')]);
   const tunggu = kode => I.ditunggu(fisika.find(t => t.sub === kode), perId).map(x => `${x.jenis}:${x.t.sub}`).sort();
-  assert.deepEqual(tunggu('E1'), ['fase:DV1'], 'QC soal menunggu fase Development RAD');
-  assert.deepEqual(tunggu('I1'), ['fase:DV8']);
-  assert.deepEqual(tunggu('E4'), ['fase:DV8', 'fase:I1', 'fase:I7'],
-    'fase Evaluation LNA menunggu Implementation LNA di batch mana pun (I7 live class); I4 berdiri di Evaluation karena menunggu E4–E6, jadi tak ditunggu');
-  assert.deepEqual(tunggu('I4'), ['atur:E4', 'atur:E5', 'atur:E6', 'fase:DV8']);
+  assert.deepEqual(tunggu('E1'), ['alur:DV1'], 'pengingat');
+  assert.deepEqual(tunggu('DV8'), ['alur:DV1', 'atur:E1']);
+  assert.deepEqual(tunggu('I1'), ['alur:DV1', 'alur:DV8', 'alur:E1'], 'batch lain tak ikut diingatkan');
   const kelas = tasks.filter(t => /Kelas Strategi/.test(t.title));
   assert.deepEqual(kelas.map(t => [t.sub, t.pic]), [['I6', 'dhea'], ['I7', 'alya']]);
-  assert.deepEqual(kelas.map(t => t.tunggu), [[], [kelas[0].id]], 'tayang live class LNA menunggu pelaksanaan CLO');
+  assert.deepEqual(kelas.map(t => t.alur.urut), [1, 2], 'tayang live class LNA sesudah pelaksanaan CLO');
   assert.equal(I.depsBelum(kelas[0], perId).length, 0, 'CLO tak menunggu tim lain');
   const st = d.setoran.filter(s => s.item === 'ITM-A');
   assert.deepEqual(st.map(s => [tasks.find(t => t.id === s.task).sub, s.tahap, s.jumlah]), [['E1', 'konten', 3], ['DV8', 'input', 3], ['E6', 'qc', 3], ['I4', 'tayang', 3]]);
@@ -88,20 +91,27 @@ test('progres per capaian mengikuti urutan tim: DV8 → 60%, QC → 85%, I4 → 
   const langkah = kode => tasks.find(t => t.sub === kode);
   const persen = () => target(d, 'ITM-A').persen;
   assert.deepEqual([persen(), target(d, 'ITM-A').digarap, target(d, 'ITM-A').status], [40, 3, 'digarap'], 'sudah ada 2 dari 5');
-  assert.throws(() => lolos(d, langkah('E1')), /Menunggu fase Development RAD selesai: PRD-\d+ "DV1 · Latsol Fisika — 3 Paket" \(RAD · Andika\)/,
-    'QC soal (Evaluation) menunggu fase Development timnya');
-  assert.throws(() => lolos(d, langkah('DV8')), /Menunggu PRD-\d+ "DV1 · Latsol Fisika — 3 Paket" \(RAD · Andika\)/, 'serah-terima dari RAD');
+  assert.throws(() => lolos(d, langkah('E1')), /Menunggu PRD-\d+ "Produksi soal manual · /, 'proyek ini diketatkan (elaborasi di atas)');
+  assert.throws(() => lolos(d, langkah('DV8')), /Menunggu PRD-\d+ "QC soal · Latsol Fisika — 3 Paket" \(RAD · Andika\)/, 'serah-terima dari RAD');
   lolos(d, langkah('DV1'));
   assert.equal(persen(), 40, 'produksi saja tak menaikkan progres');
+  // Andika membuat soalnya sendiri, jadi QC-nya dibagi ke orang lain (2.69.0).
+  const e1 = langkah('E1');
+  assert.throws(() => lolos(d, e1), /Andika ikut membuat kontennya, jadi QC-nya harus orang lain/);
+  const qc = I.taskAnak(d, e1, { title: 'QC soal Fisika', pic: 'uma' }, 'andika', WAKTU, HARI);
+  lolos(d, qc);
+  I.isiOutput(d, e1, 'Lolos QC', 'andika', WAKTU);
+  I.terapkanAksi(d, e1, 'ajukan', 'andika', WAKTU);
+  assert.throws(() => lolos(d, langkah('DV8')), /Menunggu PRD-\d+ "QC soal · /, 'QC yang baru diajukan masih menahan tim berikutnya');
+  I.terapkanAksi(d, e1, 'setujui', I.peninjau(e1), WAKTU);
+  assert.ok(persen() > 40 && persen() < 76, 'konten siap');
   lolos(d, langkah('DV8'));
-  assert.equal(persen(), 76, 'ter-input: 2 + 3×60% — input tak menunggu QC soal');
-  lolos(d, langkah('E1'));
-  assert.equal(persen(), 76, 'capaian tertinggi yang lolos tetap input');
+  assert.equal(persen(), 76, 'ter-input: 2 + 3×60%');
   I.segarkanTahap(d);
   assert.equal(project.stage, 'I', 'tahap proyek ikut task terbuka paling awal');
   lolos(d, langkah('I1'));
   assert.equal(persen(), 76);
-  assert.throws(() => lolos(d, langkah('I4')), /Menunggu PRD-\d+ "E4 · /, 'tayang menunggu QC');
+  assert.throws(() => lolos(d, langkah('I4')), /Menunggu PRD-\d+ "QC [^"]+ · /, 'tayang menunggu QC');
   for (const k of ['E4', 'E5', 'E6']) lolos(d, langkah(k));
   assert.equal(persen(), 91, 'lolos QC: 2 + 3×85%');
   lolos(d, langkah('I4'));
@@ -266,8 +276,8 @@ test('capaian bersama (2.26.0): satu capaian di beberapa langkah, tercapai setel
     assert.equal(capai(['DV1', 'E1', 'DV8', 'E4', 'E5', 'E6']), 'input', 'Lolos QC belum: E7 belum selesai');
     assert.equal(capai(['DV1', 'E1', 'DV8', 'E4', 'E5', 'E6', 'E7']), 'qc');
     assert.equal(capai(['DV1', 'DV8']), 'input', 'capaian lebih tinggi yang lengkap tetap terhitung, seperti sebelumnya');
-    // I4 tayang tetap menunggu semua QC LNA (fase Evaluation) lewat urutan alur.
+    // I4 tayang datang sesudah semua QC LNA di alurnya.
     const i4 = tasks.find(t => t.sub === 'I4');
-    assert.deepEqual(['E4', 'E5', 'E6', 'E7'].every(s => i4.tunggu.includes(tasks.find(t => t.sub === s).id)), true);
+    assert.ok(['E4', 'E5', 'E6', 'E7'].every(s => tasks.find(t => t.sub === s).alur.urut < i4.alur.urut));
   } finally { I.aturMaster([]); }
 });

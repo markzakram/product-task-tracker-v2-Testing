@@ -144,7 +144,7 @@ test('server: agen boleh membuat task (taskBaru) atas nama Ali dengan tanda AI; 
   // Aturan form Tambah task berlaku juga untuk agen: proyek, sub-stage, PIC, dan inisiatif diperiksa server.
   for (const [f, pola] of [
     [{ title: 'Y', project: 'PRJ-9', sub: 'DV6', pic: 'ali' }, /Proyek tidak ditemukan/],
-    [{ title: 'Y', sub: 'DV6', pic: 'ali' }, /sub-stage rutin/],
+    [{ title: 'Y', sub: 'DV6', pic: 'ali' }, /(?:sub-stage|jenis pekerjaan) rutin/],
     [{ title: 'Y', sub: 'R1', pic: 'uma' }, /di luar tim Anda/],
     [{ title: 'Y', sub: 'R1', pic: 'ali', inisiatif: 'INI-099' }, /Inisiatif tidak ditemukan/],
     [{ title: '  ', sub: 'R1', pic: 'ali' }, /Judul task wajib/],
@@ -184,7 +184,7 @@ test('pilihan-task.js: membaca pilihan form dari server tanpa menulis apa pun, k
     assert.deepEqual(pil.proyek[0].substage.slice(0, 6), ['A3', 'D4', 'DV6', 'DV7', 'I5', 'E8'], 'sub-stage tim DAE di atas');
     assert.equal(pil.proyek[0].substage.length, pil.substage.proyek.length);
     assert.deepEqual(pil.substage.rutin.map(s => s.kode), ['R1', 'R2', 'R3', 'R4']);
-    assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'D2'), { kode: 'D2', nama: 'Blueprint soal', tahap: 'D', namaTahap: 'Design', tim: 'AK', timSingkat: 'RAD', timSaya: false, reviewManager: false, pic: ['ali', 'andika'] });
+    assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'D2'), { kode: 'D2', nama: 'Blueprint soal', tahap: 'D', namaTahap: 'Rancangan', tim: 'AK', timSingkat: 'RAD', timSaya: false, reviewManager: false, pic: ['ali', 'andika'] });
     assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'DV6').pic, ['ali']);
     assert.deepEqual(pil.substage.proyek.find(s => s.kode === 'A1').pic, ['ali', 'nynda'], 'Lead tim pemilik sub-stage boleh jadi PIC');
     assert.ok(pil.substage.proyek.every(s => s.tahap !== 'R') && pil.substage.rutin.every(s => s.tahap === 'R'));
@@ -262,14 +262,14 @@ test('buat-task.js --uji: memeriksa dengan aturan ProductTrack tanpa menulis apa
     const alasan = id => hasil.butir.find(b => b.id === id).alasan;
     assert.match(alasan('salah-1'), /Proyek PRJ-9 tidak ditemukan/);
     assert.match(alasan('salah-2'), /Proyek PRJ-2 sudah diarsipkan/);
-    assert.match(alasan('salah-3'), /Pilih sub-stage ADDIE untuk task proyek/);
-    assert.match(alasan('salah-4'), /sub-stage rutin \(kode R\)/);
+    assert.match(alasan('salah-3'), /Pilih (?:sub-stage|jenis pekerjaan) proyek untuk task proyek/);
+    assert.match(alasan('salah-4'), /(?:sub-stage|jenis pekerjaan) rutin \(kode R\)/);
     assert.match(alasan('salah-5'), /tidak bisa langsung Selesai: pakai Ditinjau/);
     assert.match(alasan('salah-6'), /Inisiatif INI-099 tidak ditemukan \(yang ada: INI-001\)/);
     assert.match(alasan('salah-7'), /Inisiatif hanya untuk task di luar proyek/);
     assert.match(alasan('salah-8'), /PIC itu di luar tim Anda/);
     assert.deepEqual(hasil.butir.find(b => b.id === 'ini-1'), { id: 'ini-1', status: 'sah', judul: 'Perbarui halaman Inisiatif', jalur: 'rutin', proyek: '', inisiatif: 'INI-001', sub: '', pic: 'ali', statusTask: 'Selesai' });
-    assert.match(r.keluar, /  • salah-3 · DITOLAK · Pilih sub-stage ADDIE/);
+    assert.match(r.keluar, /  • salah-3 · DITOLAK · Pilih (?:sub-stage|jenis pekerjaan) proyek/);
   } finally {
     srv.close();
     fs.rmSync(folder, { recursive: true, force: true });
@@ -456,7 +456,7 @@ test('buat-task.js: butir yang menunggu fase sebelumnya ditolak dengan alasannya
     assert.match(r.keluar, /\nHASIL: 3 task dibuat, 1 ditolak\n$/);
     const hasil = bacaJson(berkas + '.hasil.json').butir;
     assert.deepEqual(hasil.map(b => [b.id, b.status]), [['a-implementasi', 'dibuat'], ['b-rancang', 'dibuat'], ['c-implementasi', 'ditolak'], ['d-antre', 'dibuat']]);
-    assert.match(hasil[2].alasan, /Status Dikerjakan belum bisa dicapai: Menunggu fase Design DAE selesai: PRD-003 "Rancang plugin".+Pakai status Antre/);
+    assert.match(hasil[2].alasan, /Status Dikerjakan belum bisa dicapai: Menunggu Rancangan DAE selesai: PRD-003 "Rancang plugin".+Pakai status Antre/);
     const d = await dataServer(nynda);
     assert.deepEqual(d.tasks.filter(t => t.id !== 'PRD-001').map(t => [t.id, t.sub, t.status]).sort(), [['PRD-002', 'DV7', 'Dikerjakan'], ['PRD-003', 'D4', 'Antre'], ['PRD-004', 'DV7', 'Antre']]);
   } finally {
@@ -547,7 +547,7 @@ test('alat MCP pilihan_task dan buat_task lewat stdio: baca pilihan, buat task, 
     assert.deepEqual(buat.inputSchema.properties.jalur.enum, ['proyek', 'rutin', 'inisiatif']);
     const teks = (await mcp.minta('tools/call', { name: 'pilihan_task', arguments: {} })).result.content[0].text;
     assert.match(teks, /^Pilihan form Tambah task untuk Ali \(DAE\) · data real/);
-    assert.match(teks, /- PRJ-1 · Otomasi laporan · tahap Development · tim DAE \(termasuk tim Anda\)/);
+    assert.match(teks, /- PRJ-1 · Otomasi laporan · tahap Produksi · tim DAE \(termasuk tim Anda\)/);
     assert.match(teks, /- INI-001 · ProductTrack · Aktif · PIC Ali/);
     assert.match(teks, /Sub-stage rutin: R1 Rekap & administrasi \(CLO\); R2 /);
 
@@ -564,7 +564,7 @@ test('alat MCP pilihan_task dan buat_task lewat stdio: baca pilihan, buat task, 
     assert.match(proyek.content[0].text, /^PRD-004 dibuat untuk Ali · proyek PRJ-1 · DV6 · status Ditinjau/);
     for (const [args, pola] of [
       [{ judul: 'X', jalur: 'proyek', proyek: 'PRJ-1', sub: 'DV6', status: 'Selesai', output: 'x' }, /tidak bisa langsung Selesai/],
-      [{ judul: 'X', jalur: 'rutin', sub: 'DV6' }, /sub-stage rutin \(kode R\)/],
+      [{ judul: 'X', jalur: 'rutin', sub: 'DV6' }, /(?:sub-stage|jenis pekerjaan) rutin \(kode R\)/],
       [{ judul: 'X', jalur: 'proyek', proyek: 'PRJ-9', sub: 'DV6' }, /Proyek PRJ-9 tidak ditemukan/],
       [{ judul: 'X', jalur: 'rutin', sub: 'R1', tanggal: BESOK }, /belum terjadi/],
       [{ judul: 'X', jalur: 'rutin', sub: 'R1', tanggal: 'kemarin' }, /tanggal harus YYYY-MM-DD/],

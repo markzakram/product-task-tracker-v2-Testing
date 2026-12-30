@@ -68,7 +68,7 @@ test('rekap tim: angka, yang perlu perhatian, per proyek & fase, beban, task tur
   assert.match(teks, /Tertahan \(1\)\n {2}• PRD-\d+ · I5 · Deploy generator — Antre, Tertahan · tenggat 30 Okt · PIC Ali · tanpa alasan/);
   assert.match(teks, /Dikembalikan untuk direvisi \(1\)\n {2}• PRD-\d+ · DV6 · Modul parser — Dikerjakan, Revisi/);
   assert.match(teks, /Menunggu tinjauan \(2\)[\s\S]*Modul render — Ditinjau · tenggat 19 Okt · PIC Citra · ditinjau Ali/);
-  assert.match(teks, /PRJ-1 · Otomasi laporan · siklus 1\n {2}Analysis: 1\/1 selesai\n {2}Design: 1\/1 selesai\n {2}Development: 1\/6 selesai · [^\n]*\(Budi, revisi\)/);
+  assert.match(teks, /PRJ-1 · Otomasi laporan · siklus 1\n {2}Riset: 1\/1 selesai\n {2}Rancangan: 1\/1 selesai\n {2}Produksi: 1\/6 selesai · [^\n]*\(Budi, revisi\)/);
   assert.match(teks, /Rutin & di luar proyek \(2\)[\s\S]*Arsip skrip lama — Antre, Siap · tenggat 30 Okt · PIC Dodi/, 'task staff nonaktif tetap terlihat');
   assert.match(teks, /Beban per orang \(task aktif dari kapasitas 6\)\n {2}• Ali: 3\/6\n {2}• Budi: 3\/6\n {2}• Citra: 2\/6/);
   assert.match(teks, /Task turunan: 2 task dibagi jadi 3 turunan \(0 selesai, 3 aktif\)\./);

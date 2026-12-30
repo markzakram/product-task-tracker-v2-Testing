@@ -29,7 +29,7 @@
     // Permintaan antartim (2.67.0).
     [/^Permintaan ini dijawab Lead (\S+)\.$/, m => tr('Permintaan ini dijawab Lead {tim}.', { tim: m[1] })],
     [/^Pilih proyek yang punya task tim (\S+)\.$/, m => tr('Pilih proyek yang punya task tim {tim}.', { tim: m[1] })],
-    [/^Pilih sub-stage milik tim (\S+)\.$/, m => tr('Pilih sub-stage milik tim {tim}.', { tim: m[1] })],
+    [/^Pilih jenis pekerjaan milik tim (\S+)\.$/, m => tr('Pilih jenis pekerjaan milik tim {tim}.', { tim: m[1] })],
     [/^Komentar di permintaan ke tim (\S+) ditulis pengirimnya, .*$/, m => tr('Komentar di permintaan ini ditulis pengirimnya, anggota tim {tim}, atau Manager.', { tim: m[1] })],
     [/^Semua task turunan selesai \((\d+)\/(\d+)\)$/, m => tr('Semua task turunan selesai ({a}/{b})', { a: m[1], b: m[2] })],
     [/^Task turunan dibuat (.+) sebagai Lead tim pemilik task ini\.$/, m => tr('Task turunan dibuat {nama} sebagai Lead tim pemilik task ini.', { nama: m[1] })],
@@ -42,7 +42,7 @@
     [/^(Tanggal pengerjaan|Tanggal mulai|Tanggal selesai) paling lama (\d+) hari ke belakang\.$/, m => tr('{tanggal} paling lama {n} hari ke belakang.', { tanggal: tr(m[1]), n: m[2] })],
     [/^(Tanggal pengerjaan|Tanggal mulai|Tanggal selesai) tidak valid\. Pakai format .+$/, m => tr('{tanggal} tidak valid.', { tanggal: tr(m[1]) })],
     // Permintaan lanjutan (2.36.0).
-    [/^Sub-stage (\S+) tidak ada di Master\.$/, m => tr('Sub-stage {kode} tidak ada di Master.', { kode: m[1] })],
+    [/^Jenis pekerjaan (\S+) tidak ada di Master\.$/, m => tr('Jenis pekerjaan {kode} tidak ada di Master.', { kode: m[1] })],
     [/^Permintaan ini sudah untuk (.+)\.$/, m => tr('Permintaan ini sudah untuk {nama}.', { nama: m[1] })],
     // Inisiatif (2.31.0).
     [/^PIC inisiatif adalah anggota tim (.+)\.$/, m => tr('PIC inisiatif adalah anggota tim {tim}.', { tim: m[1] })],
@@ -64,13 +64,13 @@
     // Alasan menunggu (alasanTunggu, tungguSingkat) dan Hari Ini (pekerjaanSaya).
     [/^Tertahan: ([\s\S]*)$/, m => tr('Tertahan: {alasan}', { alasan: m[1] === 'tanpa alasan' ? tr('tanpa alasan') : m[1] })],
     [/^Menunggu semua task lain di siklus ini selesai \((\d+) lagi\)$/, m => tr('Menunggu semua task lain di siklus ini selesai ({n} lagi)', { n: m[1] })],
-    [/^Menunggu gerbang Manager: ([A-Z]+-\d+ ".*\))(?: dan (\d+) task lain)?$/, m => tr('Menunggu gerbang Manager: {task}', { task: m[1] }) + (m[2] ? ' ' + tr('dan {n} task lain', { n: m[2] }) : '')],
-    [/^Menunggu fase (\S+) ([A-Z0-9]*) selesai: ([A-Z]+-\d+ ".*\))(?: dan (\d+) task lain)?$/, m => tr('Menunggu fase {tahap} {tim} selesai: {task}', { tahap: m[1], tim: m[2], task: m[3] }) + (m[4] ? ' ' + tr('dan {n} task lain', { n: m[4] }) : '')],
+    [/^Menunggu persetujuan Manager: ([A-Z]+-\d+ ".*\))(?: dan (\d+) task lain)?$/, m => tr('Menunggu persetujuan Manager: {task}', { task: m[1] }) + (m[2] ? ' ' + tr('dan {n} task lain', { n: m[2] }) : '')],
+    [/^Menunggu (Riset|Rancangan|Produksi|Tayang|QC) ([A-Z0-9]*) selesai: ([A-Z]+-\d+ ".*\))(?: dan (\d+) task lain)?$/, m => tr('Menunggu {tahap} {tim} selesai: {task}', { tahap: m[1], tim: m[2], task: m[3] }) + (m[4] ? ' ' + tr('dan {n} task lain', { n: m[4] }) : '')],
     [/^Menunggu ([A-Z]+-\d+(?: ".*\))?)(?: dan (\d+) task lain)?$/, m => tr('Menunggu {task}', { task: m[1] }) + (m[2] ? ' ' + tr('dan {n} task lain', { n: m[2] }) : '')],
     [/^Menunggu tinjauan (?!Anda$)([^.:]+)$/, m => tr('Menunggu tinjauan {nama}', { nama: m[1] })],
     [/^Menunggu konfirmasi ([^.:]+)$/, m => tr('Menunggu konfirmasi {nama}', { nama: m[1] })],
     [/^Bantuan untuk (\S*), dari ([^.:]+)$/, m => tr('Bantuan untuk {tim}, dari {nama}', { tim: m[1], nama: m[2] })],
-    [/^Menunggu fase (\S+) ([A-Z0-9]*)$/, m => tr('Menunggu fase {tahap} {tim}', { tahap: m[1], tim: m[2] })],
+    [/^Menunggu (Riset|Rancangan|Produksi|Tayang|QC) ([A-Z0-9]*)$/, m => tr('Menunggu {tahap} {tim}', { tahap: m[1], tim: m[2] })],
     [/^Menunggu ([A-Z0-9]+) · ([A-Z]+-\d+)$/, m => tr('Menunggu {tim} · {id}', { tim: m[1], id: m[2] })],
     [/^Dari ([^.:]+)$/, m => tr('Dari {nama}', { nama: m[1] })],
     [/^PIC: ([^.:]+)$/, m => tr('PIC: {nama}', { nama: m[1] })],
@@ -91,16 +91,17 @@
     [/^Task proyek perlu ditinjau (.+) dulu\. Pindahkan ke Ditinjau\.$/, m => tr('Task proyek perlu ditinjau {nama} dulu. Pindahkan ke Ditinjau.', { nama: m[1] })],
     [/^Tidak bisa memindah dari (\S+) ke (\S+)\.$/, m => tr('Tidak bisa memindah dari {dari} ke {ke}.', { dari: tr(m[1]), ke: tr(m[2]) })],
     // Membuat dan mengubah task, task turunan, ceklis.
-    [/^Sub-stage (\S+) sudah dihapus dari Master\. Pilih sub-stage lain\.$/, m => tr('Sub-stage {kode} sudah dihapus dari Master. Pilih sub-stage lain.', { kode: m[1] })],
-    [/^(\S+) dipegang tim lain atau direview Manager\. Staff memakai sub-stage milik timnya sendiri\.$/, m => tr('{kode} dipegang tim lain atau direview Manager. Staff memakai sub-stage milik timnya sendiri.', { kode: m[1] })],
-    [/^Task turunan ada di tahap yang sama dengan induknya \((.+)\)\.$/, m => tr('Task turunan ada di tahap yang sama dengan induknya ({tahap}).', { tahap: m[1] })],
+    [/^Jenis pekerjaan (\S+) sudah dihapus dari Master\. Pilih jenis pekerjaan lain\.$/, m => tr('Jenis pekerjaan {kode} sudah dihapus dari Master. Pilih jenis pekerjaan lain.', { kode: m[1] })],
+    [/^(\S+) dipegang tim lain atau direview Manager\. Staff memakai jenis pekerjaan milik timnya sendiri\.$/, m => tr('{kode} dipegang tim lain atau direview Manager. Staff memakai jenis pekerjaan milik timnya sendiri.', { kode: m[1] })],
+    [/^Task turunan ada di kelompok yang sama dengan induknya \((.+)\)\.$/, m => tr('Task turunan ada di kelompok yang sama dengan induknya ({tahap}).', { tahap: m[1] })],
     [/^PIC task turunan: (\S+), staff timnya, atau anggota aktif tim lain selain Manager\.$/, m => tr('PIC task turunan: {nama}, staff timnya, atau anggota aktif tim lain selain Manager.', { nama: m[1] })],
-    [/^Task (turunan|induk) tetap di tahap (.+), sama dengan (?:induknya|task turunannya)\.$/, m => (m[1] === 'turunan'
-      ? tr('Task turunan tetap di tahap {tahap}, sama dengan induknya.', { tahap: m[2] })
-      : tr('Task induk tetap di tahap {tahap}, sama dengan task turunannya.', { tahap: m[2] }))],
+    [/^Task (turunan|induk) tetap di kelompok (.+), sama dengan (?:induknya|task turunannya)\.$/, m => (m[1] === 'turunan'
+      ? tr('Task turunan tetap di kelompok {tahap}, sama dengan induknya.', { tahap: m[2] })
+      : tr('Task induk tetap di kelompok {tahap}, sama dengan task turunannya.', { tahap: m[2] }))],
     [/^Perubahan ini membuat task saling menunggu: (.+)\. Atur ulang urutan tunggunya dulu\.$/, m => tr('Perubahan ini membuat task saling menunggu: {daftar}. Atur ulang urutan tunggunya dulu.', { daftar: m[1] })],
     [/^Tautan butir ceklis paling panjang (\d+) karakter\.$/, m => tr('Tautan butir ceklis paling panjang {n} karakter.', { n: m[1] })],
     // Urutan tunggu, hapus task, rancangan paket.
+    [/^(.+) ikut membuat kontennya, jadi QC-nya harus orang lain\.$/, m => tr('{nama} ikut membuat kontennya, jadi QC-nya harus orang lain.', { nama: m[1] })],
     [/^(\S+) bukan task lain di proyek dan siklus yang sama\.$/, m => tr('{id} bukan task lain di proyek dan siklus yang sama.', { id: m[1] })],
     [/^(\S+) adalah task turunan: pilih induknya, (\S+)\.$/, m => tr('{id} adalah task turunan: pilih induknya, {induk}.', { id: m[1], induk: m[2] })],
     [/^Urutan ini membuat task saling menunggu: (.+)\. Ubah salah satunya\.$/, m => tr('Urutan ini membuat task saling menunggu: {daftar}. Ubah salah satunya.', { daftar: m[1] })],
@@ -115,7 +116,7 @@
     [/^Proyek ([A-Z]+-\d+) tidak ditemukan\.$/, m => tr('Proyek {id} tidak ditemukan.', { id: m[1] })],
     [/^Paket ([A-Z]+-\d+) tidak ditemukan\.$/, m => tr('Paket {id} tidak ditemukan.', { id: m[1] })],
     // Master Data.
-    [/^Langkah "(.+)" bukan sub-stage ADDIE\.$/, m => tr('Langkah "{langkah}" bukan sub-stage ADDIE.', { langkah: m[1] })],
+    [/^Langkah "(.+)" bukan jenis pekerjaan proyek\.$/, m => tr('Langkah "{langkah}" bukan jenis pekerjaan proyek.', { langkah: m[1] })],
     [/^Capaian "(.+)" tidak dikenal\.$/, m => tr('Capaian "{capaian}" tidak dikenal.', { capaian: m[1] })],
     [/^Platform "(.+)" ganda\.$/, m => tr('Platform "{nilai}" ganda.', { nilai: m[1] })],
     [/^Satuan "(.+)" ganda\.$/, m => tr('Satuan "{nilai}" ganda.', { nilai: m[1] })],
@@ -123,11 +124,11 @@
     [/^Singkatan tim "(.+)" ganda\.$/, m => tr('Singkatan tim "{nilai}" ganda.', { nilai: m[1] })],
     [/^Alur (.+): capaian tak boleh mundur \((.+)\): (.+) di (\S+) dipasang sesudah (.+) di (\S+)\.$/, m => tr('Alur {kategori}: capaian tak boleh mundur ({urutan}): {a} di {kodeA} dipasang sesudah {b} di {kodeB}.', { kategori: m[1], urutan: m[2], a: m[3], kodeA: m[4], b: m[5], kodeB: m[6] })],
     [/^Alur (.+): tandai langkah terakhirnya "tayang" \(100%\)\.$/, m => tr('Alur {kategori}: tandai langkah terakhirnya "tayang" (100%).', { kategori: m[1] })],
-    [/^Alur (.+): sub-stage (\S+) tidak ada\.$/, m => tr('Alur {kategori}: sub-stage {kode} tidak ada.', { kategori: m[1], kode: m[2] })],
-    [/^Alur (.+): sub-stage (\S+) nonaktif\. Aktifkan dulu atau ganti langkahnya\.$/, m => tr('Alur {kategori}: sub-stage {kode} nonaktif. Aktifkan dulu atau ganti langkahnya.', { kategori: m[1], kode: m[2] })],
+    [/^Alur (.+): jenis pekerjaan (\S+) tidak ada\.$/, m => tr('Alur {kategori}: jenis pekerjaan {kode} tidak ada.', { kategori: m[1], kode: m[2] })],
+    [/^Alur (.+): jenis pekerjaan (\S+) nonaktif\. Aktifkan dulu atau ganti langkahnya\.$/, m => tr('Alur {kategori}: jenis pekerjaan {kode} nonaktif. Aktifkan dulu atau ganti langkahnya.', { kategori: m[1], kode: m[2] })],
     [/^(\S+) dipakai alur kategori paket\. Ganti langkah alurnya dulu di bagian Kategori\.$/, m => tr('{kode} dipakai alur kategori paket. Ganti langkah alurnya dulu di bagian Kategori.', { kode: m[1] })],
     [/^(\S+) dipakai alur kategori paket (.+)\. Ganti langkah alurnya dulu di bagian Kategori\.$/, m => tr('{kode} dipakai alur kategori paket {daftar}. Ganti langkah alurnya dulu di bagian Kategori.', { kode: m[1], daftar: m[2] })],
-    [/^(\S+) dipakai alur kategori paket (.+), jadi kode tujuannya harus sub-stage ADDIE, bukan rutin \(R\)\.$/, m => tr('{kode} dipakai alur kategori paket {daftar}, jadi kode tujuannya harus sub-stage ADDIE, bukan rutin (R).', { kode: m[1], daftar: m[2] })],
+    [/^(\S+) dipakai alur kategori paket (.+), jadi kode tujuannya harus jenis pekerjaan proyek, bukan rutin \(R\)\.$/, m => tr('{kode} dipakai alur kategori paket {daftar}, jadi kode tujuannya harus jenis pekerjaan proyek, bukan rutin (R).', { kode: m[1], daftar: m[2] })],
     [/^Nama kategori "(.+)" tak bisa diganti: item paket lama merujuk ke nama itu\. Buat kategori baru, lalu nonaktifkan yang lama\.$/, m => tr('Nama kategori "{nama}" tak bisa diganti: item paket lama merujuk ke nama itu. Buat kategori baru, lalu nonaktifkan yang lama.', { nama: m[1] })],
     [/^"(.+)" sudah ada\. Ubah yang sudah ada, atau aktifkan lagi kalau nonaktif\.$/, m => tr('"{kunci}" sudah ada. Ubah yang sudah ada, atau aktifkan lagi kalau nonaktif.', { kunci: m[1] })],
     [/^"(.+)" tidak ditemukan\.$/, m => tr('"{kunci}" tidak ditemukan.', { kunci: m[1] })],
@@ -135,9 +136,9 @@
     [/^(\S+) sudah dihapus\. Pulihkan dulu kalau ingin mengubahnya\.$/, m => tr('{kode} sudah dihapus. Pulihkan dulu kalau ingin mengubahnya.', { kode: m[1] })],
     [/^(\S+) · Final approval menutup siklus dan dirujuk langsung oleh aturan, jadi tak bisa dihapus atau dinonaktifkan\.$/, m => tr('{kode} · Final approval menutup siklus dan dirujuk langsung oleh aturan, jadi tak bisa dihapus atau dinonaktifkan.', { kode: m[1] })],
     [/^(\S+) · Final approval menutup siklus dan dirujuk langsung oleh aturan, jadi tak bisa dipindah\.$/, m => tr('{kode} · Final approval menutup siklus dan dirujuk langsung oleh aturan, jadi tak bisa dipindah.', { kode: m[1] })],
-    [/^Sub-stage (\S+) tidak ditemukan\.$/, m => tr('Sub-stage {kode} tidak ditemukan.', { kode: m[1] })],
+    [/^Jenis pekerjaan (\S+) tidak ditemukan\.$/, m => tr('Jenis pekerjaan {kode} tidak ditemukan.', { kode: m[1] })],
     [/^Pilih kode selain (\S+)\.$/, m => tr('Pilih kode selain {kode}.', { kode: m[1] })],
-    [/^(\S+) sudah dipakai sub-stage "(.+)"\. Pilih kode yang belum ada, mis\. (\S*)\.$/, m => tr('{kode} sudah dipakai sub-stage "{nama}". Pilih kode yang belum ada, mis. {baru}.', { kode: m[1], nama: m[2], baru: m[3] })],
+    [/^(\S+) sudah dipakai jenis pekerjaan "(.+)"\. Pilih kode yang belum ada, mis\. (\S*)\.$/, m => tr('{kode} sudah dipakai jenis pekerjaan "{nama}". Pilih kode yang belum ada, mis. {baru}.', { kode: m[1], nama: m[2], baru: m[3] })],
     // "DV3 dipakai 4 task di data real dan 1 task di data contoh, jadi …"
     [/^(\S+) dipakai (.+), jadi tak bisa dihapus\. Nonaktifkan saja: tak ditawarkan lagi untuk task baru, task lamanya tetap terbaca\.$/, m => tr('{kode} dipakai {pakai}, jadi tak bisa dihapus. Nonaktifkan saja: tak ditawarkan lagi untuk task baru, task lamanya tetap terbaca.', { kode: m[1], pakai: m[2].split(' dan ').map(x => {
       const b = /^(\d+) task(?: di (.+))?$/.exec(x);
@@ -249,6 +250,7 @@
     { grup: 'Ruang Saya', id: 'link', judul: 'Link Saya', ikon: 'penanda' },
     { grup: 'Ruang Saya', id: 'catatan', judul: 'Catatan Saya', ikon: 'catatan' },
     { grup: 'Ruang Saya', id: 'rekap', judul: 'Rekap Saya', ikon: 'papanKlip' },
+    { grup: 'Ruang Saya', id: 'kpi', judul: 'KPI', ikon: 'grafik', boleh: () => S.me !== I.DEV },
     { grup: 'Manajer', id: 'riwayat', judul: 'Riwayat Aktivitas', ikon: 'riwayat', izin: 'halaman.riwayat' },
     { grup: 'Manajer', id: 'master', judul: 'Master', ikon: 'atur', izin: 'master.ubah' },
     { grup: 'Bantuan', id: 'panduan', judul: 'Panduan', ikon: 'buku' },
@@ -258,6 +260,7 @@
   /* Tampilan halaman Task. Sampai 0.7.0 masing-masing menjadi halaman sendiri di sidebar. */
   const TAMPILAN = [
     { id: 'daftar', judul: 'Daftar', ikon: 'daftar' },
+    { id: 'alur', judul: 'Alur', ikon: 'cabang' },
     { id: 'kanban', judul: 'Kanban', ikon: 'kolom' },
     { id: 'orang', judul: 'Per orang', ikon: 'orang' },
     { id: 'timeline', judul: 'Timeline', ikon: 'timeline' },
@@ -311,7 +314,6 @@
     pilih: null,
     proyek: null,
     /* Tahap yang diklik di jalur ADDIE: { proyek, tahap } — bagiannya dibuka di halaman proyek. */
-    tahapBuka: null,
     /* Mode pilih task untuk dihapus di tab tim proyek (2.23.0): { proyek, tab, ids }. */
     pilihTask: null,
     /* Ceklis yang sedang diubah di detail task: { task, sub }. */
@@ -328,9 +330,13 @@
     task: Object.assign({ tampilan: 'daftar', lingkup: '', fokus: '', proyek: '', ...SARING_KOSONG, status: 'aktif', urut: 'due', arah: 1 },
       prefTask(), { q: '', hal: 1, saringBuka: false }),
     jadwal: { kelompok: 'proyek', mulai: '' },
-    kal: { bulan: '', hari: '', lapis: null },
+    kal: { bulan: '', hari: '', lapis: null, tahun: false },
     /* Lingkup kosong = bawaan peran (I.lingkupAwal); yang tak boleh bagi peran itu ikut jatuh ke sana. */
     dash: { lingkup: '' },
+    /* KPI (2.69.0, contoh): orang dan kuartal yang dibuka; aturan = target dan bobot yang dicoba di
+       layar ini saja. turunanBuka = task utama yang turunannya dibuka di Daftar. */
+    kpi: { orang: '', kuartal: '', buka: '', aturan: I.ATURAN_KPI.map(a => ({ ...a })) },
+    turunanBuka: new Set(),
     lap: { periode: 'minggu', tim: '', buka: '' },
     /* Rekap kerja (2.62.0): cakupan 'saya' | 'tim' | 'divisi' | 'tim:<lead>' | 'orang:<id>';
        inisiatif = rekap satu inisiatif (dari tombol Rekap di halamannya). Pengelompokan per jenis
@@ -1084,6 +1090,11 @@
      Minggu dipilih. Aturannya tetap di I.wajibHariKerja, yang menolak saat disimpan; tenggat lama
      yang sudah di akhir pekan boleh dibiarkan selama tak diubah. */
   const ISIAN_TENGGAT = 'input[type="date"][name="due"], input[type="date"][name="tenggat"], input[type="date"][name="t-due"]';
+  const kelasLibur = d => { const x = I.liburPada(d); return x ? (x.cuti ? 'cuti' : 'libur') : ''; };
+  const labelLibur = d => { const x = I.liburPada(d); return x ? `<span class="kal-libur" title="${esc(x.nama)}">${esc(x.nama)}</span>` : ''; };
+  const isianMulai = (nilai = hariIni()) => `<label class="isian">${tr('Tanggal mulai')} <input type="date" name="start" value="${esc(nilai)}"></label>`;
+  /* Tiga tanggal task: mulai dan tenggat diisi orang, selesai dari persetujuan (I.hariEfektif). */
+  const tigaTanggal = t => `<dl class="tiga-tgl"><div><dt>${tr('Mulai')}</dt><dd>${esc(fmtTanggal(t.start))}</dd></div><div><dt>${tr('Tenggat')}</dt><dd>${chipTenggat(t)}</dd></div><div><dt>${tr('Selesai')}</dt><dd class="${I.selesai(t) ? 'beres' : ''}">${I.selesai(t) ? esc(fmtTanggal(I.hariEfektif(t))) : tr('belum')}</dd></div></dl>`;
   function periksaIsianTenggat(el, beriTahu) {
     const salah = !!el.value && el.value !== el.defaultValue && I.akhirPekan(el.value);
     el.setCustomValidity(salah ? tr(I.TENGGAT_AKHIR_PEKAN) : '');
@@ -1104,13 +1115,11 @@
       const nama = I.namaTahapUmum(pU, t.tahapProyek);
       return nama ? `<span class="pill tahap-umum" title="${esc(tr('Tahap {tahap}', { tahap: nama }))}">${esc(nama)}</span>` : '';
     }
-    if (jenis === 'proyek') {
-      return s ? `<span class="chip-sub" data-arti="sub:${esc(s.kode)}" title="${esc(I.namaTahap(s.tahap) + ' · ' + ket)}">${esc(s.kode)}</span>`
-        : `<span class="huruf-tahap" ${t.stage ? `data-arti="tahap:${esc(t.stage)}"` : ''} title="${esc(tr('Tahap {tahap}, belum ber-sub-stage', { tahap: I.namaTahap(t.stage) }))}">${esc(t.stage || '?')}</span>`;
-    }
-    if (jenis === 'lepas') return `<span class="chip-sub lepas" data-arti="sub:${esc(s.kode)}" title="${esc(tr('Lepas, di luar proyek') + ' · ' + ket)}">${esc(s.kode)}</span>`;
-    return s ? `<span class="chip-rutin" data-arti="sub:${esc(s.kode)}" title="${esc(tr('Rutin') + ' · ' + ket)}">${esc(s.kode)}</span>`
-      : `<span class="chip-rutin" title="${tr('Rutin, belum ber-sub-stage')}">${tr('Rutin')}</span>`;
+    // Kodenya tak ditampilkan lagi (2.69.0); nama pekerjaannya sudah jadi judul.
+    if (jenis === 'proyek') return '';
+    if (jenis === 'lepas') return `<span class="chip-sub lepas" data-arti="sub:${esc(s.kode)}" title="${esc(tr('Lepas, di luar proyek') + ' · ' + ket)}">${tr('Lepas')}</span>`;
+    return s ? `<span class="chip-rutin" data-arti="sub:${esc(s.kode)}" title="${esc(tr('Rutin') + ' · ' + ket)}">${tr('Rutin')}</span>`
+      : `<span class="chip-rutin" title="${tr('Rutin, belum ada jenis pekerjaannya')}">${tr('Rutin')}</span>`;
   }
   const menyetor = t => (S.data.setoran || []).some(x => x.task === t.id);
   const chipSetor = t => (menyetor(t) ? `<span class="chip-paket" title="${tr('Menaikkan progres rancangan paket saat disetujui')}">${tr('Paket')}</span>` : '');
@@ -1165,7 +1174,7 @@
   const LABEL = {
     Revisi: ['lb-revisi', 'Dikembalikan peninjau: perbaiki, lalu ajukan lagi'],
     Siap: ['lb-siap', 'Bisa dimulai: yang ditunggunya sudah selesai'],
-    Menunggu: ['lb-menunggu', 'Menunggu task lain selesai: fase timnya, serah-terima dari tim lain, atau gerbang Manager'],
+    Menunggu: ['lb-menunggu', 'Menunggu task lain selesai: pekerjaan timnya, serah-terima dari tim lain, atau persetujuan Manager'],
     Tertahan: ['kd-risiko', 'Ditandai tertahan'],
   };
   function chipLabel(t, sembunyi = []) {
@@ -1174,6 +1183,9 @@
   }
 
   /* Tim tampil dengan singkatannya (2.19.0: DAE, RAD, LNA, CLO); kodenya tetap di data. */
+  /* Tahap kerja ditulis bernomor (1 Riset … 5 QC); hurufnya hanya kode di data. */
+  const namaTahap = id => tr(I.namaTahap(id));
+  const noTahap = id => { const i = I.TAHAP.findIndex(x => x.id === id); return i < 0 ? id || '?' : String(i + 1); };
   const chipTim = kode => (I.TIM[kode]
     ? `<span class="chip-tim" data-arti="tim:${kode}" title="${esc(I.TIM[kode].nama)} · Lead ${esc(I.orang(I.TIM[kode].lead).pendek)}">${esc(I.singkatTim(kode))}</span>` : '');
   /* Proyek tak punya Lead tetap, dan tiap tim menjalankan ADDIE-nya sendiri (2.19.0): yang
@@ -1184,71 +1196,42 @@
     const t = I.timOrang(S.me);
     return t && I.TIM_PROYEK.includes(t.kode) ? t.kode : '';
   };
-  const chipFase = f => `<span class="chip-tim fase ${f.fase === 'selesai' ? 'beres' : ''} ${f.kode === timSayaProyek() ? 'tim-saya' : ''}" data-arti="fase:${f.kode}:${f.fase}" title="${esc(I.labelTim(f.kode))} · ${f.fase === 'selesai'
-    ? tr('semua task selesai') : tr('fase {tahap}', { tahap: esc(I.namaTahap(f.fase)) })} · ${tr('{a}/{b} task selesai', { a: f.selesai, b: f.total })}">${esc(I.singkatTim(f.kode))} <b>${f.fase === 'selesai' ? '✓' : esc(I.singkatTahap(f.fase))}</b></span>`;
+  /* Tim yang punya task di siklus proyek ini. */
   function timHtml(p) {
-    const fase = I.faseTim(S.data, p, perIdKini()).filter(f => f.total);
-    return fase.length ? fase.map(chipFase).join('') : `<span class="hint">${tr('belum ada task tim')}</span>`;
+    const tim = I.faseTim(S.data, p, perIdKini()).filter(f => f.total);
+    return tim.length ? tim.map(f => chipTim(f.kode)).join(' ') : `<span class="hint">${tr('belum ada task tim')}</span>`;
   }
   /* Satu baris riwayat tahap. Perpindahan otomatis menyebut siapa yang memicunya. */
   function teksRiwayat(x) {
-    if (x.jenis === 'siklus') return tr('Siklus {c} dimulai di <strong>Analysis</strong> oleh {nama}', { c: esc(x.siklus), nama: nama(x.oleh) });
-    const arah = `${esc(I.namaTahap(x.dari))} → <strong>${esc(I.namaTahap(x.ke))}</strong>`;
+    if (x.jenis === 'siklus') return tr('Siklus {c} dimulai di <strong>Riset</strong> oleh {nama}', { c: esc(x.siklus), nama: nama(x.oleh) });
+    const arah = `${esc(namaTahap(x.dari))} → <strong>${esc(namaTahap(x.ke))}</strong>`;
     if (x.jenis === 'otomatis' || !x.oleh) return `${arah} · ${x.oleh ? tr('otomatis, dipicu {nama}', { nama: nama(x.oleh) }) : tr('otomatis')}`;
     return `${arah} ${tr('oleh')} ${nama(x.oleh)}`;
   }
 
-  /* Jalur ADDIE. f = ringkasan satu tim (I.faseTim): fase tim itu (2.19.0); tanpa f: tahap
-     proyek (ilustrasi Panduan). Fase yang sudah lewat terisi, fase kini ditandai; tutup = semua
-     lewat. klik: tiap fase membuka bagian fase itu di tab tim-nya di halaman proyek. */
-  function jalurTahap(p, tahapTask, tutup = false, klik = false, f = null) {
-    const kini = f ? f.fase : tutup ? 'selesai' : p.stage;
-    const ke = kini === 'selesai' ? I.TAHAP.length : I.TAHAP.findIndex(x => x.id === kini);   // -1: tim belum punya task
-    const tim = f ? f.kode : '';
-    const buka = S.tahapBuka;
-    const dipilih = klik && buka && buka.proyek === p.id && buka.tim === tim && !S.pilih ? buka.tahap : '';
-    const siapa = tim ? tr('Fase {tim}', { tim: I.singkatTim(tim) }) : tr('Tahap proyek');
-    const label = kini === 'selesai' ? (tim ? `${siapa}: ${tr('semua task selesai')}` : tr('Siklus {c} selesai', { c: p.cycle || 1 }))
-      : kini ? `${siapa}: ${I.namaTahap(kini)}` : `${siapa}: ${tr('belum ada task')}`;
-    const isi = I.TAHAP.map((x, i) => {
-      const kelas = [i < ke ? 'lewat' : i === ke ? 'kini' : '', tahapTask === x.id && x.id !== kini ? 'milik' : '', dipilih === x.id ? 'dipilih' : ''].filter(Boolean).join(' ');
-      const dalam = `<span class="kotak">${x.id}</span><span class="nama">${x.nama}</span>`;
-      const judul = tim ? tr('Lihat task {tim} di {tahap}', { tim: esc(I.singkatTim(tim)), tahap: x.nama }) : tr('Lihat task di {tahap}', { tahap: x.nama });
-      return klik
-        ? `<button type="button" class="${kelas}" data-aksi="tahap-proyek" data-id="${esc(p.id)}" data-tim="${tim}" data-tahap="${x.id}" title="${judul}" aria-label="${judul}">${dalam}</button>`
-        : `<div class="${kelas}">${dalam}</div>`;
-    }).join('');
-    return klik
-      ? `<div class="jalur-tahap bisa-klik" role="group" aria-label="${esc(label)}. ${tr('Klik fase untuk melihat task-nya.')}">${isi}</div>`
-      : `<div class="jalur-tahap" role="img" aria-label="${esc(label)}">${isi}</div>`;
+  /* Jalur tahap untuk ilustrasi Panduan. f = ringkasan satu tim (I.faseTim). */
+  function jalurTahap(f) {
+    const kini = f.fase;
+    const ke = kini === 'selesai' ? I.TAHAP.length : I.TAHAP.findIndex(x => x.id === kini);
+    const label = `${tr('Fase {tim}', { tim: I.singkatTim(f.kode) })}: ${kini === 'selesai' ? tr('semua task selesai') : kini ? namaTahap(kini) : tr('belum ada task')}`;
+    return `<div class="jalur-tahap" role="img" aria-label="${esc(label)}">${I.TAHAP.map((x, i) => `<div class="${i < ke ? 'lewat' : i === ke ? 'kini' : ''}"><span class="kotak">${noTahap(x.id)}</span><span class="nama">${x.nama}</span></div>`).join('')}</div>`;
   }
-  /* Tab yang terbuka di halaman proyek: tab yang dipilih selama proyek ini terbuka; setiap kali
-     proyek dibuka dari luar (bukaProyek), kembali ke tab tim sendiri untuk Lead dan staff atau
-     Ringkasan untuk Manager (2.23.0, I.tabAwalProyek). */
-  function tabProyek(p) {
-    if (S.tabProyek && S.tabProyek.proyek === p.id) return S.tabProyek.tab;
-    return I.tabAwalProyek(S.me);
-  }
-  /* Klik fase di jalur ADDIE: tab tim itu di halaman proyek, bagian fasenya terbuka, lalu digulir ke sana. */
-  function lihatTahap(id, tahap, tim = '') {
-    if (S.view !== 'proyek' || S.proyek !== id) { bukaProyek(id); if (S.proyek !== id) return; }
-    const p = proyekDari(id);
-    const kini = tabProyek(p);
-    const tab = I.TIM_PROYEK.includes(tim) ? tim : I.TIM_PROYEK.includes(kini) ? kini
-      : (I.faseTim(S.data, p, perIdKini()).find(f => f.total) || { kode: I.TIM_PROYEK[0] }).kode;
-    Object.assign(S, { tahapBuka: { proyek: id, tahap, tim: tab }, tabProyek: { proyek: id, tab }, pilih: null,
-      pilihTask: S.pilihTask && S.pilihTask.proyek === id && S.pilihTask.tab === tab ? S.pilihTask : null });
-    render();
-    const el = document.getElementById(`tahap-${tab}-${tahap}`);
-    if (!el) return;
-    el.open = true;
-    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    el.classList.add('sorot-tahap');
-  }
+  /* Halaman proyek selalu terbuka di Pekerjaan; pilihan tab dan saringan timnya bertahan selama
+     proyek itu terbuka (S.tabProyek = { proyek, tab, tim }). */
+  const alurProyek = p => I.alurKerja(S.data.tasks.filter(t => t.project === p.id && (t.cycle || 1) === (p.cycle || 1)), perIdKini(), hariIni());
+  const pilihanProyek = p => (S.tabProyek && S.tabProyek.proyek === p.id ? S.tabProyek : {});
+  const tabProyek = p => pilihanProyek(p).tab || 'alur';
+  const timSaringProyek = p => pilihanProyek(p).tim || '';
   const KEADAAN = {
     aman: 'Sesuai rencana', risiko: 'Berisiko', tunggu: 'Siklus selesai', sepi: 'Tak ada task terbuka', kosong: 'Belum ada task',
     ditahan: 'Ditahan', arsip: 'Arsip', tuntas: 'Semua task selesai', tinjauTutup: 'Menunggu tinjauan Manager',
   };
+  /* Kemajuan proyek dari task utamanya di siklus ini; turunan tak dihitung, seperti halaman Task (2.69.0). */
+  function majuProyek(p) {
+    const xs = S.data.tasks.filter(t => t.project === p.id && !t.induk && (t.cycle || 1) === (p.cycle || 1));
+    const selesai = xs.filter(I.selesai).length;
+    return { total: xs.length, selesai, persen: xs.length ? Math.round(selesai / xs.length * 100) : 0 };
+  }
   const chipKeadaan = k => `<span class="pill kd-${k}">${esc(tr(KEADAAN[k]))}</span>`;
 
   /* ---------- Arti kode, tim, fase, dan label (2.33.0, permintaan user) ----------
@@ -1261,11 +1244,11 @@
     if (jenis === 'sub') {
       const s = I.subTahap(a);
       if (!s) return '';
-      const judul = `<b>${esc(s.kode)}</b> · ${esc(s.nama)}`;
+      const judul = `<b>${esc(s.nama)}</b>`;
       if (s.tahap === 'R') return susun(judul, esc(s.kode === I.TANPA_TINJAU_RUTIN ? tr('Pekerjaan rutin di luar proyek; langsung selesai tanpa tinjauan.') : tr('Pekerjaan rutin di luar proyek. Yang dibuat staff sendiri ditinjau Lead-nya sebelum selesai; selebihnya langsung selesai.')));
       const tim = s.tim ? I.TIM[s.tim] : null;
       return susun(judul,
-        esc(tr('Fase {tahap}', { tahap: I.namaTahap(s.tahap) })) + (tim ? ' · ' + esc(tr('tim {tim} (Lead {nama})', { tim: I.labelTim(s.tim), nama: I.orang(tim.lead).pendek })) : ''),
+        esc(namaTahap(s.tahap)) + (tim ? ' · ' + esc(tr('tim {tim} (Lead {nama})', { tim: I.labelTim(s.tim), nama: I.orang(tim.lead).pendek })) : ''),
         esc(s.reviewManager ? tr('Direview Manager sebelum selesai.') : tr('Dipegang Lead tim pemiliknya, yang bisa membaginya ke staff lewat task turunan; ditinjau sebelum selesai.')));
     }
     if ((jenis === 'tim' || jenis === 'fase') && I.TIM[a]) {
@@ -1273,9 +1256,9 @@
       const lead = esc(tr('Lead {nama}', { nama: I.orang(I.TIM[a].lead).pendek }));
       if (jenis === 'tim') return susun(judul, lead);
       return susun(judul, lead, esc(b === 'selesai' ? tr('Semua task tim ini di siklus ini sudah selesai.')
-        : tr('Sekarang di fase {tahap}: fase task terbukanya yang paling awal.', { tahap: I.namaTahap(b) })));
+        : tr('Sekarang di fase {tahap}: fase task terbukanya yang paling awal.', { tahap: namaTahap(b) })));
     }
-    if (jenis === 'tahap') return susun(`<b>${esc(a)}</b> · ${esc(I.namaTahap(a))}`, esc(tr('Task ini belum ber-sub-stage; hurufnya menandai fasenya.')));
+    if (jenis === 'tahap') return susun(`<b>${esc(noTahap(a))}</b> · ${esc(namaTahap(a))}`, esc(tr('Task ini belum ada jenis pekerjaannya; angkanya menandai tahapnya.')));
     if (jenis === 'label' && LABEL[a]) {
       return susun(`<b>${esc(tr(a))}</b>`, esc(tr(LABEL[a][1])), a === 'Menunggu' ? esc(tr('Yang ditunggu tertulis di detail task, tab Riwayat.')) : '');
     }
@@ -1311,7 +1294,7 @@
   window.addEventListener('scroll', () => tutupArti(), { passive: true, capture: true });
 
   /* Kartu "Perlu perhatian Anda" di halaman proyek (2.33.0): yang perlu dilakukan profil ini di
-     proyek ini, paling banyak empat baris: tinjauan untuknya, task-nya yang dikembalikan, langkah
+     proyek ini, paling banyak tiga baris: tinjauan untuknya, task-nya yang dikembalikan, langkah
      timnya yang siap dibagi (Lead), lalu yang terlambat dan tertahan dalam lingkupnya (staff:
      miliknya; Lead: timnya; Manager: semua), dan task-nya yang siap dikerjakan. */
   function perhatianProyek(p, kini, perId, h) {
@@ -1321,11 +1304,14 @@
     const timku = (I.timOrang(me) || {}).kode;
     const dalam = t => peran === 'manager' || (t.pic === me && !I.menungguAmbil(t)) || (peran === 'lead' && I.timJalur(t, perId) === timku);
     const aktif = kini.filter(I.aktif);
+    // Tinjauan, revisi, dan langkah siap di sebuah alur sudah tampil di Giliran Anda (2.69.0).
+    const diAlur = new Set(alurProyek(p).alur.flatMap(a => [...a.langkah, ...a.bebas].map(x => x.t.id)));
+    const luar = t => !diAlur.has(I.akarTask(t, perId).id);
     const baris = [];
     const tombol = (aksi, t, label, kelas = '') => `<button type="button" class="tombol kecil ${kelas}" data-aksi="${aksi}" data-id="${esc(t.id)}">${label}</button>`;
-    const judul = t => `<b>${esc(potong(t.title, 90))}</b>`;
+    const judul = t => `<b>${esc(potong(I.judulTask(t), 90))}</b>`;
     const tambah = (t, teks, aksi, siapa = '') => { if (!baris.some(b => b.t === t)) baris.push({ t, teks, aksi, siapa }); };
-    for (const t of aktif.filter(x => x.status === 'Ditinjau' && I.peninjau(x, perId) === me)) {
+    for (const t of aktif.filter(x => luar(x) && x.status === 'Ditinjau' && I.peninjau(x, perId) === me)) {
       tambah(t, tr('{nama} mengajukan {judul} untuk Anda tinjau.', { nama: nama(t.pic), judul: judul(t) }), tombol('buka-task', t, tr('Tinjau'), 'utama'), t.pic);
     }
     for (const t of aktif.filter(x => I.bolehJawabBantuan(x, me))) {
@@ -1335,7 +1321,7 @@
       tambah(t, tr('{judul} dikembalikan peninjau: perbaiki, lalu ajukan lagi.', { judul: judul(t) }), tombol('buka-task', t, tr('Buka')));
     }
     if (peran === 'lead' && I.timDari(me).length) {
-      for (const t of aktif.filter(x => x.pic === me && x.lane === 'proyek' && I.labelKeadaan(x, perId) === 'Siap' && I.leadSub(x.sub) === me && !I.anakTask(perId, x.id).length)) {
+      for (const t of aktif.filter(x => luar(x) && x.pic === me && x.lane === 'proyek' && I.labelKeadaan(x, perId) === 'Siap' && I.leadSub(x.sub) === me && !I.anakTask(perId, x.id).length)) {
         tambah(t, tr('{judul} siap dibagi ke staff.', { judul: judul(t) }), tombol('bagi-staff', t, tr('Bagi ke staff')));
       }
     }
@@ -1349,11 +1335,11 @@
     for (const t of aktif.filter(x => dalam(x) && x.tertahan)) {
       tambah(t, tr('{nama} tertahan di {judul}: {alasan}', { nama: nama(t.pic), judul: judul(t), alasan: esc(t.alasanTertahan || tr('tanpa alasan')) }), tombol('buka-task', t, tr('Lihat')), t.pic);
     }
-    for (const t of aktif.filter(x => x.pic === me && I.labelKeadaan(x, perId) === 'Siap')) {
+    for (const t of aktif.filter(x => luar(x) && x.pic === me && I.labelKeadaan(x, perId) === 'Siap')) {
       tambah(t, tr('{judul} siap Anda kerjakan.', { judul: judul(t) }), tombol('buka-task', t, tr('Buka')));
     }
     if (!baris.length) return '';
-    const tampil = baris.slice(0, 4);
+    const tampil = baris.slice(0, 3);
     return `<section class="kartu-perhatian" aria-label="${esc(tr('Perlu perhatian Anda'))}">
       <p class="kartu-perhatian-judul">${tr('Perlu perhatian Anda')} <span class="lencana biru">${baris.length}</span></p>
       ${tampil.map(b => `<div class="perhatian-baris">${b.siapa ? avatar(b.siapa, 'kecil') : `<span class="perhatian-ikon">${ikon('tugas', 16)}</span>`}<span class="perhatian-teks">${b.teks}</span>${b.aksi}</div>`).join('')}
@@ -1421,7 +1407,7 @@
     return `<button type="button" class="baris ${posisi === 'anak' ? 'anak' : ''} ${S.pilih === t.id ? 'dipilih' : ''}" data-aksi="${aksi}" data-id="${esc(t.id)}"${aksi === 'buka-task' ? '' : ' tabindex="-1"'}>
       ${pillStatus(t.status)}
       <span class="baris-isi">
-        ${s ? `<span class="baris-judul">${chipJalur(t)} ${esc(s.nama)}</span><span class="baris-task-sub">${esc(t.title)}</span>` : `<span class="baris-judul">${esc(t.title)}</span>`}
+        ${s ? `<span class="baris-judul">${esc(s.nama)}</span>${I.judulPokok(t) === s.nama ? '' : `<span class="baris-task-sub">${esc(I.judulPokok(t))}</span>`}` : `<span class="baris-judul">${esc(I.judulTask(t))}</span>`}
         <span class="baris-meta">${t.induk && !posisi ? chipInduk(t) + ' ' : ''}${s ? '' : chipJalur(t)} ${[S.view === 'proyek' && t.project && t.project === S.proyek ? '' : esc(asal(t)), sub, keluarga].filter(Boolean).join(' · ')} ${label} ${chipBantuan(t)} ${chipSetor(t)} ${chipBelumSetor(t)} ${chipPenting(t)}</span>
         ${alasan ? `<span class="baris-alasan ${/^Tertahan/.test(alasan) ? 'merah' : /^Selesai/.test(alasan) && !/lewat tenggat/.test(alasan) ? 'redup' : ''}">${esc(trPola(String(alasan)))}</span>` : ''}
       </span>
@@ -1435,13 +1421,13 @@
     const beres = t.subtasks.filter(s => s.done).length;
     const telat = I.telat(t, hariIni());
     const keluarga = ringkasAnak(t);
-    // Task proyek menunggu fase timnya, serah-terima, atau gerbang; task lain menunggu deps-nya.
+    // Task proyek menunggu urutan timnya, serah-terima, atau gerbang; task lain menunggu deps-nya.
     const tunggu = I.selesai(t) ? '' : I.tungguSingkat(t, perId);
     const s = I.subTahap(t.sub);
     return `<div class="kartu ${telat ? 'telat' : ''}" draggable="true" data-id="${esc(t.id)}">
       <span class="kartu-atas">${t.induk ? chipInduk(t) + ' ' : ''}${chipJalur(t)} ${chipLabel(t, ['Siap', 'Menunggu', 'Tertahan'])} ${chipBantuan(t)} ${chipSetor(t)} ${chipBelumSetor(t)} <span>${esc(asal(t))}</span></span>
       <button type="button" class="kartu-judul" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(s ? s.nama : t.title)}</button>
-      ${s ? `<span class="kartu-subjudul">${esc(t.title)}</span>` : ''}
+      ${s && I.judulPokok(t) !== s.nama ? `<span class="kartu-subjudul">${esc(I.judulPokok(t))}</span>` : ''}
       ${sub ? `<span class="kartu-sub"><span class="batang"><span style="width:${Math.round(beres / sub * 100)}%"></span></span>${beres}/${sub}</span>` : ''}
       ${keluarga ? `<span class="kartu-anak">${esc(keluarga)}</span>` : ''}
       ${t.tertahan ? `<span class="tanda-tahan">${tr('Tertahan: {alasan}', { alasan: esc(t.alasanTertahan || tr('tanpa alasan')) })}</span>` : tunggu ? `<span class="kartu-tunggu">${esc(trPola(String(tunggu)))}</span>` : ''}
@@ -1469,7 +1455,7 @@
 
   const SEMUA = ['', 'Semua'];
   const OPSI_JALUR = [SEMUA, ['proyek', 'Proyek'], ['rutin', 'Rutin'], ['lepas', 'Lepas (warisan v1)']];
-  const OPSI_TAHAP = [SEMUA, ...I.TAHAP.map(x => [x.id, `${x.id} · ${x.nama}`]), ['R', 'Rutin (R)']];
+  const OPSI_TAHAP = [SEMUA, ...I.TAHAP.map(x => [x.id, x.nama]), ['R', 'Rutin']];
   // Fungsi, bukan tetapan: nama tim bisa diubah di Master sesudah berkas ini dimuat.
   const opsiTim = () => [SEMUA, ...Object.values(I.TIM).map(x => [x.kode, I.labelTim(x.kode)])];
   const opsiSubTahap = tahap => [SEMUA, ...I.SUB_TAHAP.filter(s => s.tahap === tahap).map(s => [s.kode, `${s.kode} · ${s.nama}`])];
@@ -1477,7 +1463,7 @@
   const pilihanSaring = (ruang, f) => [
     pilihan(ruang, 'jalur', f.jalur, OPSI_JALUR, 'Jalur'),
     pilihan(ruang, 'tahap', f.tahap, OPSI_TAHAP, 'Tahap'),
-    f.tahap ? pilihan(ruang, 'sub', f.sub, opsiSubTahap(f.tahap), 'Sub-stage') : '',
+    f.tahap ? pilihan(ruang, 'sub', f.sub, opsiSubTahap(f.tahap), 'Jenis pekerjaan') : '',
     pilihan(ruang, 'tim', f.tim, opsiTim(), 'Tim'),
     pilihan(ruang, 'platform', f.platform, [SEMUA, ...daftarPlatform().map(x => [x, x])], 'Platform'),
   ].join('');
@@ -2138,7 +2124,7 @@
   const GAMBAR = {
     hari: () => viewHari(), dashboard: () => viewDashboard(), laporan: () => viewLaporan(), task: () => viewTask(),
     proyek: () => viewProyek(), paket: () => viewPaket(), inisiatif: () => viewInisiatif(), permintaan: () => viewPermintaan(), komunikasi: () => viewKomunikasi(),
-    link: () => viewLink(), catatan: () => viewCatatan(), rekap: () => viewRekap(), riwayat: () => viewRiwayat(), panduan: () => viewPanduan(), agenda: () => viewAgenda(),
+    link: () => viewLink(), catatan: () => viewCatatan(), rekap: () => viewRekap(), kpi: () => viewKpi(), riwayat: () => viewRiwayat(), panduan: () => viewPanduan(), agenda: () => viewAgenda(),
     master: () => viewMaster(), dev: () => viewDev(),
   };
   /* Bagian halaman yang digambar ulang saat orang mengetik di kotak cari halaman,
@@ -2276,7 +2262,7 @@
   function bukaProyek(id) {
     if (!bolehTinggalkanPaket()) return;
     // Selalu mulai dari tab bawaan: tim sendiri, atau Ringkasan untuk Manager (2.23.0).
-    Object.assign(S, { proyek: id, pilih: null, view: 'proyek', navBuka: false, tahapBuka: null, tabProyek: null, pilihTask: null });
+    Object.assign(S, { proyek: id, pilih: null, view: 'proyek', navBuka: false, tabProyek: null, pilihTask: null });
     simpan('halaman', 'proyek');
     render();
     window.scrollTo(0, 0);
@@ -2290,11 +2276,9 @@
     window.scrollTo(0, 0);
   }
 
-  const detailSebaris = () => S.view === 'hari' && window.matchMedia('(min-width: 1200px)').matches;
-
   function renderLaci() {
     const t = S.pilih && S.data.tasks.find(x => x.id === S.pilih);
-    const tampil = !!t && !detailSebaris();
+    const tampil = !!t;
     $('#laci').hidden = !tampil;
     $('#laci-panel').innerHTML = tampil ? detailHtml(t, true) : '';
     document.body.style.overflow = tampil || S.navBuka ? 'hidden' : '';
@@ -2372,7 +2356,7 @@
   function kalimatNotif(n) {
     const t = n.task ? perIdKini().get(n.task) : null;
     const siapa = n.oleh ? `<strong>${nama(n.oleh)}</strong>${tandaAi(n.ai)} ` : '';
-    const judul = t ? `<b>${esc(t.id)}</b> ${esc(potong(t.title, 64))}` : n.ruang ? `<b>${esc(judulRuang(n.ruang))}</b>` : esc(n.task || '');
+    const judul = t ? `<b>${esc(t.id)}</b> ${esc(potong(I.judulTask(t), 64))}` : n.ruang ? `<b>${esc(judulRuang(n.ruang))}</b>` : esc(n.task || '');
     const kutip = s => (s ? ` “${esc(potong(teksPolos(s), 90))}”` : '');
     const v = { siapa, judul, kutip: kutip(n.teks) };
     switch (n.jenis) {
@@ -2380,7 +2364,8 @@
       case 'baru': return tr('{siapa}memberi Anda task baru: {judul}', v);
       case 'tambah': return tr('{siapa}menambah task untuk dirinya sendiri: {judul}', v);
       case 'serah': return tr('{siapa}menyerahkan {judul} ke Anda', v);
-      case 'siap': return t && I.orang(S.me).peran === 'lead' && t.lane === 'proyek' && I.timDari(S.me).length
+      case 'siap': if (t && I.ditunggu(t, perIdKini()).some(x => I.QC_KONTEN.has(x.t.sub) && I.selesai(x.t))) return tr('QC sudah disetujui, giliran Anda melanjutkan {judul}', v);
+        return t && I.orang(S.me).peran === 'lead' && t.lane === 'proyek' && I.timDari(S.me).length
         ? tr('{judul} siap: kerjakan, atau bagi ke staff lewat task turunan', v) : tr('{judul} siap dikerjakan: yang ditunggunya sudah selesai', v);
       // Bantuan luar tim (2.56.0).
       case 'bantuan': return tr('{siapa}meminta bantuan Anda di {judul}: ambil atau tolak.{kutip}', v);
@@ -2393,7 +2378,7 @@
       case 'komentar': return tr('{siapa}menulis di {judul}:{kutip}', v);
       case 'sebut': return tr('{siapa}menyebut Anda di {judul}:{kutip}', v);
       case 'tanya': return tr('{siapa}menunggu jawaban Anda di {judul}:{kutip}', v);
-      case 'siklus': { const p = proyekDari(n.proyek); return tr('Siklus <strong>{nama}</strong> selesai: E12 disetujui, perlu keputusan Anda', { nama: esc(p ? p.name : n.proyek) }); }
+      case 'siklus': { const p = proyekDari(n.proyek); return tr('<strong>{nama}</strong> sudah selesai, perlu keputusan Anda', { nama: esc(p ? p.name : n.proyek) }); }
       // Penutupan Proyek umum (2.52.0).
       case 'tutupAju': { const p = proyekDari(n.proyek); return tr('{siapa}mengajukan penutupan <strong>{nama}</strong> untuk Anda tinjau.{kutip}', { ...v, nama: esc(p ? p.name : n.proyek) }); }
       case 'tutupSetuju': { const p = proyekDari(n.proyek); return tr('{siapa}menyetujui penutupan <strong>{nama}</strong>; proyeknya diarsipkan', { ...v, nama: esc(p ? p.name : n.proyek) }); }
@@ -2499,7 +2484,7 @@
       isi.push({ grup: tr('Proyek'), ikon: 'lapis', label: p.name, ket: `${p.id}${p.arsip ? ' · ' + tr('arsip') : ''}`, jalan: () => bukaProyek(p.id) });
     }
     for (const t of I.cari(S.data, kata, 400).filter(taskTerjangkau()).slice(0, 7)) {
-      isi.push({ grup: tr('Task'), ikon: 'tugas', label: t.title, ket: `${t.id} · ${tr(t.status)} · ${I.orang(t.pic).pendek}`, jalan: () => bukaTask(t.id) });
+      isi.push({ grup: tr('Task'), ikon: 'tugas', label: I.judulTask(t), ket: `${t.id} · ${tr(t.status)} · ${I.orang(t.pic).pendek}`, jalan: () => bukaTask(t.id) });
     }
     for (const m of I.mintaDaeTerlihat(S.data, S.me).filter(x => cocok(`${x.id} ${x.judul} ${(proyekDari(x.proyek) || { name: '' }).name}`)).slice(0, 4)) {
       isi.push({ grup: tr('Permintaan'), ikon: 'kotakMasuk', label: m.judul, ket: `${m.id} · ${I.singkatTim(m.timPeminta)}`, jalan: () => bukaMintaDaeDi(m.id) });
@@ -2636,7 +2621,7 @@
         <div class="grup">${isi.map(x => barisTask(x.t, x.alasan)).join('')}</div></details>` : '');
     // Urutan (2.33.0): yang perlu dikerjakan dulu, lalu agenda, minggu ini, tim, dan yang dilipat.
     const [htmlSekarang, htmlMinggu, ...htmlLipat] = [
-      kerjakan.length ? `<section class="grup" id="hari-sekarang"><h2>${tr('Kerjakan sekarang')} <span class="jumlah">${kerjakan.length}</span>${tanyaSekarang}</h2>${kerjakan.join('')}</section>` : '',
+      kerjakan.length ? `<section class="grup" id="hari-sekarang"><h2>${tr('Giliran Anda')} <span class="jumlah">${kerjakan.length}</span>${tanyaSekarang}</h2>${kerjakan.join('')}</section>` : '',
       minggu.length ? `<section class="grup"><h2>${tr('7 hari ke depan')} <span class="jumlah">${minggu.length}</span></h2>${minggu.map(x => barisTask(x.t, x.alasan)).join('')}</section>` : '',
       lipat('hari-nanti', tr('Nanti'), nanti, tr('tenggat lebih dari seminggu lagi, atau tanpa tenggat')),
       lipat('hari-tunggu', tr('Belum bisa dikerjakan'), tunggu, tr('menunggu task lain, sedang ditinjau, atau tertahan')),
@@ -2657,13 +2642,12 @@
     const adaKerja = !!(htmlMinta || htmlNilai || htmlPanjang || htmlPantau || htmlSekarang || htmlMinggu || htmlLipat.join(''));
     const selesai = kerja.selesaiHariIni.length ? `<details class="ringkas"><summary>${tr('Selesai hari ini ({n})', { n: kerja.selesaiHariIni.length })}</summary>
       <div class="grup">${kerja.selesaiHariIni.map(t => barisTask(t)).join('')}</div></details>` : '';
-    const t = S.pilih && S.data.tasks.find(x => x.id === S.pilih);
     return `<div class="judul-halaman"><div>
         <p class="tanggal-kecil">${esc(fmtTanggalPanjang(h))}</p>
         <h1>${sapaan()}, ${esc(o.pendek)}</h1>
         ${ringkas ? `<div class="ringkas-hari">${ringkas}</div>` : `<p>${tr('Tidak ada yang mendesak hari ini.')}</p>`}
       </div>${tombolSetujuiBanyak()}</div>
-      <div class="dua-kolom">
+      <div>
         <div class="kolom-utama">
           ${ajakanPanduan()}
           ${htmlMinta}
@@ -2678,7 +2662,6 @@
           ${htmlLipat.join('')}
           ${selesai}
         </div>
-        <div class="kolom-samping">${t ? detailHtml(t, false) : `<div class="kosong-isi">${tr('Pilih task untuk melihat detail dan langkah-langkahnya.')}</div>`}</div>
       </div>`;
   }
 
@@ -2913,10 +2896,11 @@
       const n = x.agenda.length + x.task.length;
       const butir = [
         ...x.agenda.map(k => { const acara = I.acaraBersama(k.a); return `<button type="button" class="kal-agenda ${acara ? 'kal-acara' : ''} ${k.beres ? 'beres' : ''} ${acara && I.jawabanAcara(k.a, S.me) === 'tidak' ? 'tolak' : ''}" data-aksi="agenda-buka" data-id="${esc(k.a.id)}" data-hari="${d}" title="${esc(k.a.judul)}">${k.a.mulai ? `<b>${esc(k.a.mulai)}</b> ` : ''}${esc(k.a.judul)}</button>`; }),
-        ...x.task.map(t => `<button type="button" class="kal-task tl-${t.status.toLowerCase()}" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(tr('Tenggat task: {judul}', { judul: t.title }))}">${esc(t.title)}</button>`),
+        ...x.task.map(t => `<button type="button" class="kal-task tl-${t.status.toLowerCase()}" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(tr('Tenggat task: {judul}', { judul: t.title }))}">${esc(I.judulTask(t))}</button>`),
       ];
-      return `<div class="kal-sel ${d.slice(0, 7) !== bulan ? 'luar' : ''} ${d === h ? 'kini' : ''} ${d === pilih ? 'dipilih' : ''}">
+      return `<div class="kal-sel ${d.slice(0, 7) !== bulan ? 'luar' : ''} ${d === h ? 'kini' : ''} ${d === pilih ? 'dipilih' : ''} ${kelasLibur(d)}">
         <button type="button" class="kal-tgl" data-aksi="agenda-hari" data-hari="${d}" aria-label="${esc(fmtTanggalPanjang(d))}">${keDate(d).getDate()}${n ? `<span class="kal-jumlah">${n}</span>` : ''}</button>
+        ${labelLibur(d)}
         <div class="kal-isi">${butir.slice(0, 3).join('')}${butir.length > 3 ? `<button type="button" class="kal-lagi" data-aksi="agenda-hari" data-hari="${d}">${tr('+{n} lagi', { n: butir.length - 3 })}</button>` : ''}</div>
       </div>`;
     }).join('');
@@ -2963,7 +2947,7 @@
     if (k.jenis === 'paket') { const p = paketDari(k.id); return p ? judulPaket(p) : k.id; }
     if (k.jenis === 'inisiatif') { const x = inisiatifDari(k.id); return x ? x.nama : k.id; }
     const t = S.data.tasks.find(x => x.id === k.id);
-    return t ? `${t.id} · ${potong(t.title, 60)}` : k.id;
+    return t ? `${t.id} · ${potong(I.judulTask(t), 60)}` : k.id;
   }
   const IKON_KAIT = { proyek: 'lapis', paket: 'kotak', inisiatif: 'aktivitas', task: 'tugas' };
   const chipKaitForm = k => `<span class="chip-kait">${ikon(IKON_KAIT[k.jenis], 14)} ${esc(labelKait(k))}<input type="hidden" name="kait" value="${esc(k.jenis + ':' + k.id)}">
@@ -3288,7 +3272,7 @@
       if (t) {
         if (t.project) kait.push({ jenis: 'proyek', id: t.project });
         peserta = [t.pic, I.peninjau(t, perIdKini())].filter(p => p && p !== S.me && I.ORANG.some(o => o.id === p && o.aktif !== false));
-        judul = tr('Bahas {judul}', { judul: potong(t.title, 120) });
+        judul = tr('Bahas {judul}', { judul: potong(I.judulTask(t), 120) });
       }
     }
     const bisa = I.izin(S.me, 'acara.undang');
@@ -3481,6 +3465,8 @@
           <label class="sr" for="anakpic-${id}">${tr('PIC task turunan')}</label>
           <select class="input" id="anakpic-${id}" name="pic" data-anak-pic>${opsiPicTurunan([...staf, ...I.calonBantuan(staf)], staf[0], staf)}</select>
           <label class="sr" for="anakdue-${id}">${tr('Tenggat task turunan')}</label>
+          <label class="sr" for="anakmulai-${id}">${tr('Tanggal mulai')}</label>
+          <input class="input tenggat-anak" type="date" id="anakmulai-${id}" name="start" value="${esc(hariIni())}" title="${tr('Tanggal mulai')}">
           <input class="input tenggat-anak" type="date" id="anakdue-${id}" name="due" value="${esc(t.due || '')}" title="${tr('Tenggat')}">
           <div class="anak-bantuan" data-anak-bantuan hidden>
             <label class="isian">${tr('Catatan untuk PIC (wajib)')} <textarea name="catatan" rows="3" maxlength="4000" placeholder="${tr('Apa yang perlu dibantu, bahan yang dipakai, dan hasil yang diharapkan')}"></textarea></label>
@@ -3536,7 +3522,7 @@
   const labelAksi = a => (a.kunci === 'ajukan' && /^Ajukan tinjau ke /.test(a.label) ? tr('Ajukan tinjau ke {nama}', { nama: a.label.replace(/^Ajukan tinjau ke /, '') }) : tr(a.label));
   /* Tombol pensil "Ubah task" (2.27.0): di kepala detail task, di baris tab tim, dan di daftar
      task turunan. */
-  const tombolUbahTask = t => `<button type="button" class="ikon-tombol" data-aksi="ubah-task" data-id="${esc(t.id)}" title="${esc(tr('Ubah task {id}', { id: t.id }))}" aria-label="${esc(tr('Ubah task {id}', { id: t.id }))} · ${esc(t.title)}">${ikon('sunting', 16)}</button>`;
+  const tombolUbahTask = t => `<button type="button" class="ikon-tombol" data-aksi="ubah-task" data-id="${esc(t.id)}" title="${esc(tr('Ubah task {id}', { id: t.id }))}" aria-label="${esc(tr('Ubah task {id}', { id: t.id }))} · ${esc(I.judulTask(t))}">${ikon('sunting', 16)}</button>`;
   /* Bagian lipat berurutan dalam satu daftar bergaris. */
   const daftarLipat = bagian => { const isi = bagian.filter(Boolean); return isi.length ? `<div class="lipat-daftar">${isi.join('')}</div>` : ''; };
   /* Tab detail task (2.32.0): Kerjakan, Diskusi, Riwayat. Kembali ke Kerjakan tiap ganti task. */
@@ -3568,7 +3554,7 @@
     const t = perIdKini().get(x.task);
     return `<article class="kartu-minta untuk-tim">
       <p class="kartu-minta-oleh">${avatar(x.dari, 'kecil')}<span>${tr('{siapa} minta tenggat diperpanjang', { siapa: `<b>${nama(x.dari)}</b>` })} · ${esc(relatif(x.createdAt))}</span></p>
-      ${t ? `<button type="button" class="kartu-minta-asal" data-aksi="buka-task" data-id="${esc(t.id)}"><b>${esc(t.id)}</b> <span class="kartu-minta-asal-judul">${esc(potong(t.title, 80))}</span> ${pillStatus(t.status)}</button>` : ''}
+      ${t ? `<button type="button" class="kartu-minta-asal" data-aksi="buka-task" data-id="${esc(t.id)}"><b>${esc(t.id)}</b> <span class="kartu-minta-asal-judul">${esc(potong(I.judulTask(t), 80))}</span> ${pillStatus(t.status)}</button>` : ''}
       <p class="kartu-minta-meta"><span>${esc(fmtTanggal(x.dueLama))} → <b>${esc(fmtTanggal(x.dueBaru))}</b></span><span>${esc(tambahHariTeks(x))}</span></p>
       <p class="kartu-minta-rincian teks-panjang">${esc(x.alasan)}</p>
       <div class="kartu-minta-tombol">${tombolPanjang(x)}</div>
@@ -3590,7 +3576,7 @@
       <h2>${tr('Pulihkan sebagai task rutin')}</h2>
       <p class="label-tebal">${esc(a.id)} · ${esc(a.title)}</p>
       <p class="hint">${tr('PIC {pic} · ceklis {a}/{b} selesai · {n} bukti. ID-nya tetap, jadi percakapannya tersambung lagi.', { pic: nama(a.pic), a: ceklis.filter(s => s.done).length, b: ceklis.length, n: bukti })}</p>
-      ${a.project ? `<p class="hint">${tr('Dulu di proyek {proyek}. Setelah dipulihkan jadi task rutin di luar proyek, tanpa sub-stage {sub}.', { proyek: esc(x.proyek && x.proyek.nama ? x.proyek.nama : a.project), sub: esc(a.sub || '—') })}</p>` : ''}
+      ${a.project ? `<p class="hint">${tr('Dulu di proyek {proyek}. Setelah dipulihkan jadi task rutin di luar proyek, tanpa jenis pekerjaan {sub}.', { proyek: esc(x.proyek && x.proyek.nama ? x.proyek.nama : a.project), sub: esc(a.sub || '—') })}</p>` : ''}
       ${a.permintaanDae ? `<p class="hint">${tr('Task ini lahir dari permintaan {id}. Dipulihkan, ia tetap tertaut ke permintaannya dan tetap ditinjau pengirimnya. Pulihkan ditolak bila permintaannya sudah diterima lagi dengan task lain.', { id: esc(a.permintaanDae) })}</p>` : a.status === 'Ditinjau' ? `<p class="hint">${tr('Statusnya kembali Dikerjakan, karena task rutin tak ditinjau.')}</p>` : ''}
       ${daftarIni.length ? `<label class="isian">${keDae ? tr('Kembali ke inisiatif') : tr('Tempel ke inisiatif (opsional)')} <select name="inisiatif">${opsiHtml([...(keDae ? [] : [['', tr('— tanpa inisiatif —')]]), ...daftarIni.map(i => [i.id, namaJalurIni(i.id)])], cocok ? cocok.id : '')}</select></label>
       <p class="hint">${tr('Task yang ditempel ke inisiatif tampil sebagai pembaruan di halaman inisiatif itu.')}</p>` : ''}
@@ -3604,7 +3590,7 @@
     const siapa = t.permintaanDae ? (ke === t.peminta ? tr('pengirim permintaan') : tr('tim peminta')) : ke === t.assignedBy ? tr('pemberi task ini') : I.orang(ke).peran === 'manager' ? tr('Manager') : tr('Lead Anda');
     return `<form data-form="modal" novalidate>
       <h2>${tr('Minta perpanjangan tenggat')}</h2>
-      <p class="label-tebal">${esc(t.title)}</p>
+      <p class="label-tebal">${esc(I.judulTask(t))}</p>
       <p class="hint">${tr('Tenggat sekarang {tanggal}. Pengajuan dikirim ke {nama} ({siapa}); tenggat baru berlaku setelah disetujui.', { tanggal: esc(fmtTanggal(t.due)), nama: nama(ke), siapa: esc(siapa) })}</p>
       <label class="isian">${tr('Tenggat baru')} <input type="date" name="due" required min="${esc(min)}" value="${esc(min)}"></label>
       <label class="isian">${tr('Alasan')} <textarea name="alasan" required maxlength="1000" rows="3" placeholder="${esc(tr('Mis. menunggu data dari tim lain; ada revisi besar dari peninjau'))}"></textarea></label>
@@ -3618,7 +3604,7 @@
     const nilaiDue = [tglKerja(x.dueBaru), minDue].sort().pop();
     return `<form data-form="modal" novalidate>
       <h2>${setuju ? tr('Setujui perpanjangan tenggat?') : tr('Tolak perpanjangan tenggat?')}</h2>
-      <p class="label-tebal">${esc(t ? t.title : x.task)}</p>
+      <p class="label-tebal">${esc(t ? I.judulTask(t) : x.task)}</p>
       <p class="hint">${tr('{siapa} meminta {lama} → {baru}: “{alasan}”', { siapa: nama(x.dari), lama: esc(fmtTanggal(x.dueLama)), baru: esc(fmtTanggal(x.dueBaru)), alasan: esc(x.alasan) })}</p>
       ${setuju && t && t.due && t.due !== x.dueLama ? `<p class="hint">${tr('Tenggat task ini sudah diubah ke {tanggal} sejak pengajuan dibuat.', { tanggal: esc(fmtTanggal(t.due)) })}</p>` : ''}
       ${setuju ? `<label class="isian">${tr('Tenggat yang disetujui')} <input type="date" name="due" required min="${esc(minDue)}" value="${esc(nilaiDue)}"></label>
@@ -3636,7 +3622,7 @@
   const cariMinta = id => (S.data.permintaan || []).find(x => x.id === id) || null;
   /* Anggota tim Lead ini yang bisa menerima pengalihan: dirinya dan staff-nya. */
   const alihkanKe = x => [S.me, ...I.timDari(S.me)].filter(id => id !== x.ke && id !== x.dari);
-  const chipSubKode = kode => { const s = kode ? I.subTahap(kode) : null; return s ? chipJalur({ sub: s.kode, lane: s.tahap === 'R' ? 'rutin' : 'proyek', stage: s.tahap }) + ' ' + esc(s.nama) : ''; };
+  const chipSubKode = kode => { const s = kode ? I.subTahap(kode) : null; return s ? esc(s.nama) : ''; };
   function tombolMinta(x) {
     const me = S.me;
     const b = [];
@@ -3665,7 +3651,7 @@
       <h3 class="kartu-minta-judul">${esc(x.judul)}</h3>
       <p class="kartu-minta-meta">${x.sub ? `<span>${chipSubKode(x.sub)}</span>` : ''}${x.due ? `<span>${tr('Harapan {tanggal}', { tanggal: `<b>${esc(fmtTanggal(x.due))}</b>` })}</span>` : ''}${p ? `<span>${esc(p.name)}</span>` : ''}</p>
       ${x.rincian ? `<p class="kartu-minta-rincian teks-panjang">${teksBertaut(x.rincian)}</p>` : ''}
-      ${asal ? `<button type="button" class="kartu-minta-asal" data-aksi="buka-task" data-id="${esc(asal.id)}"><span class="hint">${tr('Dari')}</span> <b>${esc(asal.id)}</b> <span class="kartu-minta-asal-judul">${esc(potong(asal.title, 70))}</span> ${pillStatus(asal.status)}</button>` : ''}
+      ${asal ? `<button type="button" class="kartu-minta-asal" data-aksi="buka-task" data-id="${esc(asal.id)}"><span class="hint">${tr('Dari')}</span> <b>${esc(asal.id)}</b> <span class="kartu-minta-asal-judul">${esc(potong(I.judulTask(asal), 70))}</span> ${pillStatus(asal.status)}</button>` : ''}
       <div class="kartu-minta-tombol">${tombolMinta(x)}</div>
     </article>`;
   }
@@ -3708,10 +3694,10 @@
     const semua = I.SUB_TAHAP.filter(s => !s.dihapus && s.aktif !== false && (proyek ? s.tahap !== 'R' : s.tahap === 'R') && saring(s));
     const milik = semua.filter(s => kode && s.tim === kode);
     const lain = semua.filter(s => !milik.includes(s));
-    const o = s => `<option value="${esc(s.kode)}" ${s.kode === terpilih ? 'selected' : ''}>${esc(I.namaSub(s.kode))}</option>`;
+    const o = s => `<option value="${esc(s.kode)}" ${s.kode === terpilih ? 'selected' : ''}>${esc(s.nama)}</option>`;
     return `<option value="">${esc(tr(kosong))}</option>`
       + (milik.length ? `<optgroup label="${esc(tr('Tim {tim}', { tim: I.singkatTim(kode) }))}">${milik.map(o).join('')}</optgroup>` : '')
-      + (lain.length ? `<optgroup label="${esc(milik.length ? tr('Sub-stage lain') : tr('Sub-stage'))}">${lain.map(o).join('')}</optgroup>` : '');
+      + (lain.length ? `<optgroup label="${esc(milik.length ? tr('Jenis pekerjaan lain') : tr('Jenis pekerjaan'))}">${lain.map(o).join('')}</optgroup>` : '');
   }
   function formMinta(t, awal = {}) {
     const grup = Object.values(I.TIM).map(tim => {
@@ -3721,11 +3707,11 @@
     }).join('');
     return `<form data-form="modal" data-minta novalidate>
       <h2>${tr('Minta lanjutan')}</h2>
-      <p class="hint">${tr('Dari {id} · {judul}. Proyek dan tautan ke task ini ikut terlampir; penerimanya menerima dulu sebelum jadi task.', { id: esc(t.id), judul: esc(potong(t.title, 80)) })}</p>
+      <p class="hint">${tr('Dari {id} · {judul}. Proyek dan tautan ke task ini ikut terlampir; penerimanya menerima dulu sebelum jadi task.', { id: esc(t.id), judul: esc(potong(I.judulTask(t), 80)) })}</p>
       <div class="dua-isian">
         <label class="isian">${tr('Untuk siapa')} <select name="ke" required><option value="">${tr('Pilih orang…')}</option>${grup}</select>
           <small class="hint">${tr('Tim mana pun. Kalau Anda memilih staff, Lead-nya ikut diberi tahu.')}</small></label>
-        ${I.proyekUmum(proyekDari(t.project)) ? '' : `<label class="isian">${tr('Saran sub-stage')} <select name="sub">${opsiSubMinta('', !!t.project, awal.sub || '')}</select>
+        ${I.proyekUmum(proyekDari(t.project)) ? '' : `<label class="isian">${tr('Saran jenis pekerjaan')} <select name="sub">${opsiSubMinta('', !!t.project, awal.sub || '')}</select>
           <small class="hint">${tr('Penerima bisa menggantinya saat menerima.')}</small></label>`}
       </div>
       <label class="isian">${tr('Yang dibutuhkan')} <input name="judul" required maxlength="200" value="${esc(awal.judul || '')}" placeholder="${esc(tr('Mis. Prototype dari blueprint soal'))}"></label>
@@ -3759,7 +3745,7 @@
       <p class="label-tebal">${esc(x.judul)}</p>
       <div class="dua-isian">
         <label class="isian">${tr('PIC')} <select name="pic">${pic.map(id => `<option value="${esc(id)}" ${id === picAwal ? 'selected' : ''}>${esc(id === S.me ? tr('Saya ({nama})', { nama: I.orang(id).pendek }) : I.orang(id).pendek)}</option>`).join('')}</select></label>
-        ${I.proyekUmum(p) ? '' : `<label class="isian">${tr('Sub-stage')} <select name="sub" required>${opsiSubMinta(picAwal, !!p, x.sub, 'Pilih sub-stage…', s => !staff || I.subBolehBagi(S.me, s.kode))}</select></label>`}
+        ${I.proyekUmum(p) ? '' : `<label class="isian">${tr('Jenis pekerjaan')} <select name="sub" required>${opsiSubMinta(picAwal, !!p, x.sub, 'Pilih jenis pekerjaan…', s => !staff || I.subBolehBagi(S.me, s.kode))}</select></label>`}
       </div>
       <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(x.due ? tglKerja(x.due) : '')}"></label>
       <div class="kotak-minta-info">${info.map(s => `<p>${s}</p>`).join('')}</div>
@@ -3825,9 +3811,9 @@
     } else if (t.status === 'Antre' && I.pengingatFase(t, perId).length) {
       // Urutan ADDIE fleksibel (2.43.0): boleh mendahului, tapi diingatkan yang belum beres.
       const ingat = I.pengingatFase(t, perId);
-      const sebut = ingat.slice(0, 3).map(x => esc(x.t.sub || x.t.id)).join(', ') + (ingat.length > 3 ? ' ' + tr('+ {n} lainnya', { n: ingat.length - 3 }) : '');
+      const sebut = ingat.slice(0, 3).map(x => esc(potong(I.judulTask(x.t), 60))).join(', ') + (ingat.length > 3 ? ' ' + tr('+ {n} lainnya', { n: ingat.length - 3 }) : '');
       judul = tr('Siap dimulai');
-      isi = tr('Boleh dimulai sekarang, mendahului urutan ADDIE: {daftar} belum selesai.', { daftar: sebut });
+      isi = tr('Boleh dimulai sekarang, mendahului urutan: {daftar} belum selesai.', { daftar: sebut });
       if (I.tungguTahap(t)) tombol = `<button type="button" class="tombol kecil" data-aksi="detail-tab" data-id="${esc(t.id)}" data-nilai="riwayat">${tr('Lihat pengingat ({n})', { n: ingat.length })}</button>`;
     } else if (t.status === 'Antre') {
       judul = tr('Siap dimulai');
@@ -3950,14 +3936,15 @@
             ${diLaci ? `<button type="button" class="ikon-tombol" data-aksi="tutup-detail" aria-label="${tr('Tutup')}">${ikon('tutup', 20)}</button>` : ''}
           </div>
         </div>
-        ${s ? `<h2 class="detail-judul-sub">${chipJalur(t)}<span>${esc(s.nama)}</span></h2>
-        <p class="detail-judul-task">${esc(t.title)}</p>` : `<h2>${esc(t.title)}</h2>`}
-        ${induk ? `<p class="detail-induk">↳ ${tr('Task turunan dari')} <button type="button" data-aksi="buka-task" data-id="${esc(induk.id)}">${esc(induk.id)} · ${esc(potong(induk.title, 80))}</button></p>` : ''}
-        ${dariMinta ? `<p class="detail-induk">↳ ${tr('Diminta {nama} dari', { nama: nama(dariMinta.dari) })} <button type="button" data-aksi="buka-task" data-id="${esc(dariMinta.sumber)}">${esc(dariMinta.sumber)}${asalMinta ? ' · ' + esc(potong(asalMinta.title, 80)) : ''}</button></p>` : ''}
-        <p class="detail-sub">${[s || I.proyekUmum(p) ? '' : `<span class="pill lb-menunggu">${tr('Belum ber-sub-stage')}</span>`, I.proyekUmum(p) ? pilihTahapTask(t, p) : '', tim ? tr('Tim {tim}', { tim: esc(I.labelTim(tim.kode)) }) : '', s && s.reviewManager ? tr('direview Manager') : ''].filter(Boolean).join(' · ')}${I.proyekUmum(p) ? '' : tanya('konsep-kode', tr('sub-stage dan tim'))}</p>
-        <div class="detail-chip">${pillStatus(t.status)} ${chipLabel(t)} ${chipTenggat(t)} ${chipPenting(t)} ${chipPenugasan(t)} ${chipBantuan(t)} ${chipBelumSetor(t)}
+        ${s ? `<h2 class="detail-judul-sub"><span>${esc(s.nama)}</span></h2>
+        ${I.judulPokok(t) === s.nama ? '' : `<p class="detail-judul-task">${esc(I.judulPokok(t))}</p>`}` : `<h2>${esc(I.judulTask(t))}</h2>`}
+        ${induk ? `<p class="detail-induk">↳ ${tr('Task turunan dari')} <button type="button" data-aksi="buka-task" data-id="${esc(induk.id)}">${esc(induk.id)} · ${esc(potong(I.judulTask(induk), 80))}</button></p>` : ''}
+        ${dariMinta ? `<p class="detail-induk">↳ ${tr('Diminta {nama} dari', { nama: nama(dariMinta.dari) })} <button type="button" data-aksi="buka-task" data-id="${esc(dariMinta.sumber)}">${esc(dariMinta.sumber)}${asalMinta ? ' · ' + esc(potong(I.judulTask(asalMinta), 80)) : ''}</button></p>` : ''}
+        <p class="detail-sub">${[s || I.proyekUmum(p) ? '' : `<span class="pill lb-menunggu">${tr('Belum ada jenis pekerjaan')}</span>`, I.proyekUmum(p) ? pilihTahapTask(t, p) : '', tim ? tr('Tim {tim}', { tim: esc(I.labelTim(tim.kode)) }) : '', s && s.reviewManager ? tr('direview Manager') : ''].filter(Boolean).join(' · ')}${I.proyekUmum(p) ? '' : tanya('konsep-kode', tr('jenis pekerjaan dan tim'))}</p>
+        <div class="detail-chip">${pillStatus(t.status)} ${chipLabel(t)} ${chipPenting(t)} ${chipPenugasan(t)} ${chipBantuan(t)} ${chipBelumSetor(t)}
           ${I.bolehAjukanPanjang(S.data, t, me) ? `<button type="button" class="tautan-kecil" data-aksi="panjang-ajukan" data-id="${esc(t.id)}">${ikon('kalender', 14)} ${tr('Minta perpanjangan tenggat')}</button>` : ''}</div>
-        <div class="detail-orang">${avatar(t.pic)} ${tr('PIC')} ${nama(t.pic)}${statusHtml(t.pic)}
+        ${tigaTanggal(t)}
+        <div class="detail-orang">${avatar(t.pic)} ${tr('PIC')} ${nama(t.pic)} ${timPic(t.pic)}${statusHtml(t.pic)}
           ${t.support.length ? ` · ${tr('bantuan')} ${t.support.map(nama).join(', ')}` : ''}
           · ${tinjau ? tr('ditinjau {nama}', { nama: nama(tinjau) }) + (tinjau === I.peninjauMinta(t) || (t.permintaanDae && tinjau !== t.peminta) ? ' ' + tr('(tim peminta; Manager memantau)') : t.permintaanDae ? ' ' + tr('(pengirim permintaan; Manager memantau)') : '') : t.permintaanDae ? tr('belum ada peninjau aktif') : jenis === 'proyek' ? tr('tanpa tinjauan') : tr('tanpa tinjauan (di luar proyek)')}</div>
         ${barisTanggalKerja(t)}
@@ -3981,26 +3968,31 @@
     </div>`;
   }
 
-  /* Fase tim task proyek ini (2.19.0). Task Manager menjadi gerbang proyek, bukan bagian fase tim. */
+  /* Letak task di alurnya (2.69.0): sesudah siapa, sebelum siapa. Task Manager = persetujuan proyek. */
   function bagianFase(t, p, perId) {
     if (!I.tungguTahap(t)) return '';
     const kode = I.timJalur(t, perId);
-    const f = I.faseTim(S.data, p, perId).find(x => x.kode === kode);
-    if (f) {
-      return `<section><p class="subjudul">${tr('Fase {tim} di proyek ini', { tim: esc(I.singkatTim(kode)) })}${f.fase !== t.stage ? ' · ' + tr('task ini di {tahap}', { tahap: esc(I.namaTahap(t.stage)) }) : ''}${tanya('konsep-tahap', tr('ADDIE per tim'))}</p>
-        ${jalurTahap(p, t.stage, false, true, f)}</section>`;
+    const akar = I.akarTask(t, perId);
+    const a = alurProyek(p).alur.find(x => [...x.langkah, ...x.bebas].some(y => y.t === akar));
+    if (a) {
+      const i = a.langkah.findIndex(x => x.t === akar);
+      const sebut = x => `<button type="button" class="tautan-kecil" data-aksi="buka-task" data-id="${esc(x.t.id)}">${esc(namaLangkah(x.t))}</button> · ${nama(x.t.pic)}`;
+      const baris = (dt, x) => (x ? `<li><small>${dt}</small> ${sebut(x)}</li>` : '');
+      return `<section><p class="subjudul">${tr('Alur')} · ${esc(a.judul)}</p>
+        <p class="hint">${i < 0 ? tr('Di luar urutan: boleh dikerjakan kapan saja.') : tr('Langkah {a} dari {b}', { a: i + 1, b: a.langkah.length })}</p>
+        ${i < 0 ? '' : `<ul class="letak-alur">${baris(tr('Sebelumnya'), a.langkah[i - 1])}${baris(tr('Sesudahnya'), a.langkah[i + 1])}</ul>`}</section>`;
     }
     if (kode !== 'MG') return '';
-    const ket = t.sub === 'E12' ? tr('E12 menutup siklus setelah semua task lain di siklus ini selesai.')
-      : t.stage === 'A' ? tr('Gerbang proyek: fase Design dan sesudahnya di semua tim menunggu task Manager di Analysis ini selesai.')
-        : tr('Task Manager mengikuti urutan fase Manager sendiri; tim lain tak menunggunya.');
-    return `<section><p class="subjudul">${tr('Gerbang Manager')}${tanya('konsep-tahap', tr('ADDIE per tim'))}</p><p class="hint">${ket}</p></section>`;
+    const ket = t.sub === 'E12' ? tr('Penutupan proyek: dikerjakan setelah semua task lain selesai.')
+      : t.stage === 'A' ? tr('Persetujuan awal: sebaiknya selesai sebelum tim mulai merancang dan memproduksi.')
+        : tr('Task Manager; tim lain tidak menunggunya.');
+    return `<section><p class="subjudul">${tr('Persetujuan Manager')}${tanya('konsep-tahap', tr('Alur per tim'))}</p><p class="hint">${ket}</p></section>`;
   }
 
   /* Siapa yang ditunggu task ini dan kenapa (2.19.0), dengan tombol Atur urutan untuk Lead
      timnya. Yang belum selesai di atas; E12 bisa menunggu puluhan task, jadi dibatasi. */
-  const JENIS_TUNGGU = { fase: 'fase timnya', atur: 'diatur Lead', gerbang: 'gerbang Manager', tutup: 'sebelum penutupan' };
-  const jenisTunggu = j => ({ fase: tr('fase timnya'), atur: tr('diatur Lead'), gerbang: tr('gerbang Manager'), tutup: tr('sebelum penutupan') })[j] || JENIS_TUNGGU[j] || j;
+  const JENIS_TUNGGU = { alur: 'urutan alur', fase: 'urutan timnya', atur: 'diatur Lead', gerbang: 'persetujuan Manager', tutup: 'sebelum penutupan' };
+  const jenisTunggu = j => ({ alur: tr('urutan alur'), fase: tr('urutan timnya'), atur: tr('diatur Lead'), gerbang: tr('persetujuan Manager'), tutup: tr('sebelum penutupan') })[j] || JENIS_TUNGGU[j] || j;
   function bagianDitunggu(t, perId) {
     if (!I.tungguTahap(t)) return '';
     const semua = I.ditunggu(t, perId);
@@ -4017,16 +4009,16 @@
     const buka = semua.filter(x => !I.selesai(x.t)).sort((a, b) => I.masihMenahan(b) - I.masihMenahan(a));
     const beres = semua.filter(x => I.selesai(x.t));
     const baris = x => `<li class="${I.masihMenahan(x) ? '' : 'beres'}">${ikon(I.selesai(x.t) ? 'centang' : diajukan(x) ? 'mata' : tertahan(x) ? 'jeda' : 'bulat', 14)}
-      <button type="button" class="tautan-kecil" data-aksi="buka-task" data-id="${esc(x.t.id)}">${esc(x.t.id)} · ${esc(potong(x.t.title, 70))}</button>
+      <button type="button" class="tautan-kecil" data-aksi="buka-task" data-id="${esc(x.t.id)}">${esc(x.t.id)} · ${esc(potong(I.judulTask(x.t), 70))}</button>
       <small>${chipTim(I.timJalur(x.t, perId))} ${esc(jenisTunggu(x.jenis))} · ${nama(x.t.pic)}${diajukan(x) ? ' · ' + tr('diajukan, sedang ditinjau {nama}', { nama: nama(I.peninjau(x.t, perId) || (x.t.permintaanDae ? '' : I.MANAGER)) })
-        : tertahan(x) ? ' · ' + tr('tertahan, tak menahan task ini') : ingat(x) ? ' · ' + tr('pengingat urutan ADDIE, tak menahan') : ''}</small></li>`;
+        : tertahan(x) ? ' · ' + tr('tertahan, tak menahan task ini') : ingat(x) ? ' · ' + tr('pengingat urutan, tak menahan') : ''}</small></li>`;
     // Yang masih berjalan di atas; yang sudah beres dilipat (2.32.0).
     return `<section><p class="subjudul">${tr('Menunggu')} ${semua.length ? '· ' + (belum ? tr('{n} masih menahan', { n: belum }) : tr('tak ada yang menahan')) : ''}${nIngat ? ' · ' + tr('{n} pengingat', { n: nIngat }) : ''}</p>
-      ${nIngat ? `<p class="hint">${tr('Urutan ADDIE proyek ini fleksibel: fase sebelumnya dan gerbang Manager hanya pengingat. Lead atau Manager bisa mengetatkannya di menu ⋯ proyek.')}</p>` : ''}
+      ${nIngat ? `<p class="hint">${tr('Urutan proyek ini fleksibel: yang di bawah hanya pengingat. Lead atau Manager bisa mengetatkannya di menu ⋯ proyek.')}</p>` : ''}
       ${buka.length ? `<ul class="daftar-tunggu">${buka.slice(0, 12).map(baris).join('')}</ul>${buka.length > 12 ? `<p class="hint">${tr('dan {n} task lain.', { n: buka.length - 12 })}</p>` : ''}` : ''}
       ${beres.length ? `<details class="lipat-kecil" id="dt-beres-${esc(t.id)}"><summary>${tr('{n} sudah beres', { n: beres.length })}</summary><ul class="daftar-tunggu">${beres.slice(0, 40).map(baris).join('')}</ul></details>` : ''}
       ${!semua.length ? `<p class="hint">${tr('Tak menunggu task lain.')}</p>` : ''}
-      ${t.lepasFase ? `<p class="hint">${tr('Dilepas dari urutan fase {tim}: tak menunggu task timnya di fase lebih awal.', { tim: esc(I.singkatTim(I.timJalur(t, perId))) })}</p>` : ''}
+      ${t.lepasFase ? `<p class="hint">${tr('Tidak menunggu pekerjaan {tim} yang lebih awal.', { tim: esc(I.singkatTim(I.timJalur(t, perId))) })}</p>` : ''}
       ${boleh ? `<button type="button" class="tombol kecil" data-aksi="atur-tunggu" data-id="${esc(t.id)}">${ikon('timeline', 16)} ${tr('Atur urutan tunggu')}</button>` : ''}
     </section>`;
   }
@@ -4053,7 +4045,7 @@
     const telat = S.data.tasks.filter(t => I.menanggung(t, ids, I.lingkupSetim(S.me, S.dash.lingkup)) && I.telat(t, h) && !t.tertahan).sort((a, b) => a.due.localeCompare(b.due));
     if (telat.length) {
       const t = telat[0];
-      baris.push(['merah', tr('{judul} terlambat {n} hari kerja · {nama}', { judul: `<b>${esc(potong(t.title, 80))}</b>`, n: I.hariTelat(t.due, h), nama: nama(t.pic) })
+      baris.push(['merah', tr('{judul} terlambat {n} hari kerja · {nama}', { judul: `<b>${esc(potong(I.judulTask(t), 80))}</b>`, n: I.hariTelat(t.due, h), nama: nama(t.pic) })
         + (telat.length > 1 ? ' ' + tr('(dan {n} lainnya)', { n: telat.length - 1 }) : ''), tombol('buka-task', tr('Buka task'), `data-id="${esc(t.id)}"`)]);
     }
     if (r.kpi.tertahan) baris.push(['kuning', tr('{n} task tertahan', { n: r.kpi.tertahan }), tombol('fokus-papan', tr('Lihat'), 'data-fokus="tertahan"')]);
@@ -4081,7 +4073,7 @@
     const proyekAktif = S.data.projects.filter(p => !p.arsip);
     const keadaan = {};
     for (const p of proyekAktif) { const k = I.ringkasProyek(S.data, p, h, perId).keadaan; keadaan[k] = (keadaan[k] || 0) + 1; }
-    const perTahap = I.TAHAP.map(x => ({ ...x, jumlah: proyekAktif.filter(p => p.stage === x.id).length }));
+    const majuP = proyekAktif.map(p => ({ p, m: majuProyek(p), k: I.ringkasProyek(S.data, p, h, perId) })).sort((a, b) => (b.k.telat - a.k.telat) || (a.k.tenggat || '9999').localeCompare(b.k.tenggat || '9999'));
     const keterangan = ketLingkup(S.dash.lingkup);
     const ubin = (n, label, kelas = '', aksi = '') => `<div class="${kelas}">${aksi ? `<button type="button" ${aksi}>` : ''}<strong>${n}</strong><span>${label}</span>${aksi ? '</button>' : ''}</div>`;
     return `<div class="judul-halaman"><div><h1>${tr('Dashboard')}</h1><p>${keterangan} · ${esc(S.sumber ? tr(S.sumber) : tr('Data contoh'))}</p></div>
@@ -4098,8 +4090,11 @@
         <section class="kartu-polos"><p class="subjudul">${tr('Selesai per minggu')}</p>
           <div class="grafik-minggu">${r.mingguan.map(m => `<div><b>${m.jumlah}</b><span class="tiang" style="height:${Math.round(m.jumlah / maks * 130)}px"></span><small>${esc(fmtTanggalPendek(m.awal))}</small></div>`).join('')}</div>
         </section>
-        <section class="kartu-polos wadah-tahap"><p class="subjudul">${tr('Task aktif per tahap')}</p>
-          <div class="tahap-hitung enam">${r.perTahap.map(x => `<div><span class="huruf-tahap ${x.id === 'R' ? 'rutin' : ''}">${x.id}</span><b>${x.jumlah}</b><small>${esc(tr(x.nama))}</small></div>`).join('')}</div>
+        <section class="kartu-polos"><p class="subjudul">${tr('Task aktif per tim')}</p>
+          ${batangDaftar(r.perTim.filter(x => x.jumlah).map(x => ({ label: `${chipTim(x.kode)} ${esc(x.nama)}`, jumlah: x.jumlah })), tr('Tidak ada task aktif.'), 'lebar-label')}
+        </section>
+        <section class="kartu-polos lebar-penuh"><p class="subjudul">${tr('Kemajuan proyek')} <span class="lencana biru">${proyekAktif.length}</span></p>
+          ${majuP.length ? `<div class="dash-proyek">${majuP.map(({ p, m, k }) => `<button type="button" data-aksi="buka-proyek" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><span class="batang"><span style="width:${m.persen}%"></span></span><span class="angka">${m.persen}%</span><small>${k.telat ? `<span class="teks-merah">${tr('{n} terlambat', { n: k.telat })}</span>` : k.keadaan === 'aman' || k.keadaan === 'risiko' ? (k.tenggat ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(k.tenggat)) }) : '') : esc(tr(KEADAAN[k.keadaan]))}</small></button>`).join('')}</div>` : `<p class="hint">${tr('Belum ada proyek aktif.')}</p>`}
         </section>
         <section class="kartu-polos lebar-penuh"><p class="subjudul">${tr('Per orang')} ${tanya('manager-dashboard', tr('membaca Dashboard'))}</p>
           <div class="tabel-gulir"><table class="tabel tabel-orang"><thead><tr><th>${tr('Orang')}</th><th>${tr('Task aktif dari kapasitas {n}', { n: I.KAPASITAS })}</th>
@@ -4113,22 +4108,14 @@
           }).join('')}</tbody></table></div>
         </section>
       </div>
-      <details class="rincian-lain" id="dash-rincian"><summary>${tr('Rincian lain')} <small>${tr('per status, per tim, per platform, dan proyek per tahap')}</small></summary>
+      <details class="rincian-lain" id="dash-rincian"><summary>${tr('Rincian lain')} <small>${tr('per status dan per platform')}</small></summary>
         <div class="grid-laporan">
           <section class="kartu-polos"><p class="subjudul">${tr('Task aktif per status')}</p>
             ${batangDaftar(r.perStatus.map(x => ({ label: pillStatus(x.status), jumlah: x.jumlah })))}
             <p class="hint" style="margin-top:12px">${tr('Proyek {a} · rutin & lepas {b}', { a: r.perJalur.proyek, b: r.perJalur.rutin })}</p>
           </section>
-          <section class="kartu-polos"><p class="subjudul">${tr('Task aktif per tim pemilik')}</p>
-            ${batangDaftar(r.perTim.map(x => ({ label: `${chipTim(x.kode)} ${esc(x.nama)}`, jumlah: x.jumlah })), tr('Tidak ada task aktif.'), 'lebar-label')}
-          </section>
           <section class="kartu-polos"><p class="subjudul">${tr('Task aktif per platform')}</p>
             ${batangDaftar(r.perPlatform.map(x => ({ label: esc(x.platform), jumlah: x.jumlah })))}
-          </section>
-          <section class="kartu-polos lebar-penuh"><p class="subjudul">${tr('Proyek · {n} aktif · tahap ADDIE', { n: proyekAktif.length })}</p>
-            <div class="tahap-hitung">${perTahap.map(x => `<div><span class="huruf-tahap">${x.id}</span><b>${x.jumlah}</b><small>${x.nama}</small></div>`).join('')}</div>
-            <div class="detail-chip" style="margin-top:12px">${Object.keys(KEADAAN).filter(k => keadaan[k]).map(k => `${chipKeadaan(k)} <b>${keadaan[k]}</b>`).join(' ') || `<span class="hint">${tr('Belum ada proyek aktif.')}</span>`}</div>
-            <button type="button" class="tombol kecil" style="margin-top:12px" data-aksi="ke" data-view="proyek">${ikon('lapis', 16)} ${tr('Buka Proyek')}</button>
           </section>
         </div>
       </details>`;
@@ -4186,7 +4173,7 @@
       </div>
       <p class="hint" style="margin-bottom:10px">${tr('Selesai, tepat waktu, dan task baru dihitung dalam periode. Aktif, terlambat, dan tertahan adalah keadaan hari ini. Klik nama untuk rinciannya.')}</p>
       <div class="daftar-orang">${kartu}</div>
-      ${r.proyek.length ? `<section class="kartu-polos" style="margin-top:16px"><p class="subjudul">${tr('Perpindahan tahap proyek')}</p><ul class="riwayat">${r.proyek.map(x => `
+      ${r.proyek.some(x => x.jenis === 'siklus') ? `<section class="kartu-polos" style="margin-top:16px"><p class="subjudul">${tr('Siklus baru proyek')}</p><ul class="riwayat">${r.proyek.filter(x => x.jenis === 'siklus').map(x => `
         <li><strong>${esc(x.p.name)}</strong>: ${teksRiwayat(x)} <small>· ${esc(fmtWaktu(x.at))}</small></li>`).join('')}</ul></section>` : ''}`;
   }
 
@@ -4203,7 +4190,7 @@
       ...r.baris.map(b => tr('{nama}: selesai {selesai}, terlambat {telat}, tertahan {tertahan}, aktif {aktif}', { nama: I.orang(b.id).pendek, selesai: b.selesai.length, telat: b.telat.length, tertahan: b.tertahan.length, aktif: b.aktif })),
     ];
     const telat = r.baris.flatMap(b => b.telat);
-    if (telat.length) baris.push('', tr('Terlambat:'), ...telat.map(t => `- ${t.id} ${t.title} (${tr('{nama}, tenggat {tanggal}', { nama: I.orang(t.pic).pendek, tanggal: fmtTanggalPendek(t.due) })})`));
+    if (telat.length) baris.push('', tr('Terlambat:'), ...telat.map(t => `- ${t.id} ${I.judulTask(t)} (${tr('{nama}, tenggat {tanggal}', { nama: I.orang(t.pic).pendek, tanggal: fmtTanggalPendek(t.due) })})`));
     salinKeKlip(baris.join('\n'), '', tr('Ringkasan laporan disalin. Tempel di chat atau email.'));
   }
 
@@ -4279,7 +4266,7 @@
     const w = g.wadah;
     return { jenis: tr(JENIS_WADAH[w.jenis] || ''), judul: w.jenis === 'rutin' ? tr('Rutin') : w.jalur || w.nama };
   }
-  const judulButirRekap = b => (b.wadah.jenis === 'inisiatif' ? I.judulPembaruan(b.t, inisiatifDari(b.t.inisiatif) || { nama: '' }) : b.t.title);
+  const judulButirRekap = b => (b.wadah.jenis === 'inisiatif' ? I.judulPembaruan(b.t, inisiatifDari(b.t.inisiatif) || { nama: '' }) : I.judulTask(b.t));
   const adaAngkaKerja = a => !!(a.commit || a.file || a.sesi);
   const teksSetoran = s => [`+${s.jumlah} ${s.satuan}`, s.namaItem, s.namaPaket, s.tahap !== 'tayang' ? tr(I.namaCapaian(s.tahap)) : ''].filter(Boolean).join(' · ');
   /* Tanggapan Manager dan lainnya pada satu pembaruan, satu chip per orang dan jenis. */
@@ -4378,7 +4365,7 @@
   }
   function sampingRekap(c, r) {
     const kartu = (judul, n, isi) => `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${judul}${n ? ` <span class="rkp-jumlah">${n}</span>` : ''}</p>${isi}</section>`;
-    const baris = (t, ket, kelas = '') => `<button type="button" class="ini-berjalan-baris ${kelas}" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.title)}<small>${ket}</small></button>`;
+    const baris = (t, ket, kelas = '') => `<button type="button" class="ini-berjalan-baris ${kelas}" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(I.judulTask(t))}<small>${ket}</small></button>`;
     const siapa = t => (rekapBanyak(c) ? ' · ' + nama(I.penanggung(t)) : '');
     const bagian = [];
     if (rekapBanyak(c) && r.orang.length) {
@@ -4492,15 +4479,15 @@
     if (!r.butir.length) baris.push('', tr('Belum ada yang selesai dalam periode ini.'));
     if (opsi.berjalan && r.berjalan.length) {
       baris.push('', `*${tr('Masih berjalan')}* (${r.berjalan.length})`);
-      for (const t of r.berjalan) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''}${t.due ? ' — ' + tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) }) : ''}`);
+      for (const t of r.berjalan) baris.push(`• ${t.id} ${I.judulTask(t)}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''}${t.due ? ' — ' + tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) }) : ''}`);
     }
     if (r.telat.length) {
       baris.push('', `*${tr('Terlambat')}* (${r.telat.length})`);
-      for (const t of r.telat) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) })}`);
+      for (const t of r.telat) baris.push(`• ${t.id} ${I.judulTask(t)}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${tr('tenggat {tanggal}', { tanggal: fmtTanggalPendek(t.due) })}`);
     }
     if (r.tertahan.length) {
       baris.push('', `*${tr('Tertahan')}* (${r.tertahan.length})`);
-      for (const t of r.tertahan) baris.push(`• ${t.id} ${t.title}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${t.alasanTertahan || tr('tanpa alasan')}`);
+      for (const t of r.tertahan) baris.push(`• ${t.id} ${I.judulTask(t)}${rekapBanyak(c) ? ` (${I.orang(I.penanggung(t)).pendek})` : ''} — ${t.alasanTertahan || tr('tanpa alasan')}`);
     }
     return baris.join('\n');
   }
@@ -4542,7 +4529,7 @@
             <td>${esc(fmtTanggalPendek(b.hari))}${b.tepat ? '' : `<br><small>${tr('lewat tenggat')}</small>`}${b.diinput ? `<br><small>${esc(teksDiinput(t))}</small>` : ''}</td></tr>`;
         }).join('')}</tbody></table></section>`;
     }).join('');
-    const daftar = (judul, isi, ket) => (isi.length ? `<section class="cetak-rkp-grup"><h2>${esc(judul)} <small>${isi.length}</small></h2><ul>${isi.map(t => `<li>${esc(t.id)} ${esc(t.title)}${rekapBanyak(c) ? ` · ${esc(I.orang(I.penanggung(t)).pendek)}` : ''} — ${esc(ket(t))}</li>`).join('')}</ul></section>` : '');
+    const daftar = (judul, isi, ket) => (isi.length ? `<section class="cetak-rkp-grup"><h2>${esc(judul)} <small>${isi.length}</small></h2><ul>${isi.map(t => `<li>${esc(t.id)} ${esc(I.judulTask(t))}${rekapBanyak(c) ? ` · ${esc(I.orang(I.penanggung(t)).pendek)}` : ''} — ${esc(ket(t))}</li>`).join('')}</ul></section>` : '');
     return `<article class="cetak-rkp">
       <p class="cetak-meta">ProductTrack · ${esc(ketRekap(c))}</p>
       <h1 class="cetak-judul">${esc(judulKeluaranRekap(c))}</h1>
@@ -4573,7 +4560,10 @@
      tinjauan saya, jadi lingkup orang tak berlaku di sana. */
   function saringTask(fokus = S.task.fokus) {
     const f = S.task;
-    return { orang: fokus === 'tinjau' ? null : I.lingkupTask(S.me, f.lingkup, f.proyek), setim: I.lingkupSetim(S.me, f.lingkup, f.proyek), proyek: f.proyek, ...nilaiSaring(f), fokus, me: S.me, q: f.q };
+    return { orang: fokus === 'tinjau' ? null : I.lingkupTask(S.me, f.lingkup, f.proyek), setim: I.lingkupSetim(S.me, f.lingkup, f.proyek), proyek: f.proyek, ...nilaiSaring(f), fokus, me: S.me, q: f.q,
+      /* Hanya task utama (permintaan Manager); turunan milik sendiri tetap tampil di lingkup Saya. Saat
+         mencari dan di Tinjauan saya, turunannya sendiri yang ditampilkan. */
+      ...(fokus === 'tinjau' || String(f.q || '').trim() ? {} : { utama: f.lingkup !== 'proyek' && I.lingkupSah(S.me, f.lingkup) === 'saya' ? S.me : '' }) };
   }
   /* Selagi Task disaring ke satu proyek, peran tanpa "Semua" (Staff, Lead) mendapat pilihan
      "Semua tim" (I.lingkupTask, 2.35.1), dan staff juga "Tim saya" (2.36.0). */
@@ -4588,9 +4578,9 @@
     const lingkup = f.proyek && f.lingkup === 'proyek' ? tr('Semua tim di proyek ini')
       : f.proyek && f.lingkup === 'tim' && I.orang(S.me).peran === 'staff' ? tr('Tim {nama} di proyek ini', { nama: esc(I.orang(I.leadDari(S.me)).pendek) })
         : ketLingkup(f.lingkup);
-    return `<div class="judul-halaman"><div><h1>${tr('Task')}</h1><p>${lingkup} · ${tr('ganti tampilan lewat ikon di atas daftar')}</p></div>${tombolSetujuiBanyak()}</div>
+    return `<div class="judul-halaman"><div><h1>${tr('Task')}</h1><p>${lingkup} · ${tr('ganti tampilan lewat ikon di atas daftar')}</p></div>${tombolSetujuiBanyak()}${f.tampilan === 'alur' ? tombolBuatAlur() : ''}</div>
       <div class="alat alat-task">
-        ${kotakCari('task', f.q, 'Cari judul, ID, orang, proyek, sub-stage…')}
+        ${kotakCari('task', f.q, 'Cari judul, ID, orang, atau proyek…')}
         ${segmenLingkup('task', f.lingkup, 'Lingkup', LABEL_LINGKUP, opsiLingkupTask())}
         <button type="button" class="tombol kecil tombol-saring" data-aksi="task-saring" aria-expanded="${f.saringBuka}">${ikon('saring', 16)} ${tr('Saringan')}${n ? ` <span class="lencana biru">${n}</span>` : ''}</button>
         ${n && !f.saringBuka ? `<button type="button" class="tombol kecil" data-aksi="task-bersih">${tr('Hapus saringan')}</button>` : ''}
@@ -4613,8 +4603,8 @@
       const n = I.daftarTask(S.data, { ...saringTask(k), status: 'aktif' }, h).length;
       return `<button type="button" class="tab-fokus ${k && n ? 'perlu' : ''}" data-aksi="atur" data-ruang="task" data-kunci="fokus" data-nilai="${k}" aria-pressed="${f.fokus === k}">${esc(tr(l))}<span class="jumlah">${n}</span></button>`;
     }).join('');
-    const ikonTampilan = TAMPILAN.map(x => `<button type="button" data-aksi="atur" data-ruang="task" data-kunci="tampilan" data-nilai="${x.id}" aria-pressed="${f.tampilan === x.id}" title="${tr(x.judul)}">${ikon(x.ikon, 18)}<span class="sr">${tr(x.judul)}</span></button>`).join('');
-    const BADAN = { daftar: badanDaftar, kanban: badanKanban, orang: badanOrang, timeline: badanTimeline, kalender: badanKalender };
+    const ikonTampilan = TAMPILAN.map(x => `<button type="button" data-aksi="atur" data-ruang="task" data-kunci="tampilan" data-nilai="${x.id}" aria-pressed="${f.tampilan === x.id}" title="${tr(x.judul)}">${ikon(x.ikon, 18)}<span class="${f.tampilan === x.id ? 'nama-tampilan' : 'sr'}">${tr(x.judul)}</span></button>`).join('');
+    const BADAN = { daftar: badanDaftar, alur: badanAlur, kanban: badanKanban, orang: badanOrang, timeline: badanTimeline, kalender: badanKalender };
     return `<div class="baris-tab">
         <div class="tab-fokus-daftar" role="group" aria-label="${tr('Fokus')}">${tab}</div>
         <div class="segmen segmen-ikon" role="group" aria-label="${tr('Tampilan')}">${ikonTampilan}</div>
@@ -4632,31 +4622,223 @@
     // Task turunan yang induknya tertinggal di halaman sebelumnya tampil dengan tanda ↳, tak menjorok.
     const potongan = tersusun.slice((f.hal - 1) * PER_HAL, f.hal * PER_HAL);
     const diHalaman = new Set(potongan.map(x => x.t.id));
-    const isi = potongan.map(x => (x.anak && !diHalaman.has(x.t.induk) ? { ...x, anak: false } : x));
-    const kolom = [['id', 'ID'], ['title', 'Task'], ['pic', 'PIC'], ['status', 'Status'], ['due', 'Tenggat'], ['platform', 'Platform']];
-    const kepala = kolom.map(([k, l]) => `<th aria-sort="${f.urut === k ? (f.arah === -1 ? 'descending' : 'ascending') : 'none'}"><button type="button" class="urut" data-aksi="daftar-urut" data-kunci="${k}">${esc(tr(l))}<span aria-hidden="true">${f.urut === k ? (f.arah === -1 ? ' ↓' : ' ↑') : ''}</span></button></th>`).join('');
+    const isi = potongan.map(x => (x.anak && !diHalaman.has(x.t.induk) ? { ...x, anak: false } : x))
+      .flatMap(x => (S.turunanBuka.has(x.t.id) ? [x, ...I.anakTask(perIdKini(), x.t.id).filter(a => !diHalaman.has(a.id)).map(a => ({ t: a, anak: true, buka: true }))] : [x]));
+    const kolom = [['id', 'ID'], ['title', 'Task'], ['pic', 'PIC'], ['status', 'Status'], ['start', 'Mulai'], ['due', 'Tenggat'], ['selesai', 'Selesai']];
+    const kepala = kolom.map(([k, l]) => `<th aria-sort="${f.urut === k ? (f.arah === -1 ? 'descending' : 'ascending') : 'none'}"><button type="button" class="urut" data-aksi="daftar-urut" data-kunci="${k}">${esc(tr(l))}<span aria-hidden="true">${f.urut === k ? (f.arah === -1 ? ' ↓' : ' ↑') : ''}</span></button></th>`).join('') + `<th>${tr('Hasil')}</th>`;
     const tabel = `<div class="tabel-gulir kartu-polos rapat"><table class="tabel tabel-task"><thead><tr>${kepala}</tr></thead><tbody>${isi.map(({ t, anak }) => `
       <tr class="${anak ? 'anak' : ''} ${S.pilih === t.id ? 'dipilih' : ''}">
         <td class="kecil">${esc(t.id)}</td>
-        <td>${I.subTahap(t.sub) ? `<button type="button" class="tautan-task tautan-task-sub" data-aksi="buka-task" data-id="${esc(t.id)}">${chipJalur(t)} ${esc(I.subTahap(t.sub).nama)}</button>
-          <span class="baris-task-sub">${esc(t.title)}</span>` : `<button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.title)}</button>`}
-          <span class="baris-meta">${t.induk && !anak ? chipInduk(t) + ' ' : ''}${I.subTahap(t.sub) ? '' : chipJalur(t)} ${esc(asal(t))}${ringkasAnak(t) ? ' · ' + ringkasAnak(t) : ''} ${chipLabel(t, ['Siap'])} ${chipPenting(t)}</span></td>
-        <td class="nowrap">${avatar(t.pic, 'kecil')} ${nama(t.pic)}</td>
+        <td>${I.subTahap(t.sub) ? `<button type="button" class="tautan-task tautan-task-sub" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(I.subTahap(t.sub).nama)}</button>
+          ${I.judulPokok(t) === I.subTahap(t.sub).nama ? '' : `<span class="baris-task-sub">${esc(I.judulPokok(t))}</span>`}` : `<button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(I.judulTask(t))}</button>`}
+          <span class="baris-meta">${t.induk && !anak ? chipInduk(t) + ' ' : ''}${I.subTahap(t.sub) ? '' : chipJalur(t)} ${esc([asal(t), t.alur ? t.alur.nama : '', t.platform].filter(Boolean).join(' · '))} ${chipLabel(t, ['Siap'])} ${chipPenting(t)}</span>${tombolTurunan(t)}</td>
+        <td class="nowrap">${avatar(t.pic, 'kecil')} ${nama(t.pic)} ${timPic(t.pic)}</td>
         <td>${pillStatus(t.status)}</td>
+        <td class="kecil">${esc(fmtTanggal(t.start))}</td>
         <td>${chipTenggat(t)}</td>
-        <td class="kecil">${esc(t.platform || '—')}</td>
+        <td class="kecil">${I.selesai(t) ? esc(fmtTanggal(I.hariEfektif(t))) : '—'}</td>
+        <td class="kecil">${hasilSingkat(t)}</td>
       </tr>`).join('')}</tbody></table></div>`;
     const nav = jumlahHal > 1 ? `<div class="halaman-nav">
         <button type="button" class="tombol kecil" data-aksi="daftar-hal" data-n="-1" ${f.hal <= 1 ? 'disabled' : ''}>${ikon('kiri', 16)} ${tr('Sebelumnya')}</button>
         <span class="hint">${tr('Halaman {a} dari {b}', { a: f.hal, b: jumlahHal })}</span>
         <button type="button" class="tombol kecil" data-aksi="daftar-hal" data-n="1" ${f.hal >= jumlahHal ? 'disabled' : ''}>${tr('Berikutnya')} ${ikon('kanan', 16)}</button>
       </div>` : '';
-    return `<div class="alat baris-info"><p class="hint">${tr('{n} task', { n: semua.length })}${semua.length > PER_HAL ? ' · ' + tr('menampilkan {a}–{b}', { a: (f.hal - 1) * PER_HAL + 1, b: (f.hal - 1) * PER_HAL + isi.length }) : ''} · ${tr('klik judul kolom untuk mengurutkan')}</p>
+    return `<div class="alat baris-info"><p class="hint">${tr('{n} task', { n: semua.length })}${semua.length > PER_HAL ? ' · ' + tr('menampilkan {a}–{b}', { a: (f.hal - 1) * PER_HAL + 1, b: (f.hal - 1) * PER_HAL + potongan.length }) : ''} · ${tr('klik judul kolom untuk mengurutkan')}</p>
         <span class="spasi"></span>
         ${pilihan('task', 'status', f.status, [['aktif', 'Aktif'], SEMUA, ...I.STATUS.map(s => [s, s])], 'Status')}
         <button type="button" class="tombol kecil" data-aksi="ekspor" ${semua.length ? '' : 'disabled'}>${ikon('unduh', 16)} ${tr('Ekspor CSV')}</button></div>
-      ${semua.length ? (hp() ? `<div class="grup">${isi.map(x => barisTask(x.t, '', x.anak ? 'anak' : '')).join('')}</div>` : tabel) : `<div class="kosong-isi">${tr('Tidak ada task yang cocok dengan saringan ini.')}</div>`}
+      ${semua.length ? (hp() ? `<div class="grup">${isi.map(x => barisTask(x.t, '', x.anak ? 'anak' : '') + tombolTurunan(x.t)).join('')}</div>` : tabel) : `<div class="kosong-isi">${tr('Tidak ada task yang cocok dengan saringan ini.')}</div>`}
       ${nav}`;
+  }
+
+  /* Orang + timnya, untuk kolom PIC. */
+  const timPic = id => { const x = I.timOrang(id); return x ? `<span class="tim-pic">${esc(I.singkatTim(x.kode))}</span>` : ''; };
+  function hasilSingkat(t) {
+    const e = (t.evidence || []).find(x => tautanAman(x.url));
+    if (e) return `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" title="${esc(t.output || e.label || '')}">${tr('Lihat hasil')}</a>`;
+    return t.output ? `<span title="${esc(t.output)}">${esc(potong(t.output, 28))}</span>` : '—';
+  }
+  /* "3/5 turunan selesai" yang bisa dibuka; yang telat atau tertahan di turunannya tetap terlihat di induk. */
+  function tombolTurunan(t) {
+    const anak = I.anakTask(perIdKini(), t.id);
+    if (!anak.length) return '';
+    const telat = anak.filter(a => I.telat(a, hariIni())).length, tahan = anak.filter(I.ditandaiTertahan).length;
+    const buka = S.turunanBuka.has(t.id);
+    return `<span class="turunan-baris"><button type="button" class="tautan-kecil" data-aksi="turunan-buka" data-id="${esc(t.id)}" aria-expanded="${buka}">${buka ? '▾' : '▸'} ${tr('{a}/{b} turunan selesai', { a: anak.filter(I.selesai).length, b: anak.length })}</button>${telat ? ` <span class="tenggat telat">${tr('{n} turunan telat', { n: telat })}</span>` : ''}${tahan ? ` <span class="pill lb-menunggu">${tr('{n} turunan tertahan', { n: tahan })}</span>` : ''}</span>`;
+  }
+
+  /* ---------- Alur (2.69.0) ----------
+     Bentuk Task Collaboration v1: satu kartu berisi langkah berurutan dan task di luar urutan, dengan
+     PIC, tim, tiga tanggal, dan hasil. Urutannya penunjuk giliran (I.alurKerja); langkahnya bisa
+     dikerjakan langsung dari kartu. */
+  const TANDA_ALUR = { selesai: ['✓', 'Selesai'], jalan: ['●', 'Dikerjakan'], giliran: ['●', 'Siap dimulai'], tinjau: ['●', 'Ditinjau'], tahan: ['!', 'Tertahan'],
+    tunggu: ['', 'Belum gilirannya'], kunci: ['', 'Terkunci'], bebas: ['○', 'Boleh kapan saja'] };
+  const tombolBuatAlur = p => (I.bolehSusunAlur(S.me) && !(p && p.arsip) ? `<div class="alat alur-alat"><button type="button" class="tombol kecil utama" data-aksi="alur-baru" data-proyek="${esc(p ? p.id : '')}">${ikon('tambah', 16)} ${tr('Buat alur')}</button></div>` : '');
+  /* Yang bisa saya lakukan di langkah ini, langsung di kartu: task itu sendiri atau turunan saya. */
+  function kerjaLangkah(x, perId) {
+    return [x.t, ...x.anak].map(t => {
+      const aksi = I.aksiUntuk(t, S.me, perId);
+      const tinjau = aksi.filter(a => ['setujui', 'kembalikan'].includes(a.kunci) && t.pic !== S.me);
+      if (tinjau.length) return `<div class="rantai-kerja"><span>${tr('{nama} mengajukan hasilnya', { nama: nama(t.pic) })}${t.output ? `: ${esc(potong(t.output, 80))}` : ''}</span>${tinjau.map(a => `<button type="button" class="tombol kecil ${a.utama ? 'utama' : ''}" data-aksi="aksi-task" data-kunci="${a.kunci}" data-id="${esc(t.id)}">${esc(tr(a.label))}</button>`).join('')}</div>`;
+      if (t.pic !== S.me) return '';
+      const a = aksi.find(y => y.utama);
+      if (!a) return '';
+      if (a.kunci === 'mulai') {
+        const bagi = t === x.t && !x.anak.length && I.timDari(S.me).length && I.leadSub(t.sub) === S.me ? `<button type="button" class="tombol kecil" data-aksi="bagi-staff" data-id="${esc(t.id)}">${tr('Bagi ke staff')}</button>` : '';
+        return `<div class="rantai-kerja">${a.nonaktif ? `<span>${esc(trPola(a.alasan))}</span>` : `<button type="button" class="tombol kecil ${x.keadaan === 'tunggu' ? '' : 'utama'}" data-aksi="aksi-task" data-kunci="mulai" data-id="${esc(t.id)}" ${x.keadaan === 'tunggu' ? `title="${tr('Boleh dimulai sekarang, mendahului urutan.')}"` : ''}>${x.keadaan === 'tunggu' ? tr('Mulai duluan') : tr('Mulai kerjakan')}</button>${bagi}`}</div>`;
+      }
+      if (!['ajukan', 'selesai'].includes(a.kunci)) return '';
+      // Kurang output saja bukan halangan: diisi di form ini.
+      const kurang = I.perluSyarat(t) ? I.syaratAjukan(t, perId).filter(s => !s.ok && s.kunci !== 'output') : [];
+      const halang = kurang.length ? 'Lengkapi dulu: ' + kurang.map(s => s.label.toLowerCase()).join(', ') : a.nonaktif && t.output ? a.alasan : '';
+      return `<details class="rantai-isi" id="isi-${esc(t.id)}"><summary>${tr('Isi hasil dan ajukan')}</summary>
+        <form data-form="alur-kerja" data-id="${esc(t.id)}" novalidate>
+          <label class="isian">${tr('Hasil kerja')} <input name="output" maxlength="200" value="${esc(t.output || '')}" placeholder="${tr('mis. 40 soal lolos QC')}"></label>
+          <label class="isian">${tr('Tautan (opsional)')} <input name="url" inputmode="url" maxlength="2000" placeholder="https://…"></label>
+          <label class="isian">${tr('Catatan (opsional)')} <input name="catatan" maxlength="500"></label>
+          <div class="rantai-tombol">${halang ? `<span>${esc(trPola(halang))}</span>` : ''}<button class="tombol kecil" name="kunci" value="simpan">${tr('Simpan')}</button>
+            ${halang ? '' : `<button class="tombol kecil utama" name="kunci" value="${a.kunci}">${esc(labelAksi(a))}</button>`}</div>
+        </form></details>`;
+    }).join('');
+  }
+  /* Giliran saya = ada yang harus saya kerjakan atau tinjau sekarang; yang sudah saya ajukan atau bagi ke tim bukan. */
+  const giliranSayaDi = x => [x.t, ...x.anak].some(t => I.aktif(t) && (t.status === 'Ditinjau' ? I.peninjau(t) === S.me : t.pic === S.me && !(t === x.t && x.anak.some(I.aktif))));
+  const giliranSayaAlur = a => a.kini.some(giliranSayaDi);
+  /* Yang ditunggu langkah terkunci, dengan kata sehari-hari: "Menunggu QC soal · Andika". */
+  function tungguSingkat(t, perId) {
+    const d = I.depsBelum(t, perId);
+    if (!d.length) return trPola(I.alasanTunggu(t, perId));
+    const x = d[0];
+    return tr('Menunggu {langkah} · {nama}', { langkah: namaLangkah(x), nama: I.orang(x.pic).pendek }) + (d.length > 1 ? ` +${d.length - 1}` : '');
+  }
+  /* Judul bawaan elaborasi ("DV1 · Latsol …") cukup nama langkahnya; judul yang ditulis sendiri apa adanya. */
+  const namaLangkah = t => { const s = I.subTahap(t.sub); return s && t.title.startsWith(t.sub + ' · ') ? s.nama : t.title; };
+  const PIL_ALUR = { jalan: 'st-dikerjakan', giliran: 'st-antre', tinjau: 'st-ditinjau', tahan: 'st-tertahan' };
+  function kartuAlur(a, buka) {
+    const perId = perIdKini();
+    const orangLangkah = t => I.pelakuTask(t, perId);
+    const giliranSaya = giliranSayaAlur(a);
+    const semua = [...a.langkah, ...a.bebas];
+    const beres = a.selesai === a.total;
+    const kini = a.kini.map(x => { const anak = x.anak.filter(I.aktif); return `${namaLangkah(x.t)} (${[...new Set((anak.length ? anak : [x.t]).map(t => (t.status === 'Ditinjau' && I.peninjau(t)) || t.pic))].map(id => I.orang(id).pendek).join(', ')})`; });
+    const baris = x => {
+      const t = x.t;
+      const [tanda, label] = TANDA_ALUR[x.keadaan];
+      const s = I.subTahap(t.sub);
+      const pelaku = orangLangkah(t);
+      const judul = namaLangkah(t);
+      const pil = PIL_ALUR[x.keadaan] ? `<span class="pill ${PIL_ALUR[x.keadaan]}">${tr(label)}</span>` : '';
+      const ket = [s && judul !== s.nama ? s.nama : '', x.keadaan === 'kunci' ? tungguSingkat(t, perId) : ''].filter(Boolean).join(' · ');
+      return `<li class="rantai-${x.keadaan} ${giliranSayaDi(x) && (x.keadaan !== 'tunggu') ? 'punya-saya' : ''}"><span class="rantai-tanda" title="${tr(label)}">${x.keadaan === 'kunci' ? ikon('gembok', 13) : tanda || x.urut}<span class="sr">${tr(label)}</span></span>
+          <div class="rantai-nama"><button type="button" class="tautan-task" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(judul)}</button>
+            ${ket ? `<small>${esc(ket)}</small>` : ''}${pil || x.dulu ? `<span class="rantai-pil">${pil}${x.dulu ? `<span class="pill lb-menunggu">${tr('mendahului urutan')}</span>` : ''}</span>` : ''}</div>
+          <div class="rantai-pic">${pelaku.slice(0, 3).map(id => avatar(id, 'kecil')).join('')}<span>${esc(pelaku.map(id => I.orang(id).pendek).join(', '))}</span> ${timPic(t.pic)}</div>
+          ${tigaTanggal(t)}
+          <div class="rantai-hasil ${t.output || (t.evidence || []).length ? '' : 'kosong'}">${hasilSingkat(t)}</div>${kerjaLangkah(x, perId)}</li>`;
+    };
+    // Langkah awal yang sudah selesai dilipat, supaya yang sedang berjalan langsung terlihat.
+    let n = 0;
+    if (!beres) while (n < a.langkah.length && a.langkah[n].keadaan === 'selesai') n++;
+    if (n < 2) n = 0;
+    const kepala = `<div class="rantai-kolom" aria-hidden="true"><span></span><span>${tr('Langkah')}</span><span>${tr('PIC')}</span><span class="tiga-tgl"><span>${tr('Mulai')}</span><span>${tr('Tenggat')}</span><span>${tr('Selesai')}</span></span><span>${tr('Hasil')}</span></div>`;
+    return `<details class="kartu-polos rantai-kartu ${giliranSaya ? 'giliran-saya' : ''}" id="alur-${esc(a.id)}" ${buka ? 'open' : ''}>
+      <summary><span class="rantai-kepala"><strong>${esc(judulAlur(a))}</strong>${S.view === 'proyek' ? '' : `<small>${esc((proyekDari(a.project) || {}).name || '')}</small>`}</span>
+        <span class="rantai-info">${giliranSaya ? `<span class="pill st-dikerjakan">${tr('Giliran Anda')}</span>` : ''}${a.telat ? `<span class="tenggat telat">${tr('{n} terlambat', { n: a.telat })}</span>` : ''}
+        <span class="rantai-maju"><span class="batang"><span style="width:${Math.round(a.selesai / a.total * 100)}%"></span></span>${tr('{a}/{b} langkah', { a: a.selesai, b: a.total })}</span></span>
+        <span class="rantai-siapa">${beres ? tr('Semua langkah selesai') : kini.length ? tr('Sekarang: {siapa}', { siapa: esc(kini.slice(0, 2).join(', ')) }) + (kini.length > 2 ? ` +${kini.length - 2}` : '') : tr('Belum ada yang bisa mulai')}</span></summary>
+      ${kepala}
+      ${n ? `<details class="rantai-lipat" id="lipat-${esc(a.id)}"><summary>✓ ${tr('{n} langkah sudah selesai', { n })}</summary><ol class="rantai-langkah">${a.langkah.slice(0, n).map(baris).join('')}</ol></details>` : ''}
+      ${a.langkah.length ? `<ol class="rantai-langkah">${a.langkah.slice(n).map(baris).join('')}</ol>` : ''}
+      ${a.bebas.length ? `<p class="rantai-judul">${tr('Di luar urutan')} <small>${tr('boleh kapan saja')}</small></p><ul class="rantai-langkah">${a.bebas.map(baris).join('')}</ul>` : ''}
+      ${beres ? `<p class="rantai-akhir"><b>${tr('Hasil akhir')}</b> ${(akhir => `${esc(akhir.output || akhir.title)} · ${hasilSingkat(akhir)}`)((a.langkah[a.langkah.length - 1] || semua[semua.length - 1]).t)}</p>` : ''}
+      ${I.bolehSusunAlur(S.me) ? `<div class="rantai-alat"><button type="button" class="tombol kecil" data-aksi="alur-susun" data-proyek="${esc(a.project)}" data-id="${esc(a.id)}">${ikon('sunting', 14)} ${tr('Susun alur')}</button>
+        <button type="button" class="tombol kecil" data-aksi="alur-duplikat" data-proyek="${esc(a.project)}" data-id="${esc(a.id)}">${ikon('salin', 14)} ${tr('Duplikat')}</button>${a.buka ? `<small>${tr('Kunci QC dibuka: input boleh mendahului QC.')}</small>` : ''}</div>` : ''}
+    </details>`;
+  }
+  /* Daftar alur menurut yang dicari orang: giliran saya dulu (terbuka), lalu yang berjalan, dan yang
+     selesai dilipat di bawah. */
+  function daftarAlur(alur) {
+    const saya = alur.filter(giliranSayaAlur), beres = alur.filter(a => a.selesai === a.total);
+    const jalan = alur.filter(a => !saya.includes(a) && !beres.includes(a));
+    const bagian = (judul, isi, buka) => (isi.length ? `<h2 class="rantai-bagian">${judul} <span class="jumlah">${isi.length}</span></h2>${isi.slice(0, 60).map((a, i) => kartuAlur(a, i < buka)).join('')}` : '');
+    return `<div class="rantai-daftar">${bagian(tr('Giliran Anda'), saya, 2)}${bagian(tr('Sedang berjalan'), jalan, saya.length ? 0 : 1)}
+      ${beres.length ? `<details class="rantai-beres" id="alur-beres"><summary><h2 class="rantai-bagian">${tr('Sudah selesai')} <span class="jumlah">${beres.length}</span></h2></summary>${beres.slice(0, 60).map(a => kartuAlur(a, false)).join('')}</details>` : ''}</div>`;
+  }
+  function badanAlur(h) {
+    const perId = perIdKini();
+    const cocok = new Set(I.daftarTask(S.data, { ...saringTask(), utama: '', status: '' }, h).map(t => t.id));
+    const hidup = new Map(S.data.projects.filter(p => !p.arsip).map(p => [p.id, p]));
+    const tasks = S.data.tasks.filter(t => hidup.has(t.project) && (t.cycle || 1) === (hidup.get(t.project).cycle || 1));
+    const alur = I.alurKerja(tasks, perId, h).alur.filter(a => [...a.langkah, ...a.bebas].some(x => cocok.has(x.t.id)));
+    return `
+      ${alur.length ? daftarAlur(alur) : `<div class="kosong-isi">${tr('Belum ada alur yang cocok dengan saringan ini.')}</div>`}`;
+  }
+
+  /* ---------- KPI per orang (2.69.0, contoh sampai rumus resminya diterima) ---------- */
+  const orangKpi = () => I.ORANG.filter(o => o.aktif !== false && I.bolehRekapOrang(S.me, o.id));
+  function kpiOrang(id, k) {
+    const r = I.rekapKerja(S.data, { ids: [id], dari: k.dari, sampai: k.sampai, hariIni: hariIni(), perRuang: susunan().perRuang });
+    return I.hitungKpi(r.butir, S.kpi.aturan);
+  }
+  const angkaKpi = (n, satuan) => (n === null ? '—' : `${n.toLocaleString(B.lokal(), { maximumFractionDigits: 1 })}${satuan === '%' ? '%' : ''}`);
+  function viewKpi() {
+    const K = S.kpi;
+    const daftar = orangKpi();
+    const id = daftar.some(o => o.id === K.orang) ? K.orang : (daftar.find(o => o.id === S.me) || daftar[0] || {}).id;
+    const kini = I.kuartalDari(hariIni());
+    const pilihanK = [];
+    for (let y = Number(kini.slice(0, 4)) - 1; y <= Number(kini.slice(0, 4)); y++) for (let q = 1; q <= 4; q++) { const x = `${y}-Q${q}`; if (x <= kini) pilihanK.unshift(x); }
+    const kunci = pilihanK.includes(K.kuartal) ? K.kuartal : kini;
+    const k = I.rentangKuartal(kunci);
+    const o = I.orang(id);
+    const r = kpiOrang(id, k);
+    const judulK = x => tr('Kuartal {q} {tahun}', { q: x.slice(-1), tahun: x.slice(0, 4) });
+    const baris = r.baris.map(b => {
+      const buka = K.buka === b.id;
+      const isi = b.dari || b.ada;
+      const ada = new Set(b.ada.map(t => t.id));
+      return `<tr><td><b>${esc(tr(b.nama))}</b><small class="kpi-rumus">${esc(tr(b.rumus))}</small></td>
+        <td class="kpi-angka"><b>${angkaKpi(b.nilai, b.satuan)}</b><button type="button" class="tautan-kecil" data-aksi="kpi-rinci" data-id="${b.id}" aria-expanded="${buka}" ${isi.length ? '' : 'disabled'}>${b.dari ? tr('{a} dari {b} task', { a: b.ada.length, b: b.dari.length }) : tr('{n} task', { n: b.ada.length })}</button></td>
+        <td><input class="input kpi-isian" type="number" min="1" max="999" data-kpi="${b.id}" data-kpi-kunci="target" value="${b.target}" aria-label="${esc(tr('Target {nama}', { nama: tr(b.nama) }))}"></td>
+        <td><input class="input kpi-isian" type="number" min="0" max="100" data-kpi="${b.id}" data-kpi-kunci="bobot" value="${b.bobot}" aria-label="${esc(tr('Bobot {nama}', { nama: tr(b.nama) }))}"></td>
+        <td class="kpi-capaian"><span class="batang"><span style="width:${Math.min(100, Math.round(b.capaian || 0))}%"></span></span>${angkaKpi(b.capaian, '%')}</td></tr>
+        ${buka ? `<tr class="kpi-rincian"><td colspan="5"><div class="grup">${isi.map(t => barisTask(t, b.dari && !ada.has(t.id) ? tr('Tidak memenuhi indikator ini') : '')).join('')}</div></td></tr>` : ''}`;
+    }).join('');
+    const tim = daftar.length > 1 ? `<section class="kartu-polos"><p class="subjudul">${tr('Per orang')}</p><div class="tabel-gulir"><table class="tabel kpi-orang"><thead><tr><th>${tr('Nama')}</th><th>${tr('Tim')}</th>${r.baris.map(b => `<th>${esc(tr(b.nama))}</th>`).join('')}<th>${tr('Nilai')}</th></tr></thead><tbody>${daftar.map(x => {
+      const n = kpiOrang(x.id, k);
+      return `<tr class="${x.id === id ? 'dipilih' : ''}"><td class="nowrap"><button type="button" class="tautan-task" data-aksi="kpi-orang" data-id="${esc(x.id)}">${avatar(x.id, 'kecil')} ${esc(x.pendek)}</button></td><td>${timPic(x.id)}</td>${n.baris.map(b => `<td>${angkaKpi(b.nilai, b.satuan)}</td>`).join('')}<td><b>${angkaKpi(n.skor, '')}</b></td></tr>`;
+    }).join('')}</tbody></table></div></section>` : '';
+    return `<div class="judul-halaman"><div><h1>KPI · ${esc(o.nama)}</h1><p>${esc(o.jabatan || '')} · ${esc(judulK(kunci))} · ${esc(fmtRentang(k.dari, k.sampai))}</p></div></div>
+      <div class="banner kuning"><b>${tr('Contoh, belum dipakai menilai.')}</b> ${tr('Indikator, rumus, target, dan bobotnya sementara; akan diganti rumus resmi per orang. Angkanya dihitung dari task yang selesai. Target dan bobot yang diubah di sini tidak disimpan.')}</div>
+      <div class="alat">${daftar.length > 1 ? pilihan('kpi', 'orang', id, daftar.map(x => [x.id, x.nama]), 'Orang') : ''}${pilihan('kpi', 'kuartal', kunci, pilihanK.map(x => [x, judulK(x)]), 'Periode')}</div>
+      <section class="kartu-polos kpi-utama"><div class="kpi-skor"><b>${angkaKpi(r.skor, '')}</b><span>${tr('nilai akhir')}</span>${r.totalBobot !== 100 ? `<small class="merah">${tr('Jumlah bobot {n}, seharusnya 100', { n: r.totalBobot })}</small>` : ''}</div>
+        <div class="tabel-gulir"><table class="tabel kpi-tabel"><thead><tr><th>${tr('Indikator dan rumus')}</th><th>${tr('Angka')}</th><th>${tr('Target')}</th><th>${tr('Bobot')}</th><th>${tr('Capaian target')}</th></tr></thead><tbody>${baris}</tbody></table></div>
+        <p class="hint">${tr('Nilai akhir = jumlah (capaian × bobot) ÷ jumlah bobot. Capaian paling tinggi 120%. Klik jumlah task untuk melihat asal angkanya.')}</p></section>
+      ${tim}`;
+  }
+
+  /* Setahun penuh: hari libur, tenggat, dan sisa hari kerja tiap bulan (2.69.0). */
+  function kalenderTahun(tahun, h) {
+    const tenggat = new Map();
+    for (const t of I.daftarTask(S.data, { ...saringTask(), status: 'aktif' }, h)) if (t.due && t.due.startsWith(tahun)) tenggat.set(t.due, [...(tenggat.get(t.due) || []), t]);
+    const libur = [...I.LIBUR].filter(([d]) => d.startsWith(tahun)).sort(([a], [b]) => a.localeCompare(b));
+    const kena = libur.flatMap(([d]) => tenggat.get(d) || []);
+    const bulan = Array.from({ length: 12 }, (_, i) => `${tahun}-${String(i + 1).padStart(2, '0')}`).map(b => {
+      const grid = I.gridBulan(b);
+      const kerja = grid.filter(d => d.startsWith(b) && !I.akhirPekan(d) && !I.liburPada(d)).length;
+      return `<section class="thn-bulan"><h3><button type="button" data-aksi="kal-bulan" data-nilai="${b}">${esc(namaBulan(b))}</button>${libur.length ? `<small>${tr('{n} hari kerja', { n: kerja })}</small>` : ''}</h3><div class="thn-grid">${namaHari().map(y => `<i>${y[0]}</i>`).join('')}${grid.map(d => {
+        if (!d.startsWith(b)) return '<span></span>';
+        const x = I.liburPada(d), n = (tenggat.get(d) || []).length;
+        return `<span class="${x ? (x.cuti ? 'cuti' : 'libur') : I.akhirPekan(d) ? 'pekan' : ''} ${d === h ? 'kini' : ''} ${n ? 'ada' : ''}" title="${esc([x && x.nama, n ? tr('{n} tenggat', { n }) : ''].filter(Boolean).join(' · '))}">${Number(d.slice(8))}</span>`;
+      }).join('')}</div></section>`;
+    }).join('');
+    return `<div class="alat baris-info"><button type="button" class="ikon-tombol" data-aksi="kal-tahun-geser" data-n="-1" aria-label="${tr('Tahun sebelumnya')}">${ikon('kiri', 20)}</button><strong class="kal-bulan">${tahun}</strong><button type="button" class="ikon-tombol" data-aksi="kal-tahun-geser" data-n="1" aria-label="${tr('Tahun berikutnya')}">${ikon('kanan', 20)}</button>
+        <button type="button" class="tombol kecil" data-aksi="kal-tahun">${tr('Per bulan')}</button>
+        <span class="thn-legenda"><i class="libur"></i>${tr('Libur nasional')} <i class="cuti"></i>${tr('Cuti bersama')} <i class="ada"></i>${tr('Ada tenggat')}</span></div>
+      ${kena.length ? `<div class="banner kuning">${tr('{n} task aktif bertenggat di hari libur: {daftar}', { n: kena.length, daftar: kena.map(t => `<button type="button" class="tautan-kecil" data-aksi="buka-task" data-id="${esc(t.id)}">${esc(t.id)}</button>`).join(', ') })}</div>` : ''}
+      <div class="thn">${bulan}</div>
+      ${libur.length ? `<section class="kartu-polos"><p class="subjudul">${tr('Hari libur {tahun}', { tahun })}</p><ul class="thn-daftar">${libur.map(([d, x]) => `<li><b>${esc(fmtTanggal(d))}</b> ${esc(x.nama)}</li>`).join('')}</ul><p class="hint">${tr('Sumber: SKB 3 Menteri, 15 September 2026. Idulfitri dan Iduladha menunggu ketetapan Menteri Agama. Cuti bersama di perusahaan mengikuti keputusan pimpinan. Hari libur baru ditampilkan; tenggat dan hitungan telat belum memperhitungkannya.')}</p></section>` : `<p class="hint">${tr('Daftar hari libur {tahun} belum ada.', { tahun })}</p>`}`;
   }
 
   function badanKanban(h) {
@@ -4677,7 +4859,7 @@
     const ids = I.lingkupTask(S.me, S.task.lingkup, S.task.proyek);
     const perId = perIdKini();
     const daftarOrang = ids || [...new Set([...I.ORANG.map(x => x.id), ...S.data.tasks.filter(I.aktif).map(t => t.pic)])];
-    const aktif = I.kolomPapan(S.data, saringTask(), h).filter(k => k.status !== 'Selesai').flatMap(k => k.isi);
+    const aktif = I.kolomPapan(S.data, { ...saringTask(), utama: undefined }, h).filter(k => k.status !== 'Selesai').flatMap(k => k.isi);
     // PIC bantuan dari tim lain ikut tampil di lingkup tim pemiliknya (2.56.0).
     const pembantu = ids ? [...new Set(aktif.map(t => t.pic))].filter(id => !ids.includes(id)) : [];
     const baris = I.bebanOrang(S.data, [...daftarOrang, ...pembantu]).map(b => {
@@ -4753,10 +4935,10 @@
         const telat = I.telat(t, h);
         const a = kolom(x.mulai) + 1, b = kolom(x.akhir) + 2;
         return `<div class="tl-baris">
-          <button type="button" class="tl-label" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(t.title)}">${avatar(t.pic, 'kecil')}<span>${esc(t.title)}</span></button>
+          <button type="button" class="tl-label" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(I.judulTask(t))}">${avatar(t.pic, 'kecil')}<span>${esc(I.judulTask(t))}</span></button>
           <div class="tl-jalur ${gayaKini ? 'ada-kini' : ''}" ${gayaKini}>
             <button type="button" class="tl-batang tl-${t.status.toLowerCase()} ${telat ? 'telat' : ''} ${x.mulai < mulai ? 'potong-kiri' : ''} ${x.akhir > akhir ? 'potong-kanan' : ''}" style="grid-column:${a}/${b}"
-              data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(t.title)} · ${esc(fmtTanggalPendek(x.mulai))} → ${esc(fmtTanggalPendek(x.akhir))} · ${esc(tr(t.status))}"><span>${esc(t.title)}</span></button>
+              data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(I.judulTask(t))} · ${esc(fmtTanggalPendek(x.mulai))} → ${esc(fmtTanggalPendek(x.akhir))} · ${esc(tr(t.status))}"><span>${esc(I.judulTask(t))}</span></button>
           </div>
         </div>`;
       }).join('')}`;
@@ -4766,7 +4948,7 @@
     return alat + `<div class="tl kartu-polos rapat">
         <div class="tl-kepala"><div class="tl-label-kosong"></div>
           <div class="tl-skala"><div class="tl-minggu">${minggu.join('')}</div>
-            <div class="tl-hari">${hari.map(d => { const x = keDate(d); return `<span class="${d === h ? 'kini' : ''} ${x.getDay() % 6 === 0 ? 'libur' : ''}">${HURUF_HARI[x.getDay()]}<b>${x.getDate()}</b></span>`; }).join('')}</div></div>
+            <div class="tl-hari">${hari.map(d => { const x = keDate(d); return `<span class="${d === h ? 'kini' : ''} ${x.getDay() % 6 === 0 || I.liburPada(d) ? 'libur' : ''}" title="${esc((I.liburPada(d) || {}).nama || '')}">${HURUF_HARI[x.getDay()]}<b>${x.getDate()}</b></span>`; }).join('')}</div></div>
         </div>
         ${baris}
       </div>
@@ -4788,6 +4970,7 @@
     const lapis = lapisKal();
     const adaAcara = agendaBoleh();
     const bulan = k.bulan || h.slice(0, 7);
+    if (k.tahun) return kalenderTahun(bulan.slice(0, 4), h);
     const grid = I.gridBulan(bulan);
     const awal = grid[0], akhir = grid[grid.length - 1];
     const per = new Map();
@@ -4817,11 +5000,12 @@
       const aktif = x.task.filter(I.aktif).length + x.acara.length + x.daftar.length;
       const butir = [
         ...x.acara.map(kj => butirAcara(kj, d)),
-        ...x.task.map(t => `<button type="button" class="kal-task tl-${t.status.toLowerCase()} ${I.telat(t, h) ? 'telat' : ''}" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(t.title)} · ${esc(I.orang(t.pic).pendek)}">${esc(t.title)}</button>`),
+        ...x.task.map(t => `<button type="button" class="kal-task tl-${t.status.toLowerCase()} ${I.telat(t, h) ? 'telat' : ''}" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(I.judulTask(t))} · ${esc(I.orang(t.pic).pendek)}">${esc(I.judulTask(t))}</button>`),
         ...x.daftar.map(butirDaftar),
       ];
-      return `<div class="kal-sel ${d.slice(0, 7) !== bulan ? 'luar' : ''} ${d === h ? 'kini' : ''} ${d === pilih ? 'dipilih' : ''}">
+      return `<div class="kal-sel ${d.slice(0, 7) !== bulan ? 'luar' : ''} ${d === h ? 'kini' : ''} ${d === pilih ? 'dipilih' : ''} ${kelasLibur(d)}">
         <button type="button" class="kal-tgl" data-aksi="kal-hari" data-hari="${d}" aria-label="${esc(fmtTanggalPanjang(d))}, ${esc(tr('{n} butir', { n }))}">${keDate(d).getDate()}${n ? `<span class="kal-jumlah ${aktif ? '' : 'beres'}">${n}</span>` : ''}</button>
+        ${labelLibur(d)}
         <div class="kal-isi">${butir.slice(0, 3).join('')}
           ${butir.length > 3 ? `<button type="button" class="kal-lagi" data-aksi="kal-hari" data-hari="${d}">${tr('+{n} lagi', { n: butir.length - 3 })}</button>` : ''}</div>
       </div>`;
@@ -4833,6 +5017,7 @@
         <strong class="kal-bulan">${esc(namaBulan(bulan))}</strong>
         <button type="button" class="ikon-tombol" data-aksi="kal-geser" data-n="1" aria-label="${tr('Bulan berikutnya')}">${ikon('kanan', 20)}</button>
         <button type="button" class="tombol kecil" data-aksi="kal-geser" data-n="0">${tr('Hari ini')}</button>
+        <button type="button" class="tombol kecil" data-aksi="kal-tahun">${tr('Setahun')}</button>
         <span class="kal-lapis" role="group" aria-label="${esc(tr('Yang ditampilkan'))}">${tombolLapis('task', 'tugas', tr('Tenggat task'))}${adaAcara ? tombolLapis('acara', 'orang', tr('Acara')) : ''}${tombolLapis('daftar', 'kotak', tr('Pendaftaran paket'))}</span>
         <span class="hint">${[lapis.task ? tr('{n} task bertenggat bulan ini', { n: nTask }) : '', lapis.acara && adaAcara ? tr('{n} acara', { n: nAcara }) : ''].filter(Boolean).join(' · ')}</span>
         ${adaAcara ? `<span class="alat-kanan"><button type="button" class="tombol kecil" data-aksi="ke" data-view="agenda">${ikon('kalender', 14)} ${tr('Kalender Saya')}</button>${I.izin(S.me, 'acara.undang') ? `<button type="button" class="tombol kecil" data-aksi="agenda-tambah" data-hari="${pilih || h}" data-jenis="acara">${ikon('tambah', 14)} ${tr('Buat acara')}</button>` : ''}</span>` : ''}
@@ -4852,10 +5037,10 @@
   function eksporCsv(daftar) {
     const sel = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const perId = perIdKini();
-    const judul = ['ID', 'Judul', 'Jalur', 'Proyek', 'Kategori', 'Tahap', 'Sub-stage', 'Tim', 'Platform', 'PIC', 'Status', 'Keadaan', 'Tenggat', 'Selesai', 'Task induk', 'Dikerjakan', 'Diinput'];
+    const judul = ['ID', 'Judul', 'Jalur', 'Proyek', 'Kategori', 'Tahap', 'Jenis pekerjaan', 'Tim', 'Platform', 'PIC', 'Status', 'Keadaan', 'Tenggat', 'Selesai', 'Task induk', 'Dikerjakan', 'Diinput'];
     const baris = daftar.map(t => {
       const s = I.subTahap(t.sub);
-      return [t.id, t.title, I.jenisJalur(t), t.project ? asal(t) : '', t.kategori, s && s.tahap !== 'R' ? I.namaTahap(s.tahap) : t.stage ? I.namaTahap(t.stage) : '',
+      return [t.id, t.title, I.jenisJalur(t), t.project ? asal(t) : '', t.kategori, s && s.tahap !== 'R' ? namaTahap(s.tahap) : t.stage ? namaTahap(t.stage) : '',
         s ? I.namaSub(s.kode) : '', I.singkatTim(I.timTask(t)), t.platform, I.orang(t.pic).nama, t.status, I.labelKeadaan(t, perId),
         t.due, I.selesai(t) ? I.hariEfektif(t) : '', t.induk || '', I.hariEfektif(t, 'mulai'), I.isoHari(t.createdAt)];
     });
@@ -4898,18 +5083,33 @@
     const antreTutup = I.antreTutupUmum(S.data);   // penutupan Proyek umum menunggu Manager (2.52.0)
     const nArsip = semua.filter(p => p.arsip).length;
 
+    /* Satu proyek satu kartu (2.69.0): kemajuan, siapa mengerjakan apa sekarang, dan tim yang ikut. */
+    const sekarangDi = p => {
+      const n = new Map();
+      for (const t of S.data.tasks) {
+        if (t.project !== p.id || (t.cycle || 1) !== (p.cycle || 1) || !['Dikerjakan', 'Ditinjau'].includes(t.status) || I.anakTask(perId, t.id).some(I.aktif)) continue;
+        const k = I.subTahap(t.sub) ? I.subTahap(t.sub).nama : t.title;
+        if (!n.has(k)) n.set(k, new Set());
+        n.get(k).add(t.status === 'Ditinjau' && I.peninjau(t, perId) ? I.peninjau(t, perId) : t.pic);
+      }
+      const isi = [...n].sort((a, b) => b[1].size - a[1].size);
+      return isi.slice(0, 2).map(([k, siapa]) => `${esc(k)} (${[...siapa].slice(0, 3).map(id => esc(I.orang(id).pendek)).join(', ')}${siapa.size > 3 ? ' +' + (siapa.size - 3) : ''})`).join(', ') + (isi.length > 2 ? ` +${isi.length - 2}` : '');
+    };
     const barisSatu = p => {
       const r = ringkas.get(p.id);
       if (I.proyekUmum(p)) return barisProyekUmum(p, r, timKu && (p.timProyek || []).includes(timKu));
-      const paket = I.paketProyek(S.data, p);
       const kita = proyekTimKu.has(p.id);
-      return `<button type="button" class="baris-proyek ${kita ? 'tim-saya' : ''}" data-aksi="buka-proyek" data-id="${esc(p.id)}">
-        <span class="baris-proyek-nama"><strong>${esc(p.name)}</strong>
-          <small>${esc(p.platform)}${(p.cycle || 1) > 1 ? ' · ' + tr('siklus {n}', { n: p.cycle }) : ''}${r.tenggat ? ' · ' + tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(r.tenggat)) }) : ''}${paket.length ? ' · ' + tr('paket {nama}', { nama: esc(paket.map(judulPaket).join(', ')) }) : ''}</small>
-          <span class="baris-tim">${timHtml(p)}</span></span>
-        <span class="baris-proyek-maju">${r.totalSiklus ? tr('{a}/{b} task siklus {c}', { a: r.selesaiSiklus, b: r.totalSiklus, c: p.cycle || 1 }) : tr('Belum ada task')}${r.buka ? ' · ' + tr('{n} terbuka', { n: r.buka }) : ''}
-          <span class="batang"><span style="width:${r.totalSiklus ? Math.round(r.selesaiSiklus / r.totalSiklus * 100) : 0}%"></span></span></span>
-        ${chipKeadaan(r.keadaan)}
+      const maju = majuProyek(p);
+      const giliran = p.arsip ? 0 : alurProyek(p).alur.filter(giliranSayaAlur).length;
+      const tim = I.faseTim(S.data, p, perId).filter(f => f.total);
+      const sekarang = p.arsip ? '' : sekarangDi(p);
+      const keadaan = r.keadaan === 'risiko' ? `${r.telat ? `<span class="tenggat telat">${tr('{n} terlambat', { n: r.telat })}</span>` : ''}${r.tertahan ? `<span class="pill lb-menunggu">${tr('{n} tertahan', { n: r.tertahan })}</span>` : ''}` : r.keadaan === 'aman' ? '' : chipKeadaan(r.keadaan);
+      return `<button type="button" class="kartu-proyek ${kita ? 'tim-saya' : ''}" data-aksi="buka-proyek" data-id="${esc(p.id)}">
+        <span class="kartu-proyek-atas"><strong>${esc(p.name)}</strong>${giliran ? `<span class="pill st-dikerjakan">${tr('{n} giliran Anda', { n: giliran })}</span>` : ''}${keadaan}</span>
+        <span class="kartu-proyek-maju"><span class="batang"><span style="width:${maju.persen}%"></span></span><b>${maju.persen}%</b><small>${maju.total ? tr('{a}/{b} task', { a: maju.selesai, b: maju.total }) : tr('Belum ada task')}</small></span>
+        ${sekarang ? `<span class="kartu-proyek-kini">${tr('Sekarang: {siapa}', { siapa: sekarang })}</span>` : ''}
+        <span class="kartu-proyek-bawah">${tim.map(f => `<span class="tim-pic ${f.kode === timKu ? 'tim-saya' : ''}" title="${esc(I.labelTim(f.kode))}">${esc(I.singkatTim(f.kode))}</span>`).join(' ')}
+          <small>${[esc(p.platform), (p.cycle || 1) > 1 ? tr('siklus {n}', { n: p.cycle }) : '', r.tenggat ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(r.tenggat)) }) : ''].filter(Boolean).join(' · ')}</small></span>
       </button>`;
     };
     /* Per paket (2.61.0, permintaan user): proyek ADDIE dikelompokkan per rancangan paket utamanya,
@@ -4959,7 +5159,7 @@
         `<span class="folder-proyek-nama"><b>${judulG}</b><small>${ket} · ${tr('{n} proyek', { n: ps.length })}${timKita(ps)}</small></span><span class="folder-proyek-tanda">${tanda(ps)}</span>`,
         ps.map(barisSatu).join(''), `lain ${kita(ps) ? 'tim-saya' : ''}`) : '');
       return perPaket
-        + grupLain('__tanpa', tr('Tanpa rancangan paket'), tr('Proyek ADDIE yang belum mengisi paket mana pun'), addie.filter(p => !utama.get(p.id)))
+        + grupLain('__tanpa', tr('Tanpa rancangan paket'), tr('Proyek produk yang belum mengisi paket mana pun'), addie.filter(p => !utama.get(p.id)))
         + grupLain('__umum', tr('Proyek umum'), tr('Di luar rancangan paket'), umum);
     };
     const baris = S.proyekSusun === 'paket' && jenisKu !== 'umum' ? folderProyek() : daftar.map(barisSatu).join('');
@@ -4971,42 +5171,46 @@
       const c = p.cycle || 1;
       const tuntas = r.semua === r.semuaSelesai;
       return `<div class="kotak-keputusan"><small>${esc(p.name)}</small>
-        <strong>${tr('Siklus {c} selesai. Arsipkan, atau ulangi untuk perbaikan?', { c })}</strong>
-        <small>${tr('E12 · Final approval sudah disetujui')}${r.buka ? '; ' + tr('{n} task lain masih terbuka', { n: r.buka }) : ''}. ${tr('Siklus {c} hanya perlu kalau ada perbaikan dari hasil evaluasi atau versi berikutnya; mulainya lagi dari Analysis.', { c: c + 1 })}</small>
+        <strong>${tr('Sudah selesai. Arsipkan, atau ulangi untuk perbaikan?')}</strong>
+        <small>${tr('Penutupannya sudah disetujui')}${r.buka ? '; ' + tr('{n} task lain masih terbuka', { n: r.buka }) : ''}. ${tr('Siklus {c} hanya perlu kalau ada perbaikan dari hasil evaluasi atau versi berikutnya; mulainya lagi dari Riset.', { c: c + 1 })}</small>
         ${iz('proyek.siklus') ? `<div class="dua">${tuntas
           ? `<button type="button" class="tombol utama" data-aksi="arsip-proyek" data-id="${esc(p.id)}" data-nilai="1">${tr('Selesai, arsipkan')}</button>
-            <button type="button" class="tombol" data-aksi="mulai-siklus" data-id="${esc(p.id)}">${tr('Siklus {c}', { c: c + 1 })}</button>`
-          : `<button type="button" class="tombol utama" data-aksi="mulai-siklus" data-id="${esc(p.id)}">${tr('Siklus {c}', { c: c + 1 })}</button>
+            <button type="button" class="tombol" data-aksi="mulai-siklus" data-id="${esc(p.id)}">${tr('Ulangi (siklus {c})', { c: c + 1 })}</button>`
+          : `<button type="button" class="tombol utama" data-aksi="mulai-siklus" data-id="${esc(p.id)}">${tr('Ulangi (siklus {c})', { c: c + 1 })}</button>
             <button type="button" class="tombol" data-aksi="tahan-proyek" data-id="${esc(p.id)}">${tr('Tahan')}</button>`}</div>` : `<small>${tr('Menunggu keputusan Manager.')}</small>`}
       </div>`;
     }).join('');
 
+    // Pilihan yang tak ada isinya tak ditawarkan, supaya baris alatnya pendek.
+    const adaUmum = semua.some(I.proyekUmum);
+    const adaSisi = keputusan.length || (antreTutup.length && I.peninjauTutup(S.me)) || tinjau.length || sepi.length || ditahan.length;
     return `<div class="judul-halaman"><div><h1>${tr('Proyek')}</h1>
-        <p>${tr('{a} aktif · {b} arsip', { a: semua.length - nArsip, b: nArsip })}${timKu && proyekTimKu.size ? ' · ' + tr('{n} melibatkan tim {tim}', { n: semua.filter(p => !p.arsip && proyekTimKu.has(p.id)).length, tim: esc(I.singkatTim(timKu)) }) : ''}${keputusan.length ? ' · ' + tr('{n} siklus menunggu keputusan', { n: keputusan.length }) : ''}</p></div>
-        <div class="segmen" role="group" aria-label="${tr('Susunan proyek')}">${[['paket', tr('Per paket')], ['semua', tr('Semua proyek')]].map(([k, l]) => `<button type="button" data-aksi="proyek-susun" data-nilai="${k}" aria-pressed="${S.proyekSusun === k}">${l}</button>`).join('')}</div>
-        <div class="segmen" role="group" aria-label="${tr('Jenis proyek')}">${[['semua', tr('Semua')], ['addie', tr('ADDIE')], ['umum', tr('Umum')]].map(([k, l]) => `<button type="button" data-aksi="atur" data-ruang="umum" data-kunci="jenis" data-nilai="${k}" aria-pressed="${jenisKu === k}">${esc(l)} (${nJenis(k)})</button>`).join('')}</div>
-        <div class="segmen" role="group" aria-label="${tr('Tampilkan')}"><button type="button" data-aksi="proyek-arsip" data-nilai="0" aria-pressed="${!S.proyekArsip}">${tr('Aktif')}</button><button type="button" data-aksi="proyek-arsip" data-nilai="1" aria-pressed="${S.proyekArsip}">${tr('Arsip ({n})', { n: nArsip })}</button></div>
+        <p>${tr('{a} aktif', { a: semua.length - nArsip })}${timKu && proyekTimKu.size ? ' · ' + tr('{n} melibatkan tim {tim}', { n: semua.filter(p => !p.arsip && proyekTimKu.has(p.id)).length, tim: esc(I.singkatTim(timKu)) }) : ''}${keputusan.length ? ' · ' + tr('{n} selesai, menunggu keputusan', { n: keputusan.length }) : ''}</p></div>
         ${iz('proyek.buat') || iz('proyek.buatUmum') ? `<button type="button" class="tombol utama" data-aksi="proyek-baru">${ikon('tambah', 16)} ${tr('Proyek baru')}</button>` : ''}
       </div>
+      <div class="alat">
+        <div class="segmen" role="group" aria-label="${tr('Susunan proyek')}">${[['paket', tr('Per paket')], ['semua', tr('Semua proyek')]].map(([k, l]) => `<button type="button" data-aksi="proyek-susun" data-nilai="${k}" aria-pressed="${S.proyekSusun === k}">${l}</button>`).join('')}</div>
+        ${adaUmum || jenisKu !== 'semua' ? `<div class="segmen" role="group" aria-label="${tr('Jenis proyek')}">${[['semua', tr('Semua')], ['addie', tr('Alur produk')], ['umum', tr('Umum')]].map(([k, l]) => `<button type="button" data-aksi="atur" data-ruang="umum" data-kunci="jenis" data-nilai="${k}" aria-pressed="${jenisKu === k}">${esc(l)} (${nJenis(k)})</button>`).join('')}</div>` : ''}
+        ${nArsip || S.proyekArsip ? `<div class="segmen" role="group" aria-label="${tr('Tampilkan')}"><button type="button" data-aksi="proyek-arsip" data-nilai="0" aria-pressed="${!S.proyekArsip}">${tr('Aktif')}</button><button type="button" data-aksi="proyek-arsip" data-nilai="1" aria-pressed="${S.proyekArsip}">${tr('Arsip ({n})', { n: nArsip })}</button></div>` : ''}
+        ${tombolSetujuiBanyak()}
+      </div>
       ${isM ? ajakanPanduan() : ''}
-      ${tombolSetujuiBanyak()}
-      <div class="dua-kolom">
-        <div class="kolom-utama"><div class="daftar-proyek">${baris || `<div class="kosong-isi">${S.proyekArsip ? tr('Belum ada proyek arsip.') : tr('Belum ada proyek aktif.')}</div>`}</div>
-          <p class="hint" style="margin-top:10px">${tr('Tiap tim menjalankan ADDIE-nya sendiri di proyek: huruf di samping nama tim adalah fase task terbukanya yang paling awal (✓ = semua task tim itu selesai).')}</p></div>
-        <div class="samping-tumpuk kolom-sisi">
-          <section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Keputusan siklus')} ${keputusan.length ? `<span class="lencana">${keputusan.length}</span>` : ''}${tanya('manager-siklus', tr('keputusan siklus'))}</p>
-            ${kotakKeputusan || `<p class="hint">${tr('Belum ada siklus yang ditutup. Proyek muncul di sini setelah task E12 · Final approval-nya disetujui.')}</p>`}</section>
+      <div class="${adaSisi ? 'dua-kolom' : ''}">
+        <div class="kolom-utama"><div class="daftar-proyek">${baris || `<div class="kosong-isi">${S.proyekArsip ? tr('Belum ada proyek arsip.') : tr('Belum ada proyek aktif.')}</div>`}</div></div>
+        ${adaSisi ? `<div class="samping-tumpuk kolom-sisi">
+          ${kotakKeputusan ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Proyek selesai')} <span class="lencana">${keputusan.length}</span>${tanya('manager-siklus', tr('keputusan siklus'))}</p>
+            ${kotakKeputusan}</section>` : ''}
           ${antreTutup.length && I.peninjauTutup(S.me) ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Penutupan Proyek umum')} <span class="lencana">${antreTutup.length}</span></p>
             <p class="hint">${tr('Semua task-nya selesai; Lead proyek meminta Anda meninjau penutupannya.')}</p>
             ${antreTutup.map(p => `<button type="button" class="baris-proyek ringkas" data-aksi="buka-proyek" data-id="${esc(p.id)}"><span class="baris-proyek-nama"><strong>${esc(p.name)}</strong><small>${esc(tr('Diajukan {nama} {waktu}', { nama: I.orang(p.penutupan.oleh).pendek, waktu: relatif(p.penutupan.at) }))}</small></span></button>`).join('')}</section>` : ''}
           ${tinjau.length ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Menunggu tinjauan Anda')} <span class="lencana">${tinjau.length}</span></p>
             <div class="grup">${tinjau.map(t => barisTask(t, tr('Dari {nama}', { nama: I.orang(t.pic).pendek }))).join('')}</div></section>` : ''}
           ${sepi.length ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Tak ada task terbuka')}</p>
-            <p class="hint">${tr('Semua task-nya selesai, tetapi siklusnya belum ditutup E12.')}</p>
+            <p class="hint">${tr('Semua task-nya selesai, tetapi penutupannya belum disetujui.')}</p>
             ${sepi.map(p => `<button type="button" class="baris-proyek ringkas" data-aksi="buka-proyek" data-id="${esc(p.id)}"><span class="baris-proyek-nama"><strong>${esc(p.name)}</strong><small>${esc(p.id)} · ${tr('siklus {n}', { n: p.cycle || 1 })}</small></span></button>`).join('')}</section>` : ''}
           ${ditahan.length ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Ditahan')}</p>${ditahan.map(p => `<div class="kotak-keputusan"><strong>${esc(p.name)}</strong>
             ${iz('proyek.keputusan') ? `<div class="dua"><button type="button" class="tombol" data-aksi="lanjutkan-proyek" data-id="${esc(p.id)}">${tr('Lanjutkan proyek')}</button></div>` : ''}</div>`).join('')}</section>` : ''}
-        </div>
+        </div>` : ''}
       </div>`;
   }
 
@@ -5021,13 +5225,13 @@
   function barisProyekUmum(p, r, kita) {
     const u = I.ringkasProyekUmum(S.data, p, hariIni());
     const berjalan = u.tahap.find(x => x.id === u.berjalan);
-    return `<button type="button" class="baris-proyek ${kita ? 'tim-saya' : ''}" data-aksi="buka-proyek" data-id="${esc(p.id)}">
-        <span class="baris-proyek-nama"><strong>${esc(p.name)}</strong>
-          <small>${pillUmum()} ${esc(p.id)}${p.lead ? ' · ' + tr('Lead {nama}', { nama: esc(I.orang(p.lead).pendek) }) : ''}${u.tenggat ? ' · ' + tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(u.tenggat)) }) : ''}</small>
-          <span class="baris-tim">${(p.timProyek || []).map(k => chipTim(k)).join(' ')}${berjalan ? ` <span class="pill tahap-umum">${esc(berjalan.nama)}</span>` : ''}</span></span>
-        <span class="baris-proyek-maju">${u.total ? tr('{a}/{b} task', { a: u.selesai, b: u.total }) : tr('Belum ada task')}${u.buka ? ' · ' + tr('{n} terbuka', { n: u.buka }) : ''}
-          <span class="batang"><span style="width:${u.total ? Math.round(u.selesai / u.total * 100) : 0}%"></span></span></span>
-        ${chipKeadaan(r.keadaan)}
+    const persen = u.total ? Math.round(u.selesai / u.total * 100) : 0;
+    return `<button type="button" class="kartu-proyek ${kita ? 'tim-saya' : ''}" data-aksi="buka-proyek" data-id="${esc(p.id)}">
+        <span class="kartu-proyek-atas"><strong>${esc(p.name)}</strong>${pillUmum()}${u.telat ? `<span class="tenggat telat">${tr('{n} terlambat', { n: u.telat })}</span>` : ''}${['aman', 'risiko'].includes(r.keadaan) ? '' : chipKeadaan(r.keadaan)}</span>
+        <span class="kartu-proyek-maju"><span class="batang"><span style="width:${persen}%"></span></span><b>${persen}%</b><small>${u.total ? tr('{a}/{b} task', { a: u.selesai, b: u.total }) : tr('Belum ada task')}</small></span>
+        ${berjalan ? `<span class="kartu-proyek-kini">${tr('Sekarang: {siapa}', { siapa: esc(berjalan.nama) })}</span>` : ''}
+        <span class="kartu-proyek-bawah">${(p.timProyek || []).map(k => `<span class="tim-pic" title="${esc(I.labelTim(k))}">${esc(I.singkatTim(k))}</span>`).join(' ')}
+          <small>${[p.lead ? tr('Lead {nama}', { nama: esc(I.orang(p.lead).pendek) }) : '', u.tenggat ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(u.tenggat)) }) : ''].filter(Boolean).join(' · ')}</small></span>
       </button>`;
   }
   function viewProyekUmum(p) {
@@ -5161,6 +5365,9 @@
       </details>`;
     }).join('');
   }
+  /* Alur dari satu task lama memakai judul task itu; kodenya tidak ditampilkan (2.69.0). */
+  const judulAlur = a => { const x = [...a.langkah, ...a.bebas].find(y => y.t.title === a.judul); return x ? I.judulTask(x.t) : a.judul; };
+
   /* Papan per tahap: kolom = tahap, kartu diseret ke tahap lain (I.pindahTahapUmum). */
   function papanUmum(u, perId) {
     const kolom = bagianUmum(u);
@@ -5189,10 +5396,10 @@
         const t = y.t;
         const a = kolom(y.mulai) + 1, b = kolom(y.akhir) + 2;
         return `<div class="tl-baris">
-          <button type="button" class="tl-label" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(t.title)}">${avatar(t.pic, 'kecil')}<span>${esc(t.title)}</span></button>
+          <button type="button" class="tl-label" data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(I.judulTask(t))}">${avatar(t.pic, 'kecil')}<span>${esc(I.judulTask(t))}</span></button>
           <div class="tl-jalur ${gayaKini ? 'ada-kini' : ''}" ${gayaKini}>
             <button type="button" class="tl-batang tl-${t.status.toLowerCase()} ${I.telat(t, h) ? 'telat' : ''} ${y.mulai < mulai ? 'potong-kiri' : ''} ${y.akhir > akhir ? 'potong-kanan' : ''}" style="grid-column:${a}/${b}"
-              data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(t.title)} · ${esc(fmtTanggalPendek(y.mulai))} → ${esc(fmtTanggalPendek(y.akhir))} · ${esc(tr(t.status))}"><span>${esc(t.title)}</span></button>
+              data-aksi="buka-task" data-id="${esc(t.id)}" title="${esc(I.judulTask(t))} · ${esc(fmtTanggalPendek(y.mulai))} → ${esc(fmtTanggalPendek(y.akhir))} · ${esc(tr(t.status))}"><span>${esc(I.judulTask(t))}</span></button>
           </div>
         </div>`;
       }).join('')}`;
@@ -5210,7 +5417,7 @@
     return alat + `<div class="tl kartu-polos rapat">
         <div class="tl-kepala"><div class="tl-label-kosong"></div>
           <div class="tl-skala"><div class="tl-minggu">${minggu.join('')}</div>
-            <div class="tl-hari">${hari.map(d => { const x = keDate(d); return `<span class="${d === h ? 'kini' : ''} ${x.getDay() % 6 === 0 ? 'libur' : ''}">${HURUF_HARI[x.getDay()]}<b>${x.getDate()}</b></span>`; }).join('')}</div></div>
+            <div class="tl-hari">${hari.map(d => { const x = keDate(d); return `<span class="${d === h ? 'kini' : ''} ${x.getDay() % 6 === 0 || I.liburPada(d) ? 'libur' : ''}" title="${esc((I.liburPada(d) || {}).nama || '')}">${HURUF_HARI[x.getDay()]}<b>${x.getDate()}</b></span>`; }).join('')}</div></div>
         </div>
         ${baris}
       </div>`;
@@ -5224,7 +5431,7 @@
     const isi = [...tinjau.map(t => [t, tr('Menunggu tinjauan Anda')]), ...telat.map(t => [t, tr('Terlambat {n} hari kerja', { n: I.hariTelat(t.due, h) })])];
     if (!isi.length) return '';
     return `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Perlu perhatian Anda')} <span class="lencana">${isi.length}</span></p>
-      <div class="ini-berjalan">${isi.slice(0, 8).map(([t, ket]) => `<button type="button" class="ini-berjalan-baris" data-aksi="buka-task" data-id="${esc(t.id)}"><span>${esc(t.title)}</span><small>${esc(t.id)} · ${nama(t.pic)} · ${esc(ket)}</small></button>`).join('')}</div></section>`;
+      <div class="ini-berjalan">${isi.slice(0, 8).map(([t, ket]) => `<button type="button" class="ini-berjalan-baris" data-aksi="buka-task" data-id="${esc(t.id)}"><span>${esc(I.judulTask(t))}</span><small>${esc(t.id)} · ${nama(t.pic)} · ${esc(ket)}</small></button>`).join('')}</div></section>`;
   }
   /* Ruang diskusi proyek (Komunikasi): tiga pesan terakhir, tempat Manager menanggapi proyek. */
   function kartuDiskusiProyek(p) {
@@ -5243,14 +5450,17 @@
     return `<form data-form="modal" novalidate>
       <h2>${tr('Tambah task')} · ${esc(p.name)}</h2>
       <p class="hint">${staff ? tr('Task ini untuk Anda sendiri dan ditinjau {nama} sebelum selesai.', { nama: esc(I.orang(I.orang(S.me).lead || I.MANAGER).pendek) })
-        : tr('Proyek umum: tanpa sub-stage. Task ditinjau Lead PIC-nya; task Lead ditinjau Manager.')}</p>
+        : tr('Proyek umum: tanpa jenis pekerjaan. Task ditinjau Lead PIC-nya; task Lead ditinjau Manager.')}</p>
       <label class="isian">${tr('Judul task')} <input name="title" required maxlength="200" placeholder="${tr('mis. Saring CV pelamar')}"></label>
       <div class="dua-isian">
         ${(p.tahapUmum || []).length ? `<label class="isian">${tr('Tahap')} <select name="tahapProyek">${opsiHtml([['', tr('— tanpa tahap —')], ...p.tahapUmum.map(x => [x.id, x.nama])], tahap)}</select></label>` : ''}
         <label class="isian">${tr('PIC')} <select name="pic">${pic.map(id => `<option value="${esc(id)}" ${id === S.me ? 'selected' : ''}>${esc(I.orang(id).nama)}${lainTim(id) ? ' · ' + esc(tr('Lead tim {tim}', { tim: I.singkatTim((I.timOrang(id) || {}).kode) })) : ''}</option>`).join('')}</select></label>
       </div>
       <div class="dua-isian">
+        ${isianMulai()}
         <label class="isian">${tr('Tenggat')} <input type="date" name="due"></label>
+      </div>
+      <div class="dua-isian">
         <label class="isian">${tr('Prioritas')} <select name="priority">${opsiHtml(I.PRIORITAS, 'Normal')}</select></label>
       </div>
       <label class="isian">${tr('Output')} <input name="output" maxlength="200" placeholder="${tr('mis. 40 CV tersaring')}"></label>
@@ -5382,41 +5592,41 @@
       // ADDIE berhenti di Evaluation. Siklus baru opsional; kalau semua beres, arsip pilihan utamanya.
       const tuntas = r.semua === r.semuaSelesai;
       const pilihan = (tombol, ket) => `<div class="pilihan-akhir">${tombol}<span>${ket}</span></div>`;
-      gerbang = `<div class="banner hijau">${tr('Siklus {c} selesai: semua langkah sampai E12 · Final approval sudah disetujui.', { c: siklus })}${r.buka ? ' ' + tr('Masih ada {n} task lain yang terbuka.', { n: r.buka }) : ''}</div>
+      gerbang = `<div class="banner hijau">${tr('Siklus {c} selesai: semua pekerjaan dan penutupannya sudah disetujui.', { c: siklus })}${r.buka ? ' ' + tr('Masih ada {n} task lain yang terbuka.', { n: r.buka }) : ''}</div>
         ${iz('proyek.siklus') ? `<div class="daftar-pilihan"><p class="subjudul">${tr('Apa langkah berikutnya?')}</p>
           ${tuntas && iz('proyek.arsip') ? pilihan(`<button type="button" class="tombol utama" data-aksi="arsip-proyek" data-id="${esc(p.id)}" data-nilai="1">${tr('Selesai, arsipkan')}</button>`,
             tr('Proyek tuntas. Pindah ke Arsip; task dan riwayatnya tetap tersimpan, dan bisa diaktifkan lagi.')) : ''}
           ${pilihan(`<button type="button" class="tombol ${tuntas ? '' : 'utama'}" data-aksi="mulai-siklus" data-id="${esc(p.id)}">${tr('Mulai siklus {c}', { c: siklus + 1 })}</button>`,
-            tr('Ulangi ADDIE dari Analysis: untuk memperbaiki temuan evaluasi atau membuat versi berikutnya (mis. paket tahun depan). Task siklus ini tetap tersimpan di "Siklus sebelumnya".'))}
+            tr('Mulai lagi dari awal: untuk memperbaiki temuan evaluasi atau membuat versi berikutnya (mis. paket tahun depan). Task yang sekarang tetap tersimpan di "Siklus sebelumnya".'))}
           ${iz('proyek.keputusan') ? pilihan(`<button type="button" class="tombol" data-aksi="tahan-proyek" data-id="${esc(p.id)}">${tr('Tahan')}</button>`,
             tr('Belum diputuskan sekarang. Proyek keluar dari antrean keputusan sampai dilanjutkan.')) : ''}
         </div>` : `<p class="hint">${tr('Menunggu keputusan Manager: arsipkan proyek ini, atau mulai siklus berikutnya untuk perbaikan.')}</p>`}`;
     } else if (r.keadaan === 'kosong') {
-      gerbang = `<div class="banner kuning">${tr('Belum ada task di siklus {c}. Mulai dari Analysis.', { c: siklus })}</div>
-        <div class="detail-aksi">${tambah('A', 'A1', 'Tambah task A1 · Intake', 'utama')}</div>`;
+      gerbang = `<div class="banner kuning">${tr('Belum ada pekerjaan. Mulai dengan menyusun alurnya di bawah.')}</div>`;
     } else if (r.keadaan === 'sepi') {
-      gerbang = `<div class="banner kuning">${iz('proyek.arsip') ? tr('Semua task siklus ini selesai, tetapi belum ada penutupan resmi. Tutup lewat task E12 · Final approval (direview Manager), atau langsung arsipkan kalau proyek ini memang sudah tuntas. Kalau masih ada pekerjaan, tambahkan task-nya.') : tr('Semua task siklus ini selesai, tetapi belum ada penutupan resmi. Tutup lewat task E12 · Final approval (direview Manager). Kalau masih ada pekerjaan, tambahkan task-nya.')}</div>
-        <div class="detail-aksi">${tambah('E', 'E12', 'Tambah task E12 · Final approval', 'utama')}${arsipkan}</div>`;
+      gerbang = `<div class="banner kuning">${iz('proyek.arsip') ? tr('Semua task selesai, tetapi belum ada penutupan resmi. Tambah penutupan untuk disetujui Manager, atau langsung arsipkan kalau proyek ini memang sudah tuntas. Kalau masih ada pekerjaan, tambahkan task-nya.') : tr('Semua task selesai, tetapi belum ada penutupan resmi. Tambah penutupan untuk disetujui Manager. Kalau masih ada pekerjaan, tambahkan task-nya.')}</div>
+        <div class="detail-aksi">${tambah('E', 'E12', 'Tambah penutupan proyek', 'utama')}${arsipkan}</div>`;
     } else {
       // Kemajuan siklus sebaris (2.33.0); cara kerja proyek ada di tombol ?.
       // Terlambat dan tertahan menurut yang melihat (2.36.0): Manager semua tim, Lead dan staff timnya.
       const sorot = I.sorotProyek(S.data, p, hariIni(), S.me);
-      const teksMaju = tr('{a} dari {b} task siklus ini selesai', { a: r.selesaiSiklus, b: r.totalSiklus });
+      const maju = majuProyek(p);
+      const teksMaju = tr('{a} dari {b} task selesai', { a: maju.selesai, b: maju.total });
       gerbang = `<div class="kemajuan-proyek">
-        <span class="batang" role="img" aria-label="${esc(teksMaju)}"><span style="width:${r.totalSiklus ? Math.round(r.selesaiSiklus / r.totalSiklus * 100) : 0}%"></span></span>
-        <span>${teksMaju}</span>
+        <span class="batang" role="img" aria-label="${esc(teksMaju)}"><span style="width:${maju.persen}%"></span></span>
+        <span><b>${maju.persen}%</b> · ${teksMaju}</span>
         ${sorot.telat ? `<button type="button" class="chip-aksi merah" data-aksi="papan-proyek" data-id="${esc(p.id)}" data-fokus="telat" ${sorot.tim ? `data-lingkup="tim" title="${esc(tr('Task terlambat tim {tim} di proyek ini', { tim: I.singkatTim(sorot.tim) }))}"` : ''}>${tr('{n} terlambat', { n: sorot.telat })}</button>` : ''}
         ${sorot.tertahan ? `<button type="button" class="chip-aksi kuning" data-aksi="papan-proyek" data-id="${esc(p.id)}" data-fokus="tertahan" ${sorot.tim ? `data-lingkup="tim" title="${esc(tr('Task tertahan tim {tim} di proyek ini', { tim: I.singkatTim(sorot.tim) }))}"` : ''}>${tr('{n} tertahan', { n: sorot.tertahan })}</button>` : ''}
-        ${r.tenggat ? `<span class="hint">${tr('tenggat terjauh {tanggal}', { tanggal: esc(fmtTanggal(r.tenggat)) })}</span>` : ''}
         ${tanya('konsep-tahap', tr('cara kerja proyek'))}
       </div>`;
     }
 
-    /* Tab tim (2.19.0): DAE · RAD · LNA · CLO, masing-masing dengan ADDIE-nya sendiri, dan
-       Ringkasan untuk semua tim beserta gerbang Manager. */
-    const fase = I.faseTim(S.data, p, perId, h);
+    /* Susunan tanpa jalur tahap (2.69.0): kepala ringkas, kartu tim yang juga jadi saringan, lalu
+       Pekerjaan (alur) · Semua task · Pembaruan · Info. */
     const tab = tabProyek(p);
-    const urutTahap = I.TAHAP.map(x => x.id);
+    const tim = timSaringProyek(p);
+    const alurP = alurProyek(p);
+    const kerjaTim = ringkasTimProyek(p, kini, perId, h);
     const putaran = I.putaranProyek(S.data, p, perId);
     const peringatan = putaran.length ? `<div class="banner merah">${tr('Ada task yang saling menunggu, jadi tak ada yang bisa mulai: {daftar}.', { daftar: putaran.map(k => esc(k.join(' ↔ '))).join('; ') })}
       ${tr('Lead tim pemiliknya perlu mengubah urutan tunggu salah satunya.')}</div>` : '';
@@ -5425,155 +5635,139 @@
     const pembaruan = I.pembaruanProyek(S.data, p);
     const adaTabPembaruan = pembaruan.length > 0 || (I.bolehPembaruanProyek(S.me) && !p.arsip);
     const belumTanggap = isM ? I.belumDitanggapi(pembaruan.filter(t => I.selesai(t) && I.hariEfektif(t) >= I.tambahHari(h, -29)), susunan().perRuang, S.me).length : 0;
-    const barisTab = `<div class="baris-tab tab-tim"><div class="tab-fokus-daftar" role="group" aria-label="${tr('Tim di proyek ini')}">
-      <button type="button" class="tab-fokus" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="ringkas" aria-pressed="${tab === 'ringkas'}">${tr('Ringkasan')}</button>
-      ${fase.map(f => `<button type="button" class="tab-fokus ${f.telat || f.tertahan ? 'perlu' : ''}" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="${f.kode}" aria-pressed="${tab === f.kode}" title="${esc(I.labelTim(f.kode))}">
-        ${esc(I.singkatTim(f.kode))}<span class="tab-fase">· ${f.fase === 'selesai' ? tr('selesai') : f.fase ? esc(I.namaTahap(f.fase)) : tr('belum ada task')}</span></button>`).join('')}
-      ${adaTabPembaruan ? `<button type="button" class="tab-fokus ${belumTanggap ? 'perlu' : ''}" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="pembaruan" aria-pressed="${tab === 'pembaruan'}" title="${esc(belumTanggap ? tr('{n} pembaruan belum Anda tanggapi', { n: belumTanggap }) : tr('Task rutin yang disambungkan ke proyek ini'))}">
-        ${tr('Pembaruan')}<span class="tab-fase">· ${pembaruan.length}</span></button>` : ''}
-    </div></div>`;
-    const angkaTim = f => (f.total ? [tr('{a}/{b} task selesai', { a: f.selesai, b: f.total }), f.menunggu ? tr('{n} menunggu', { n: f.menunggu }) : '',
-      f.telat ? tr('{n} terlambat', { n: f.telat }) : '', f.tertahan ? tr('{n} tertahan', { n: f.tertahan }) : ''].filter(Boolean).join(' · ') : tr('Belum ada task tim ini di siklus ini.'));
-    const kepalaTim = f => `<div class="kartu-tim-kepala">${chipTim(f.kode)} <strong>${esc(I.TIM[f.kode].nama)}</strong> <small>${tr('Lead')} ${nama(I.TIM[f.kode].lead)}</small></div>`;
+    const utama = kini.filter(t => !t.induk);
+    const tombolTab = (id, label, n = null, perlu = false) => `<button type="button" class="tab-fokus ${perlu ? 'perlu' : ''}" data-aksi="tab-proyek" data-id="${esc(p.id)}" data-tab="${id}" aria-pressed="${tab === id}">${label}${n === null ? '' : `<span class="jumlah">${n}</span>`}</button>`;
+    const barisTab = `<div class="baris-tab tab-tim"><div class="tab-fokus-daftar" role="group" aria-label="${tr('Bagian proyek')}">
+      ${tombolTab('alur', tr('Pekerjaan'))}${tombolTab('semua', tr('Semua task'), utama.length)}
+      ${adaTabPembaruan ? tombolTab('pembaruan', tr('Pembaruan'), pembaruan.length, belumTanggap > 0) : ''}${tombolTab('info', tr('Info proyek'))}
+    </div>${tab === 'alur' ? tombolBuatAlur(p) : ''}</div>`;
+    const kartuTim = kerjaTim.length > 1 && ['alur', 'semua'].includes(tab) ? `<div class="tim-proyek" role="group" aria-label="${tr('Saring menurut tim')}">
+      ${kerjaTim.map(f => `<button type="button" class="tim-kartu ${f.kode === timSayaProyek() ? 'tim-saya' : ''}" data-aksi="tim-proyek" data-id="${esc(p.id)}" data-tim="${f.kode}" aria-pressed="${tim === f.kode}" title="${esc(I.labelTim(f.kode))}">
+        <span class="tim-kartu-atas"><b>${esc(I.singkatTim(f.kode))}</b>${f.telat ? `<span class="tenggat telat">${tr('{n} terlambat', { n: f.telat })}</span>` : ''}<span class="tim-kartu-angka">${f.selesai}/${f.total}</span></span>
+        <span class="batang"><span style="width:${Math.round(f.selesai / f.total * 100)}%"></span></span>
+        <span class="tim-kartu-kini">${f.ket}</span></button>`).join('')}</div>` : '';
 
     let isiTab;
-    if (tab === 'ringkas') {
-      const gerbangTask = I.gerbangProyek(S.data, p, perId).sort(urutTaskProyek);
-      isiTab = `<div class="kartu-tim-daftar">${fase.map(f => `<section class="kartu-polos kartu-tim">${kepalaTim(f)}${jalurTahap(p, '', false, true, f)}<p class="hint">${angkaTim(f)}</p></section>`).join('')}</div>
-        <section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Gerbang Manager')}${tanya('konsep-tahap', tr('ADDIE per tim'))}</p>
-          ${gerbangTask.length ? `<div class="grup">${susunHirarki(gerbangTask).map(x => barisTask(x.t, I.aktif(x.t) ? I.alasanTunggu(x.t, perId) : '', x.anak ? 'anak' : '')).join('')}</div>` : `<p class="hint">${tr('Belum ada task Manager di siklus ini.')}</p>`}
-          <div class="detail-aksi">${tambah('A', 'A1', 'A1 · Intake')}${tambah('A', 'A6', 'A6 · Target')}${r.keadaan !== 'sepi' ? tambah('E', 'E12', 'E12 · Final approval') : ''}</div>
-        </section>`;
+    if (tab === 'alur') {
+      const milikTim = x => !tim || I.timJalur(x.t, perId) === tim;
+      const alur = alurP.alur.filter(a => [...a.langkah, ...a.bebas].some(x => milikTim(x) && (!tim || I.aktif(x.t))));
+      const lepas = alurP.lepas.filter(t => milikTim({ t })).sort(urutTaskProyek);
+      const lepasBuka = lepas.filter(I.aktif), lepasBeres = lepas.filter(I.selesai);
+      const baris = t => barisTask(t, I.aktif(t) ? I.alasanTunggu(t, perId) : '');
+      isiTab = `${tim ? `<div class="alat baris-info"><p class="hint">${tr('Alur yang masih menunggu kerja {tim}', { tim: esc(I.singkatTim(tim)) })}</p><button type="button" class="tautan-kecil" data-aksi="tim-proyek" data-id="${esc(p.id)}" data-tim="">${tr('Tampilkan semua tim')}</button></div>` : ''}
+        ${alur.length ? daftarAlur(alur) : lepas.length ? '' : `<div class="kosong-isi">${tim ? tr('Tidak ada pekerjaan terbuka untuk tim ini.') : tr('Belum ada pekerjaan. Tekan Buat alur untuk menyusun langkahnya, atau elaborasi rancangan paket.')}</div>`}
+        ${lepasBuka.length ? `<section class="samping-tumpuk"><h2 class="rantai-bagian">${alurP.alur.length ? tr('Di luar alur') : tr('Task proyek ini')} <span class="jumlah">${lepasBuka.length}</span></h2><div class="grup">${lepasBuka.map(baris).join('')}</div></section>` : ''}
+        ${lepasBeres.length ? `<details class="tahap-bagian"><summary>${tr('Selesai di luar alur')} <span class="pesan-info">· ${lepasBeres.length}</span></summary><div class="grup">${lepasBeres.map(baris).join('')}</div></details>` : ''}`;
     } else if (tab === 'pembaruan') {
       isiTab = isiPembaruanProyek(p);
+    } else if (tab === 'info') {
+      const gerbangTask = I.gerbangProyek(S.data, p, perId).sort(urutTaskProyek);
+      const keputusan = iz('proyek.keputusan') && !p.arsip
+        ? `<select data-aksi="keputusan" data-id="${esc(p.id)}" aria-label="${tr('Keputusan Manager untuk proyek ini')}">${opsiHtml(I.KEPUTUSAN.map(k => [k, k]), p.decision || 'Build')}</select>` : esc(p.decision || 'Build');
+      const baris = (dt, dd) => `<dt>${dt}</dt><dd>${dd}</dd>`;
+      isiTab = `<div class="info-proyek">
+        <section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Tentang')}</p>
+          <dl class="ini-tentang">${baris(tr('Kode'), esc(p.id))}${baris(tr('Platform'), esc(p.platform))}${baris(tr('Putaran'), `${tr('Siklus {c}', { c: siklus })}`)}
+            ${baris(tr('Keputusan'), keputusan)}${baris(tr('Urutan'), p.ketat ? tr('Ketat: langkah berikutnya menunggu yang sebelumnya') : tr('Fleksibel: boleh mendahului'))}</dl></section>
+        ${kartuPaketProyek(p)}
+        <section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Persetujuan Manager')}</p>
+          <p class="hint">${tr('Permintaan awal, target, dan penutupan proyek.')}</p>
+          ${gerbangTask.length ? `<div class="grup">${susunHirarki(gerbangTask).map(x => barisTask(x.t, I.aktif(x.t) ? I.alasanTunggu(x.t, perId) : '', x.anak ? 'anak' : '')).join('')}</div>` : ''}
+          <div class="detail-aksi">${tambah('A', 'A1', 'Tambah permintaan awal')}${tambah('A', 'A6', 'Tambah target')}${r.keadaan !== 'sepi' ? tambah('E', 'E12', 'Tambah penutupan') : ''}</div></section>
+        ${blokMintaDae(p)}
+        ${kartuAcara('proyek', p.id)}
+        ${(p.history || []).length ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Riwayat proyek')}</p><ul class="riwayat">${p.history.slice(0, 20).map(x => `
+            <li>${teksRiwayat(x)} <small>· ${esc(relatif(x.at))}</small></li>`).join('')}</ul></section>` : ''}
+        ${lama.length ? `<details class="tahap-bagian"><summary>${tr('Siklus sebelumnya')} <span class="pesan-info">· ${tr('{n} task', { n: lama.length })}</span></summary>
+          <div class="grup">${susunHirarki(lama).map(x => barisTask(x.t, '', x.anak ? 'anak' : '')).join('')}</div></details>` : ''}
+      </div>`;
     } else {
-      const f = fase.find(x => x.kode === tab);
-      const milik = kini.filter(t => I.timJalur(t, perId) === tab);
-      const buka = S.tahapBuka && S.tahapBuka.proyek === p.id && S.tahapBuka.tim === tab ? S.tahapBuka.tahap : '';
-      const bolehAtur = I.izin(S.me, 'task.urutanSemua') || I.TIM[tab].lead === S.me;
-      // Task yang hanya menunggu fase timnya yang lebih awal: satu keterangan per bagian, bukan di tiap baris.
-      const tungguFase = t => {
-        if (!I.aktif(t) || t.tertahan) return false;
-        const d = I.tungguBelum(t, perId);
-        return d.length > 0 && d.every(x => x.jenis === 'fase');
-      };
-      const tombolUrut = t => (I.bolehAturTunggu(t, S.me, perId) && I.aktif(t)
-        ? `<button type="button" class="ikon-tombol" data-aksi="atur-tunggu" data-id="${esc(t.id)}" title="${esc(tr('Atur urutan tunggu {id}', { id: t.id }))}" aria-label="${esc(tr('Atur urutan tunggu {id}', { id: t.id }))}">${ikon('timeline', 16)}</button>` : '');
-      /* Pilih banyak untuk dihapus (2.23.0): kotak centang di tiap baris yang boleh dihapus;
-         turunan dari induk yang dipilih ikut tercentang dan terkunci. */
+      /* Semua task: dikelompokkan menurut keadaan, bukan tahap. Task utama saja, ditambah turunan
+         milik sendiri; saat memilih untuk dihapus (2.23.0) turunannya ikut tampil. */
+      const milik = kini.filter(t => !tim || I.timJalur(t, perId) === tim);
       const bisaHapus = milik.filter(t => I.bolehHapusTask(t, S.me, perId));
-      const pt = S.pilihTask && S.pilihTask.proyek === p.id && S.pilihTask.tab === tab ? S.pilihTask : null;
+      const pt = S.pilihTask && S.pilihTask.proyek === p.id && S.pilihTask.tab === tim ? S.pilihTask : null;
       const terpilih = new Set(pt ? pt.ids : []);
       const ikutInduk = t => !!t.induk && terpilih.has(t.induk);
-      const barisPilih = (t, alasan, anak) => {
+      const tombolUrut = t => (I.bolehAturTunggu(t, S.me, perId) && I.aktif(t)
+        ? `<button type="button" class="ikon-tombol" data-aksi="atur-tunggu" data-id="${esc(t.id)}" title="${esc(tr('Atur urutan tunggu {id}', { id: t.id }))}" aria-label="${esc(tr('Atur urutan tunggu {id}', { id: t.id }))}">${ikon('timeline', 16)}</button>` : '');
+      const barisPilih = (t, anak) => {
         const boleh = bisaHapus.includes(t);
         const ikut = ikutInduk(t);
         const cek = terpilih.has(t.id) || ikut;
         const ket = ikut ? tr('Ikut terhapus bersama induknya') : boleh ? tr('Pilih {id} untuk dihapus', { id: t.id }) : tr('Anda tak boleh menghapus task ini');
-        return `<div class="baris-pilih ${cek ? 'terpilih' : ''}"><input type="checkbox" class="centang-hapus" data-id="${esc(t.id)}" ${cek ? 'checked' : ''} ${boleh && !ikut ? '' : 'disabled'} title="${esc(ket)}" aria-label="${esc(ket)}: ${esc(t.title)}">${barisTask(t, alasan, anak ? 'anak' : '', boleh && !ikut ? 'centang-task' : 'buka-task')}</div>`;
+        return `<div class="baris-pilih ${cek ? 'terpilih' : ''}"><input type="checkbox" class="centang-hapus" data-id="${esc(t.id)}" ${cek ? 'checked' : ''} ${boleh && !ikut ? '' : 'disabled'} title="${esc(ket)}" aria-label="${esc(ket)}: ${esc(I.judulTask(t))}">${barisTask(t, '', anak ? 'anak' : '', boleh && !ikut ? 'centang-task' : 'buka-task')}</div>`;
       };
-      const bagianDaftar = urutTahap.map(st => {
-        const isi = milik.filter(t => t.stage === st).sort(urutTaskProyek);
-        // Fase tanpa task dan tanpa sub-stage milik tim ini (mis. Analysis LNA) tak ditampilkan.
-        if (!isi.length && st !== buka && !I.SUB_TAHAP.some(s => s.tahap === st && s.tim === tab && s.aktif !== false)) return '';
-        // Fase kosong lain dirapatkan jadi satu baris (2.33.0).
-        if (!isi.length && st !== buka) return { kosong: st };
-        const aktif = isi.filter(I.aktif).length;
-        const tunggu = isi.filter(tungguFase).flatMap(t => I.depsBelum(t, perId));
-        const tahapTunggu = urutTahap.find(s => tunggu.some(d => d.stage === s));
-        const baris = susunHirarki(isi).map(x => {
-          const alasan = !I.aktif(x.t) || tungguFase(x.t) ? '' : I.alasanTunggu(x.t, perId);
-          if (pt) return barisPilih(x.t, alasan, x.anak);
-          const row = barisTask(x.t, alasan, x.anak ? 'anak' : '');
-          const urut = (x.anak ? '' : tombolUrut(x.t)) + (I.bolehUbahTask(x.t, S.me) ? tombolUbahTask(x.t) : '');
-          return urut ? `<div class="baris-aksi">${row}${urut}</div>` : row;
-        }).join('');
-        const bolehFase = pt ? isi.filter(t => bisaHapus.includes(t) && !ikutInduk(t)) : [];
-        const semuaFase = bolehFase.length > 0 && bolehFase.every(t => terpilih.has(t.id));
-        const pilihFase = bolehFase.length ? `<button type="button" class="tautan-kecil pilih-fase" data-aksi="pilih-fase" data-tahap="${st}" data-nilai="${semuaFase ? '' : '1'}">${semuaFase ? tr('Batalkan pilihan di {tahap}', { tahap: esc(I.namaTahap(st)) }) : tr('Pilih semua di {tahap} ({n})', { tahap: esc(I.namaTahap(st)), n: bolehFase.length })}</button>` : '';
-        return `<details class="tahap-bagian" id="tahap-${tab}-${st}" ${st === f.fase || st === buka ? 'open' : ''}>
-          <summary><span class="huruf-tahap">${st}</span> ${esc(I.namaTahap(st))} <span class="pesan-info">· ${isi.length ? (aktif ? tr('{n} task, {a} aktif', { n: isi.length, a: aktif }) : tr('{n} task, selesai', { n: isi.length })) : tr('kosong')}</span>${st === f.fase ? ` <span class="pill st-dikerjakan">${tr('Fase sekarang')}</span>` : ''}</summary>
-          <div class="grup">${tahapTunggu ? `<p class="hint tunggu-tahap">${tr('Menunggu fase {tahap} {tim} selesai. Task di fase ini dikerjakan bersamaan setelahnya.', { tahap: esc(I.namaTahap(tahapTunggu)), tim: esc(I.singkatTim(tab)) })}</p>` : ''}
-            ${pilihFase}
-            ${baris || `<p class="hint">${tr('Belum ada task {tim} di {tahap}.', { tim: esc(I.singkatTim(tab)), tahap: esc(I.namaTahap(st)) })}</p>`}
-            ${pt ? '' : tambah(st, '', tr('Tambah task di {tahap}', { tahap: I.namaTahap(st) }), 'kecil', tab)}
-          </div>
-        </details>`;
-      }).filter(x => x !== '');
-      const tambahMini = st => (!pt && bolehTambah && adaKode(st, '', tab)
-        ? `<button type="button" class="tautan-kecil" data-aksi="tambah-task" data-proyek="${esc(p.id)}" data-tahap="${st}" data-tim="${tab}">${tr('+ Tambah')}</button>` : '');
-      let bagian = '';
-      for (let i = 0; i < bagianDaftar.length; i++) {
-        if (typeof bagianDaftar[i] === 'string') { bagian += bagianDaftar[i]; continue; }
-        const run = [bagianDaftar[i]];
-        while (i + 1 < bagianDaftar.length && typeof bagianDaftar[i + 1] !== 'string') run.push(bagianDaftar[++i]);
-        bagian += `<div class="tahap-kosong">${run.map(k => `<span class="tahap-kosong-isi"><span class="huruf-tahap">${k.kosong}</span> ${esc(I.namaTahap(k.kosong))} <span class="pesan-info">· ${tr('kosong')}</span>${tambahMini(k.kosong)}</span>`).join('')}</div>`;
-      }
+      const barisSatu = x => {
+        if (pt) return barisPilih(x.t, x.anak);
+        const row = barisTask(x.t, I.aktif(x.t) ? I.alasanTunggu(x.t, perId) : '', x.anak ? 'anak' : '');
+        const alat = (x.anak ? '' : tombolUrut(x.t)) + (I.bolehUbahTask(x.t, S.me) ? tombolUbahTask(x.t) : '');
+        return alat ? `<div class="baris-aksi">${row}${alat}</div>` : row;
+      };
+      const akar = t => (t.induk && perId.get(t.induk)) || t;
+      const kelompok = [[tr('Menunggu tinjauan'), t => t.status === 'Ditinjau', true], [tr('Dikerjakan'), t => t.status === 'Dikerjakan', true],
+        [tr('Belum mulai'), t => t.status === 'Antre', true], [tr('Selesai'), I.selesai, false]].map(([judul, cocok, buka]) => {
+        const isi = milik.filter(t => cocok(akar(t)) && (pt || !t.induk || t.pic === S.me)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || urutTaskProyek(a, b));
+        return isi.length ? `<details class="tahap-bagian" id="kel-${esc(p.id)}-${esc(judul)}" ${buka || pt ? 'open' : ''}><summary>${judul} <span class="pesan-info">· ${isi.filter(t => !t.induk).length || isi.length}</span></summary><div class="grup">${susunHirarki(isi).map(barisSatu).join('')}</div></details>` : '';
+      }).join('');
       let bilah = '';
       if (pt) {
-        const r = I.ringkasHapusTask(S.data, pt.ids);
+        const rp = I.ringkasHapusTask(S.data, pt.ids);
         const semua = bisaHapus.every(t => terpilih.has(t.id) || ikutInduk(t));
-        bilah = `<div class="bilah-pilih" role="region" aria-label="${esc(tr('Pilih task {tim} untuk dihapus', { tim: I.singkatTim(tab) }))}">
-          <span class="bilah-pilih-angka" aria-live="polite">${r.tasks.length ? tr('<strong>{n}</strong> task dipilih', { n: r.dipilih }) + (r.turunan ? ' ' + tr('+ {n} turunan', { n: r.turunan }) : '') : tr('Centang task yang akan dihapus')}</span>
+        bilah = `<div class="bilah-pilih" role="region" aria-label="${esc(tr('Pilih task untuk dihapus'))}">
+          <span class="bilah-pilih-angka" aria-live="polite">${rp.tasks.length ? tr('<strong>{n}</strong> task dipilih', { n: rp.dipilih }) + (rp.turunan ? ' ' + tr('+ {n} turunan', { n: rp.turunan }) : '') : tr('Centang task yang akan dihapus')}</span>
           <span class="bilah-pilih-tombol">
             <button type="button" class="tombol kecil" data-aksi="pilih-semua-task" data-nilai="${semua ? '' : '1'}">${semua ? tr('Kosongkan') : tr('Pilih semua ({n})', { n: bisaHapus.length })}</button>
             <button type="button" class="tombol kecil" data-aksi="pilih-task-batal">${tr('Batal')}</button>
-            <button type="button" class="tombol kecil bahaya" data-aksi="hapus-task-pilihan" ${r.tasks.length ? '' : 'disabled'}>${ikon('hapus', 16)} ${r.tasks.length ? tr('Hapus {n} task', { n: r.tasks.length }) : tr('Hapus task')}</button>
-          </span>
-        </div>`;
+            <button type="button" class="tombol kecil bahaya" data-aksi="hapus-task-pilihan" ${rp.tasks.length ? '' : 'disabled'}>${ikon('hapus', 16)} ${rp.tasks.length ? tr('Hapus {n} task', { n: rp.tasks.length }) : tr('Hapus task')}</button>
+          </span></div>`;
       }
-      const menuTim = bisaHapus.length && !pt ? menuLagi(tr('Aksi tim {tim}', { tim: I.singkatTim(tab) }),
-        `<button type="button" data-aksi="pilih-task-mulai" data-id="${esc(p.id)}" data-tab="${tab}">${ikon('centangKotak', 16)}<span>${tr('Pilih task untuk dihapus')}</span></button>`) : '';
-      isiTab = `<section class="kartu-polos kartu-tim"><div class="kartu-tim-baris">${kepalaTim(f)}<span class="kartu-tim-alat">${tanya('konsep-tahap', tr('urutan tunggu'))}${menuTim}</span></div>
-          ${jalurTahap(p, '', false, true, f)}<p class="hint">${angkaTim(f)}</p>
-          ${bolehAtur ? '' : `<p class="hint">${tr('Urutan tim ini diatur {nama} sebagai Lead.', { nama: nama(I.TIM[tab].lead) })}</p>`}</section>
-        ${bilah}
-        ${bagian}`;
+      isiTab = `<div class="alat baris-info">${tim ? `<p class="hint">${tr('Task tim {tim}', { tim: esc(I.singkatTim(tim)) })}</p><button type="button" class="tautan-kecil" data-aksi="tim-proyek" data-id="${esc(p.id)}" data-tim="">${tr('Tampilkan semua tim')}</button>` : ''}
+          <span class="alat alur-alat">${bisaHapus.length && !pt ? `<button type="button" class="tombol kecil" data-aksi="pilih-task-mulai" data-id="${esc(p.id)}" data-tab="${tim}">${ikon('centangKotak', 16)} ${tr('Pilih untuk dihapus')}</button>` : ''}
+          ${bolehTambah && !pt ? `<button type="button" class="tombol kecil utama" data-aksi="tambah-task" data-proyek="${esc(p.id)}" ${tim ? `data-tim="${tim}"` : ''}>${ikon('tambah', 16)} ${tr('Tambah task')}</button>` : ''}</span></div>
+        ${bilah}${kelompok || `<div class="kosong-isi">${tr('Belum ada task.')}</div>`}`;
     }
-    const bagianLama = lama.length ? `<details class="tahap-bagian"><summary>${tr('Siklus sebelumnya')} <span class="pesan-info">· ${tr('{n} task', { n: lama.length })}</span></summary>
-      <div class="grup">${susunHirarki(lama).map(x => barisTask(x.t, '', x.anak ? 'anak' : '')).join('')}</div></details>` : '';
-    // Ubah, duplikat, dan hapus jarang dipakai: di menu ⋯ (2.33.0).
+    // Yang jarang dipakai di menu ⋯ (2.33.0).
     const menuProyek = [
+      `<button type="button" data-aksi="papan-proyek" data-id="${esc(p.id)}">${ikon('tugas', 16)}<span>${tr('Lihat di Task')}</span></button>`,
+      `<button type="button" data-aksi="salin-tautan" data-alamat="#/proyek/${esc(p.id)}">${ikon('tautan', 16)}<span>${tr('Salin tautan')}</span></button>`,
       iz('proyek.ubah') ? `<button type="button" data-aksi="ubah-proyek" data-id="${esc(p.id)}">${ikon('sunting', 16)}<span>${tr('Ubah proyek')}</span></button>` : '',
       iz('proyek.buat') ? `<button type="button" data-aksi="duplikat-proyek" data-id="${esc(p.id)}">${ikon('salin', 16)}<span>${tr('Duplikat proyek')}</span></button>` : '',
-      iz('proyek.urutan') && !p.arsip ? `<button type="button" data-aksi="urutan-proyek" data-id="${esc(p.id)}" data-nilai="${p.ketat ? '' : '1'}">${ikon('timeline', 16)}<span>${p.ketat ? tr('Longgarkan urutan ADDIE') : tr('Ketatkan urutan ADDIE')}</span></button>` : '',
+      iz('proyek.urutan') && !p.arsip ? `<button type="button" data-aksi="urutan-proyek" data-id="${esc(p.id)}" data-nilai="${p.ketat ? '' : '1'}">${ikon('timeline', 16)}<span>${p.ketat ? tr('Longgarkan urutan') : tr('Ketatkan urutan')}</span></button>` : '',
+      iz('proyek.arsip') && !p.arsip && !r.siapMaju && r.keadaan !== 'sepi' && r.semua && r.semua === r.semuaSelesai ? `<button type="button" data-aksi="arsip-proyek" data-id="${esc(p.id)}" data-nilai="1">${ikon('kotak', 16)}<span>${tr('Arsipkan proyek')}</span></button>` : '',
       iz('proyek.hapus') ? `<button type="button" class="bahaya" data-aksi="hapus-proyek" data-id="${esc(p.id)}">${ikon('hapus', 16)}<span>${tr('Hapus proyek')}</span></button>` : '',
     ].join('');
-    const keputusan = iz('proyek.keputusan') && !p.arsip
-      ? `<label class="label-kecil keputusan">${tr('Keputusan')} <select data-aksi="keputusan" data-id="${esc(p.id)}">${opsiHtml(I.KEPUTUSAN.map(k => [k, k]), p.decision || 'Build')}</select></label>`
-      : `<span class="pill kd-kosong" title="${tr('Keputusan Manager untuk proyek ini')}">${esc(p.decision || 'Build')}</span>`;
+    const paketP = I.paketProyek(S.data, p);
 
-    return `<div class="baris-kembali"><button type="button" class="kembali" data-aksi="tutup-proyek">${ikon('kiri', 18)} ${tr('Semua proyek')}</button>
-        <button type="button" class="tombol kecil" data-aksi="salin-tautan" data-alamat="#/proyek/${esc(p.id)}">${ikon('tautan', 16)} ${tr('Salin tautan')}</button></div>
-      <div class="dua-kolom" style="margin-top:8px">
-        <div class="kolom-utama">
-          <div class="kepala-proyek kartu-polos">
-            <div><p class="detail-asal">${esc(p.platform)} · ${tr('Siklus {c}', { c: siklus })} · ${esc(p.id)}
-                · <span title="${esc(p.ketat ? tr('Fase sebelumnya dan gerbang Manager menahan task berikutnya.') : tr('Fase sebelumnya dan gerbang Manager hanya pengingat; task berikutnya boleh mendahului.'))}">${p.ketat ? tr('Urutan ADDIE ketat') : tr('Urutan ADDIE fleksibel')}</span></p>
+    return `<div class="baris-kembali"><button type="button" class="kembali" data-aksi="tutup-proyek">${ikon('kiri', 18)} ${tr('Semua proyek')}</button></div>
+      <div class="kolom-utama proyek-detail">
+        <div class="kepala-proyek kartu-polos">
+          <div class="kepala-proyek-atas"><div>
               <h1 class="judul-besar">${esc(p.name)}</h1>
-              <p class="baris-tim" style="margin-top:6px">${tr('Tim:')} ${timHtml(p)}</p>
-              ${p.goal ? `<p class="teks-panjang" style="margin-top:8px">${teksBertaut(p.goal)}</p>` : ''}</div>
-            ${gerbang}
-            <div class="detail-aksi"><button type="button" class="tombol kecil" data-aksi="papan-proyek" data-id="${esc(p.id)}">${ikon('tugas', 16)} ${tr('Lihat di Task')}</button>
-              ${tombolMintaDae(p)}
-              ${keputusan}
-              ${iz('proyek.arsip') && !p.arsip && !r.siapMaju && r.keadaan !== 'sepi' && r.semua && r.semua === r.semuaSelesai ? `<button type="button" class="tombol kecil" data-aksi="arsip-proyek" data-id="${esc(p.id)}" data-nilai="1">${tr('Arsipkan proyek')}</button>` : ''}
-              ${menuProyek ? menuLagi(tr('Aksi lain proyek ini'), menuProyek) : ''}</div>
-          </div>
-          ${perhatianProyek(p, kini, perId, h)}
-          ${peringatan}
-          ${barisTab}
-          ${isiTab}
-          ${bagianLama}
+              <p class="detail-asal">${[...paketP.map(pk => `<button type="button" class="tautan-kecil" data-aksi="paket-buka" data-id="${esc(pk.id)}">${tr('Paket {nama}', { nama: esc(judulPaket(pk)) })}</button>`), esc(p.platform), siklus > 1 ? tr('Siklus {c}', { c: siklus }) : '', r.tenggat ? tr('tenggat {tanggal}', { tanggal: esc(fmtTanggal(r.tenggat)) }) : ''].filter(Boolean).join(' · ')}</p></div>
+            <div class="kepala-proyek-alat">${tombolMintaDae(p)}${menuLagi(tr('Aksi lain proyek ini'), menuProyek)}</div></div>
+          ${p.goal && !paketP.length ? `<p class="teks-panjang">${teksBertaut(p.goal)}</p>` : ''}
+          ${gerbang}
         </div>
-        <div class="samping-tumpuk kolom-sisi">
-          ${kartuPaketProyek(p)}
-          ${blokMintaDae(p)}
-          ${kartuAcara('proyek', p.id)}
-          ${(p.history || []).length ? `<section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Riwayat tahap proyek')}</p><ul class="riwayat">${p.history.slice(0, 20).map(x => `
-            <li>${teksRiwayat(x)} <small>· ${esc(relatif(x.at))}</small></li>`).join('')}</ul></section>` : ''}
-        </div>
+        ${peringatan}
+        ${tab === 'alur' ? perhatianProyek(p, kini, perId, h) : ''}
+        ${barisTab}
+        ${kartuTim}
+        ${isiTab}
       </div>`;
+  }
+  /* Satu tim di proyek: task utamanya, dan apa yang sedang ia kerjakan atau tunggu sekarang. */
+  function ringkasTimProyek(p, kini, perId, h) {
+    return I.TIM_PROYEK.map(kode => {
+      const semua = kini.filter(t => I.timJalur(t, perId) === kode);
+      const utama = semua.filter(t => !t.induk);
+      const buka = utama.filter(I.aktif);
+      const jalan = buka.filter(t => t.status !== 'Antre');
+      const siap = buka.filter(t => t.status === 'Antre' && !I.tungguBelum(t, perId).length);
+      const sebut = xs => { const n = new Map(); xs.forEach(t => n.set(namaLangkah(t), (n.get(namaLangkah(t)) || 0) + 1)); const [[nm, k]] = [...n].sort((a, b) => b[1] - a[1]); return esc(nm) + (k > 1 ? ` ×${k}` : '') + (n.size > 1 ? ` +${n.size - 1}` : ''); };
+      const ket = !buka.length ? tr('Semua selesai') : jalan.length ? tr('Sekarang: {siapa}', { siapa: sebut(jalan) }) : siap.length ? tr('Siap dimulai: {apa}', { apa: sebut(siap) }) : esc(tungguSingkat(buka[0], perId));
+      return { kode, total: utama.length, selesai: utama.length - buka.length, ket, telat: semua.filter(t => I.aktif(t) && I.telat(t, h) && !t.tertahan).length };
+    }).filter(f => f.total);
   }
 
   /* ---------- Permintaan ke tim DAE (2.46.0, permintaan user) ----------
@@ -5808,7 +6002,7 @@
     const pic = anggota.includes(m.usulan) ? m.usulan : S.me;
     const sub = daftar => daftar.map(s => [s.kode, `${s.kode} · ${s.nama}`]);
     const tempat = umum ? ((p.tahapUmum || []).length ? `<label class="isian">${tr('Tahap (opsional)')} <select name="tahapProyek">${opsiHtml([['', tr('— tanpa tahap —')], ...p.tahapUmum.map(x => [x.id, x.nama])], '')}</select></label>` : '')
-      : p ? `<label class="isian">${tr('Sub-stage')} <select name="sub" required>${opsiHtml([['', tr('— pilih sub-stage —')], ...sub(I.subTerimaMinta(m))], '')}</select></label>`
+      : p ? `<label class="isian">${tr('Jenis pekerjaan')} <select name="sub" required>${opsiHtml([['', tr('— pilih jenis pekerjaan —')], ...sub(I.subTerimaMinta(m))], '')}</select></label>`
         : `<label class="isian">${tr('Jenis rutin (opsional)')} <select name="sub">${opsiHtml([['', tr('— tanpa jenis —')], ...sub(I.jenisTerimaMinta())], '')}</select></label>`;
     return `<form class="minta-terima" data-form="minta-tim-terima" data-id="${esc(m.id)}" data-oleh="${esc(S.me)}" novalidate>
       <p class="subjudul">${tr('Terima permintaan')}</p>
@@ -6421,10 +6615,8 @@
           <small>${esc(y.id)} · ${chipTim(y.tim)} · ${tr('PIC {nama}', { nama: nama(y.pic) })}${anak.length ? ' · ' + tr('{n} subinisiatif', { n: anak.length }) : ''}</small>
           ${tautanIniHtml(y)}
           ${r.telat ? `<small class="teks-merah">${tr('{n} terlambat', { n: r.telat })}</small>` : ''}
-          ${penandaBaruIni(r.tasks)}
-          ${belumSaya(r) ? `<span class="ini-belum">${tr('{n} pembaruan belum Anda tanggapi', { n: belumSaya(r) })}</span>` : ''}
-          ${penandaMintaIni(y)}</div>
-        <div class="ini-pohon-angka"><span>${tr('{n}/{total} task selesai', { n: r.beres.length, total: r.tasks.length })}</span><progress max="${r.tasks.length || 1}" value="${r.beres.length}" aria-label="${esc(tr('Progres {nama}', { nama: y.nama }))}"></progress></div>${pillInisiatif(y.status)}</div>`;
+          <span class="ini-tanda">${penandaBaruIni(r.tasks)}${belumSaya(r) ? `<span class="ini-belum">${tr('{n} pembaruan belum Anda tanggapi', { n: belumSaya(r) })}</span>` : ''}${I.mintaDaeTerbuka(S.data, y) ? penandaMintaIni(y) : ''}</span></div>
+        <div class="ini-pohon-angka"><span>${r.tasks.length ? tr('{n}/{total} task selesai', { n: r.beres.length, total: r.tasks.length }) : tr('Belum ada task')}</span><progress ${r.tasks.length ? '' : 'hidden'} max="${r.tasks.length || 1}" value="${r.beres.length}" aria-label="${esc(tr('Progres {nama}', { nama: y.nama }))}"></progress></div>${pillInisiatif(y.status)}</div>`;
     };
     return `<div class="judul-halaman"><div><h1>${tr('Pengembangan')}</h1>
         <p>${tr('Kelola Generator Soal, Pengumpulan Data, dan Aplikasi Internal dalam inisiatif dan subinisiatif.')}</p></div>
@@ -6596,7 +6788,7 @@
     const boleh = I.bolehPembaruanProyek(S.me) && !p.arsip && I.bolehBuatTask(S.me);
     return `<section class="kartu-polos kartu-tim">
         <div class="kartu-tim-baris"><div><p class="subjudul">${tr('Pembaruan proyek')}</p>
-          <p class="hint">${tr('Task rutin yang disambungkan ke proyek ini: tanpa tinjauan, dan tak menggeser fase, progres, atau E12. Hasil kerja, ceklis, dan diskusinya seperti task lain; Manager menanggapi di sini.')}</p></div>
+          <p class="hint">${tr('Task rutin yang disambungkan ke proyek ini: tanpa tinjauan dan tak mengubah progres. Hasil kerja, ceklis, dan diskusinya seperti task lain; Manager menanggapi di sini.')}</p></div>
           ${boleh ? `<button type="button" class="tombol utama" data-aksi="proyek-pembaruan" data-id="${esc(p.id)}">${ikon('tambah', 16)} ${tr('Tambah pembaruan')}</button>` : ''}</div>
         <p class="hint">${tr('{a} terbuka · {b} telat · {c} selesai 30 hari', { a: r.buka.length, b: r.telat, c: r.selesai30 })}</p>
         ${r.buka.length ? `<p class="label-kecil">${tr('Sedang berjalan')}</p><div class="ini-berjalan">${r.buka.map(t => `<button type="button" class="ini-berjalan-baris" data-aksi="buka-task" data-id="${esc(t.id)}"><span>${esc(I.judulPembaruan(t, x))}</span><small>${esc(t.id)} · ${nama(t.pic)} · ${esc(tr(t.status))}${t.due ? ' · ' + esc(fmtTanggal(t.due)) : ''}</small></button>`).join('')}</div>` : ''}
@@ -6680,7 +6872,7 @@
       <div class="pindah-pilihan"><label class="cek"><input type="checkbox" data-pindah-semua> ${tr('Pilih hasil pencarian')}</label><button type="button" class="tombol kecil" data-aksi="pindah-kosongkan">${tr('Kosongkan')}</button></div>
       <div class="pindah-daftar">${tasks.map(t => `<label class="pindah-baris" data-pindah-baris data-cari="${esc((t.id + ' ' + t.title + ' ' + namaJalurIni(t.inisiatif)).toLocaleLowerCase())}">
         <input type="checkbox" name="tasks" value="${esc(t.id)}" data-asal="${esc(t.inisiatif)}" ${dipilih.includes(t.id) ? 'checked' : ''}>
-        <span><strong>${esc(t.title)}</strong><small>${esc(t.id)} · ${esc(tr(t.status))} · ${nama(t.pic)}</small><small>${esc(namaJalurIni(t.inisiatif))}</small></span></label>`).join('')}
+        <span><strong>${esc(I.judulTask(t))}</strong><small>${esc(t.id)} · ${esc(tr(t.status))} · ${nama(t.pic)}</small><small>${esc(namaJalurIni(t.inisiatif))}</small></span></label>`).join('')}
         <p class="hint" data-pindah-kosong hidden>${tr('Tidak ada pembaruan yang cocok.')}</p></div>
       <p class="hint" data-pindah-ringkas role="status" aria-live="polite"></p>
       <p class="hint">${tr('Maksimal 200 pembaruan sekali pindah. Pilihan tetap tersimpan saat pencarian berubah.')}</p>
@@ -7060,7 +7252,7 @@
           </section>
           <section class="kartu-polos samping-tumpuk"><p class="subjudul">${tr('Proyek pengisi')}</p>
             ${proyek.map(x => { const rp = I.ringkasProyek(S.data, x, hariIni(), perIdKini()); return `<button type="button" class="baris-proyek ringkas" data-aksi="buka-proyek" data-id="${esc(x.id)}">
-              <span class="baris-proyek-nama"><strong>${esc(x.name)}</strong><small>${esc(x.id)} · ${tr('tahap {tahap}', { tahap: esc(I.namaTahap(x.stage)) })}${rp.total ? ' · ' + tr('{a}/{b} task', { a: rp.selesai, b: rp.total }) : ''}</small>
+              <span class="baris-proyek-nama"><strong>${esc(x.name)}</strong><small>${esc(x.id)}${(m => (m.total ? ' · ' + tr('{a}/{b} task', { a: m.selesai, b: m.total }) : ''))(majuProyek(x))}</small>
               <span class="baris-tim">${timHtml(x)}</span></span>${chipKeadaan(rp.keadaan)}</button>`; }).join('')
               || `<p class="hint">${tr('Belum ada proyek.')}${bolehElaborasi() && r.terbuka ? ' ' + tr('Tekan "Elaborasi jadi proyek" untuk membuatnya.') : ''}</p>`}
           </section>
@@ -7355,7 +7547,7 @@
     const { jenis, id } = I.bacaRuang(ruang);
     if (jenis === 'task') {
       const t = perIdKini().get(id);
-      if (t) return t.title;
+      if (t) return data ? t.title : I.judulTask(t);
       const m = (susunan().perRuang.get(ruang) || []).find(x => x.judul);
       return m ? m.judul : id;
     }
@@ -7515,7 +7707,7 @@
   }
   function itemUtas(x) {
     const m = x.terakhir;
-    const tanda = x.jenis === 'task' ? (x.t ? chipJalur(x.t) : '<span class="chip-rutin">Task</span>') : ikon(x.jenis === 'proyek' ? 'lapis' : 'orang', 16);
+    const tanda = x.jenis === 'task' ? ikon('tugas', 16) : ikon(x.jenis === 'proyek' ? 'lapis' : 'orang', 16);
     const siapa = m ? (m.oleh === S.me ? tr('Anda') : esc(I.orang(m.oleh).pendek)) + (m.ai ? ' (AI)' : '') : '';
     const cuplik = m ? `<b>${siapa}:</b> ${m.dihapus ? `<i>${tr('pesan dihapus')}</i>` : esc(potong(teksPolos(m.teks), 90))}` : `<i>${tr('Belum ada pesan. Mulai diskusi.')}</i>`;
     const bendera = (x.tanya ? `<span class="km-tanda tanya" title="${tr('Menunggu jawaban Anda')}">${ikon('tanya', 13)}</span>` : '')
@@ -7526,7 +7718,7 @@
     return `<button type="button" class="km-utas-item ${S.kom.pilih === x.ruang ? 'dipilih' : ''} ${x.baru ? 'baru' : ''}" data-aksi="kom-buka" data-ruang="${esc(x.ruang)}">
         <span class="km-utas-ikon ${x.jenis}">${tanda}</span>
         <span class="km-utas-isi">
-          <span class="km-utas-atas"><strong>${esc(x.jenis === 'tim' ? judulRuang(x.ruang) : x.judul)}</strong>${m ? `<small>${esc(waktuPendek(m.at))}</small>` : ''}</span>
+          <span class="km-utas-atas"><strong>${esc(x.jenis === 'tim' ? judulRuang(x.ruang) : x.t ? I.judulTask(x.t) : x.judul)}</strong>${m ? `<small>${esc(waktuPendek(m.at))}</small>` : ''}</span>
           <span class="km-utas-sub">${sub}</span>
           <span class="km-utas-pesan">${bendera}<span>${cuplik}</span></span>
         </span>
@@ -7570,7 +7762,7 @@
         else isi += ' ' + tr('Lead atau Manager bisa memulihkannya sebagai task rutin.');
       }
       return `${kembali}<div class="km-kepala-isi"><p class="detail-asal">${x.status === 'ada' ? tr('Task terhapus') : tr('Task')} · ${esc(id)}</p>
-          <h2>${esc(x.status === 'ada' ? x.task.title : judulRuang(ruang))}</h2>
+          <h2>${esc(x.status === 'ada' ? I.judulTask(x.task) : judulRuang(ruang))}</h2>
           <p class="hint">${isi}</p>${tombol ? `<div class="km-kepala-tombol">${tombol}</div>` : ''}</div>`;
     }
     if (jenis === 'task') {
@@ -7587,7 +7779,7 @@
       const orangnya = tinjau && tinjau !== t.pic ? tr('PIC {pic} → peninjau {peninjau}', { pic: nama(t.pic), peninjau: nama(tinjau) }) : tr('PIC {pic}', { pic: nama(t.pic) });
       return `${kembali}<div class="km-kepala-isi">
           <p class="detail-asal">${esc(asal(t))} · ${esc(t.id)}</p>
-          <h2>${esc(t.title)}</h2>
+          <h2>${esc(I.judulTask(t))}</h2>
           <div class="detail-chip">${chipJalur(t)}${sub ? `<span class="km-sub-nama">${esc(sub.nama)}</span>` : ''} ${pillStatus(t.status)} ${chipLabel(t)} <span class="hint">${orangnya}</span> ${chipTenggat(t)}</div>
           ${tombol ? `<div class="km-aksi">${tombol}</div>` : ''}
         </div>
@@ -11034,9 +11226,9 @@
      aturannya (apa yang sah) di Inti. Yang sudah dipakai data tak dihapus, hanya dinonaktifkan:
      tak ditawarkan lagi, tapi data lamanya tetap terbaca. */
 
-  const TAB_MASTER = [['substage', 'Sub-stage', 'lapis'], ['kategori', 'Kategori paket', 'kotak'], ['pilihan', 'Platform & satuan', 'daftar'],
+  const TAB_MASTER = [['substage', 'Jenis pekerjaan', 'lapis'], ['kategori', 'Kategori paket', 'kotak'], ['pilihan', 'Platform & satuan', 'daftar'],
     ['label', 'Label & bobot', 'sunting'], ['pin', 'PIN profil', 'gembok']];
-  const NAMA_MASTER = { substage: 'Sub-stage', kategori: 'Kategori paket', platform: 'Platform', satuan: 'Satuan', prioritas: 'Prioritas', capaian: 'Capaian', tim: 'Nama tim' };
+  const NAMA_MASTER = { substage: 'Jenis pekerjaan', kategori: 'Kategori paket', platform: 'Platform', satuan: 'Satuan', prioritas: 'Prioritas', capaian: 'Capaian', tim: 'Nama tim' };
   const managerBerpin = () => I.ORANG.some(o => o.peran === 'manager' && S.berpin.has(o.id));
   const awalanKode = tahap => (tahap === 'V' ? 'DV' : tahap);
   /* PIN profil hanya untuk mode Dev; Manager (juga "Lihat sebagai" Manager) tak melihatnya. */
@@ -11105,7 +11297,7 @@
     if (tombol) tombol.disabled = true;
     const h = await api('pindahSub', [dari, ke]);
     if (tombol) tombol.disabled = false;
-    if (!h.success || !Array.isArray(h.master)) return gagalMaster(h.message || tr('Gagal memindahkan sub-stage.'), form);
+    if (!h.success || !Array.isArray(h.master)) return gagalMaster(h.message || tr('Gagal memindahkan jenis pekerjaan.'), form);
     S.masterBaris = h.master;
     S.masterSalah = I.aturMaster(S.masterBaris);
     if (S.masterSalah.substage || !I.daftarMaster('substage').some(s => s.kunci === tulis[0].kunci && !s.dihapus)) return gagalMaster(masterTakTerbaca(), form);
@@ -11156,16 +11348,16 @@
         <td>${s.reviewManager ? tr('Ya') : '—'}</td>
         <td>${s.aktif ? `<span class="chip-status hidup">${tr('Aktif')}</span>` : `<span class="chip-status mati">${tr('Nonaktif')}</span>`}</td>
         <td><span class="mst-aksi"><button type="button" class="tombol kecil" data-aksi="mst-sub-ubah" data-kunci="${esc(s.kunci)}">${ikon('sunting', 14)} ${tr('Ubah')}</button>
-          ${I.SUB_TERKUNCI.includes(s.kunci) ? '' : `<button type="button" class="ikon-tombol" data-aksi="mst-sub-pindah" data-kunci="${esc(s.kunci)}" title="${tr('Pindahkan {kode} ke kode lain', { kode: esc(s.kunci) })}" aria-label="${tr('Pindahkan sub-stage {kode} ke kode lain', { kode: esc(s.kunci) })}">${ikon('pindah', 16)}</button>
-          <button type="button" class="ikon-tombol bahaya" data-aksi="mst-sub-hapus" data-kunci="${esc(s.kunci)}" title="${tr('Hapus {kode}', { kode: esc(s.kunci) })}" aria-label="${tr('Hapus sub-stage {kode}', { kode: esc(s.kunci) })}">${ikon('hapus', 16)}</button>`}</span></td></tr>`;
+          ${I.SUB_TERKUNCI.includes(s.kunci) ? '' : `<button type="button" class="ikon-tombol" data-aksi="mst-sub-pindah" data-kunci="${esc(s.kunci)}" title="${tr('Pindahkan {kode} ke kode lain', { kode: esc(s.kunci) })}" aria-label="${tr('Pindahkan jenis pekerjaan {kode} ke kode lain', { kode: esc(s.kunci) })}">${ikon('pindah', 16)}</button>
+          <button type="button" class="ikon-tombol bahaya" data-aksi="mst-sub-hapus" data-kunci="${esc(s.kunci)}" title="${tr('Hapus {kode}', { kode: esc(s.kunci) })}" aria-label="${tr('Hapus jenis pekerjaan {kode}', { kode: esc(s.kunci) })}">${ikon('hapus', 16)}</button>`}</span></td></tr>`;
     };
-    const grup = [...I.TAHAP.map(t => [t.id, `${awalanKode(t.id)} · ${t.nama}`]), ['R', tr('R · Rutin, di luar proyek')]];
+    const grup = [...I.TAHAP.map(t => [t.id, t.nama]), ['R', tr('Rutin, di luar proyek')]];
     const daftarTerhapus = terhapus.length ? `<section class="mst-terhapus"><p class="subjudul">${tr('Sudah dihapus')}</p>
         <p class="hint">${tr('Kodenya tak dipakai ulang, supaya task, judul, dan riwayat lama tak berubah arti. Pulihkan kalau terhapus tak sengaja.')}</p>
         <ul>${terhapus.map(s => `<li><span class="${I.tahapDariKode(s.kunci) === 'R' ? 'chip-rutin' : 'chip-sub'}">${esc(s.kunci)}</span> ${esc(s.nama)}
           <button type="button" class="tautan-kecil" data-aksi="mst-sub-pulihkan" data-kunci="${esc(s.kunci)}">${tr('Pulihkan')}</button></li>`).join('')}</ul></section>` : '';
-    return `<div class="dev-alat"><p class="hint">${tr('Kode sub-stage menentukan tahap ADDIE task, tim pemiliknya (Lead tim itu menerima task-nya di antrean), dan apakah task-nya direview Manager.')} ${nonaktif ? tr('{n} sub-stage, {m} nonaktif.', { n: semua.length, m: nonaktif }) : tr('{n} sub-stage.', { n: semua.length })} ${tr('Yang nonaktif tak ditawarkan untuk task baru; task lamanya tetap terbaca. Yang belum dipakai task mana pun bisa dihapus; kode baru melanjutkan dari nomor terbesar di tahapnya.')}</p>
-        <button type="button" class="tombol utama" data-aksi="mst-sub-baru">${ikon('tambah', 16)} ${tr('Tambah sub-stage')}</button></div>
+    return `<div class="dev-alat"><p class="hint">${tr('Jenis pekerjaan menentukan tim pemilik task dan apakah hasilnya ditinjau Manager. Orang lain hanya melihat namanya; kodenya dipakai di data dan judul lama.')} ${nonaktif ? tr('{n} jenis pekerjaan, {m} nonaktif.', { n: semua.length, m: nonaktif }) : tr('{n} jenis pekerjaan.', { n: semua.length })} ${tr('Yang nonaktif tak ditawarkan untuk task baru; task lamanya tetap terbaca. Yang belum dipakai task mana pun bisa dihapus; kode baru melanjutkan dari nomor terbesar di tahapnya.')}</p>
+        <button type="button" class="tombol utama" data-aksi="mst-sub-baru">${ikon('tambah', 16)} ${tr('Tambah jenis pekerjaan')}</button></div>
       <div class="tabel-gulir"><table class="tabel dev-tabel mst-tabel"><thead><tr><th>${tr('Kode')}</th><th>${tr('Nama')}</th><th>${tr('Tim pemilik')}</th><th>${tr('Review Manager')}</th><th>${tr('Status')}</th><th></th></tr></thead>
         <tbody>${grup.map(([id, judul]) => {
           const isi = semua.filter(s => I.tahapDariKode(s.kunci) === id);
@@ -11194,8 +11386,8 @@
     }
     return `<form data-form="mst-sub-hapus" class="form-hapus-proyek" novalidate>
       <h2>${tr('Hapus {judul}?', { judul })}</h2>
-      <p>${tr('Sub-stage ini belum dipakai task mana pun di {sumber} dan tak ada di alur paket.', { sumber: namaSumber() })} ${S.uji ? tr('Mode uji: hanya Master di browser ini yang berubah.') : tr('Server memeriksa lagi data yang sedang dipakai semua orang sebelum menghapus.')}</p>
-      <p class="hint">${tr('Nomor sub-stage lain tak bergeser.')} ${tr('Kode {kode} tak dipakai ulang: sub-stage baru di tahap ini mulai dari {berikut}.', { kode: esc(s.kunci), berikut: esc(I.kodeSubBerikut(I.tahapDariKode(s.kunci))) })} ${tr('Yang terhapus bisa dipulihkan dari halaman ini.')}</p>
+      <p>${tr('Jenis pekerjaan ini belum dipakai task mana pun di {sumber} dan tak ada di alur paket.', { sumber: namaSumber() })} ${S.uji ? tr('Mode uji: hanya Master di browser ini yang berubah.') : tr('Server memeriksa lagi data yang sedang dipakai semua orang sebelum menghapus.')}</p>
+      <p class="hint">${tr('Nomor jenis pekerjaan lain tak bergeser.')} ${tr('Kode {kode} tak dipakai ulang: jenis pekerjaan baru di tahap ini mulai dari {berikut}.', { kode: esc(s.kunci), berikut: esc(I.kodeSubBerikut(I.tahapDariKode(s.kunci))) })} ${tr('Yang terhapus bisa dipulihkan dari halaman ini.')}</p>
       <p id="galat-modal" class="pesan-galat" role="alert" hidden></p>
       <div class="modal-kaki"><button type="button" class="tombol" data-aksi="tutup-modal">${tr('Batal')}</button><button class="tombol bahaya">${ikon('hapus', 16)} ${tr('Hapus')}</button></div>
     </form>`;
@@ -11205,12 +11397,12 @@
     const tahap = I.tahapDariKode(s.kunci);
     const n = S.data.tasks.filter(t => t.sub === s.kunci).length;
     const alur = I.daftarMaster('kategori').filter(k => k.alur.some(l => l.split(':')[0] === s.kunci)).map(k => k.label);
-    const opsiTahap = [...I.TAHAP.map(t => [t.id, `${awalanKode(t.id)} · ${t.nama}`]), ['R', tr('R · Rutin')]];
+    const opsiTahap = [...I.TAHAP.map(t => [t.id, t.nama]), ['R', tr('R · Rutin')]];
     return `<form data-form="mst-sub-pindah" novalidate>
       <h2>${tr('Pindahkan {kode} · {nama}', { kode: esc(s.kunci), nama: esc(s.nama) })}</h2>
-      <p class="hint">${tr('Nama, tim pemilik, dan review Manager pindah ke kode baru.')} ${tr('Nomor sub-stage lain tak bergeser.')}</p>
-      <div class="dua-isian"><label class="isian">${tr('Tahap tujuan')}<select name="tahap">${opsiHtml(opsiTahap, tahap)}</select></label>
-        <label class="isian">${tr('Kode baru')}<input name="kunci" value="${esc(I.kodeSubBerikut(tahap))}" maxlength="4" autocomplete="off" spellcheck="false" required><small>${tr('Kode yang belum pernah ada; terisi sendiri sesudah nomor terbesar di tahap itu.')}</small></label></div>
+      <p class="hint">${tr('Nama, tim pemilik, dan review Manager pindah ke kode baru.')} ${tr('Nomor jenis pekerjaan lain tak bergeser.')}</p>
+      <div class="dua-isian"><label class="isian">${tr('Kelompok tujuan')}<select name="tahap">${opsiHtml(opsiTahap, tahap)}</select></label>
+        <label class="isian">${tr('Kode baru')}<input name="kunci" value="${esc(I.kodeSubBerikut(tahap))}" maxlength="4" autocomplete="off" spellcheck="false" required><small>${tr('Kode yang belum pernah ada; terisi sendiri sesudah nomor terbesar di kelompok itu.')}</small></label></div>
       <ul class="daftar-hapus">
         <li>${n ? tr('Kode lama {kode} dinonaktifkan: {n} task di {sumber} tetap memakainya, dengan nama yang sama.', { kode: esc(s.kunci), n, sumber: namaSumber() }) : tr('Kode lama {kode} dihapus (masuk Sudah dihapus), karena belum dipakai task di {sumber}.', { kode: esc(s.kunci), sumber: namaSumber() })}</li>
         ${alur.length ? `<li>${tr('Alur kategori paket {kategori} ikut memakai kode baru.', { kategori: esc(alur.join(', ')) })}</li>` : ''}
@@ -11244,12 +11436,12 @@
   function formMasterSub(s) {
     const x = s || { kunci: '', nama: '', tim: '', reviewManager: false, aktif: true };
     const tahap = s ? I.tahapDariKode(s.kunci) : 'V';
-    const opsiTahap = [...I.TAHAP.map(t => [t.id, `${awalanKode(t.id)} · ${t.nama}`]), ['R', tr('R · Rutin')]];
+    const opsiTahap = [...I.TAHAP.map(t => [t.id, t.nama]), ['R', tr('R · Rutin')]];
     return `<form data-form="mst-sub" novalidate>
-      <h2>${s ? tr('Ubah {nama}', { nama: esc(s.kunci) }) : tr('Tambah sub-stage')}</h2>
+      <h2>${s ? tr('Ubah {nama}', { nama: esc(s.kunci) }) : tr('Tambah jenis pekerjaan')}</h2>
       ${s ? `<p class="hint">${tr('Kode <code>{kode}</code> tetap: dipakai task yang sudah ada.', { kode: esc(s.kunci) })}</p>`
     : `<div class="dua-isian"><label class="isian">${tr('Tahap')}<select name="tahap">${opsiHtml(opsiTahap, tahap)}</select></label>
-          <label class="isian">${tr('Kode')}<input name="kunci" value="${esc(I.kodeSubBerikut(tahap))}" maxlength="4" autocomplete="off" required><small>${tr('Terisi sendiri: sesudah nomor terbesar di tahap itu. Kode yang pernah dihapus tak dipakai ulang.')}</small></label></div>`}
+          <label class="isian">${tr('Kode')}<input name="kunci" value="${esc(I.kodeSubBerikut(tahap))}" maxlength="4" autocomplete="off" required><small>${tr('Terisi sendiri: sesudah nomor terbesar di kelompok itu. Kode yang pernah dihapus tak dipakai ulang.')}</small></label></div>`}
       <label class="isian">${tr('Nama')}<input name="nama" value="${esc(x.nama)}" maxlength="80" required></label>
       <label class="isian">${tr('Tim pemilik')}<select name="tim">${opsiHtml([['', tr('— tim pemilik output yang dikerjakan —')], ...Object.values(I.TIM).map(t => [t.kode, I.labelTim(t.kode)])], x.tim || '')}</select>
         <small>${tr('Lead tim ini memegang task-nya (masuk antrean di Hari Ini-nya) dan membaginya ke staff lewat task turunan. Kosong: dipegang tim pemilik output yang dikerjakan, mis. revisi.')}</small></label>
@@ -11292,7 +11484,7 @@
         </section>`).join('')}</div>`;
   }
   function opsiLangkah(terpilih) {
-    return `<option value="">${tr('— pilih sub-stage —')}</option>` + I.TAHAP.map(t => {
+    return `<option value="">${tr('— pilih jenis pekerjaan —')}</option>` + I.TAHAP.map(t => {
       const isi = I.SUB_TAHAP.filter(s => s.tahap === t.id && (s.aktif !== false || s.kode === terpilih));
       return isi.length ? `<optgroup label="${esc(t.nama)}">${isi.map(s => `<option value="${s.kode}" ${s.kode === terpilih ? 'selected' : ''}>${s.kode} · ${esc(s.nama)}</option>`).join('')}</optgroup>` : '';
     }).join('');
@@ -11302,7 +11494,7 @@
     // Pegangan seret (2.27.0): langkah diurutkan dengan diseret; tombol naik/turun untuk keyboard dan layar sentuh.
     return `<li class="mst-langkah" data-langkah>
       <span class="mst-pegangan" draggable="true" title="${tr('Seret untuk memindah langkah')}" aria-hidden="true">${ikon('menu', 16)}</span>
-      <select class="input" name="l-kode" aria-label="${tr('Sub-stage langkah')}">${opsiLangkah(kode)}</select>
+      <select class="input" name="l-kode" aria-label="${tr('Jenis pekerjaan langkah')}">${opsiLangkah(kode)}</select>
       <select class="input" name="l-capaian" aria-label="${tr('Capaian langkah')}">${opsiHtml([['', tr('Tanpa capaian')], ...I.CAPAIAN.map(c => [c.kode, `${c.nama} · ${Math.round(c.bobot * 100)}%`])], cap)}</select>
       <span class="mst-langkah-aksi"><button type="button" class="ikon-tombol" data-aksi="mst-langkah-naik" aria-label="${tr('Naikkan langkah')}">${ikon('naik', 16)}</button><button type="button" class="ikon-tombol" data-aksi="mst-langkah-turun" aria-label="${tr('Turunkan langkah')}">${ikon('turun', 16)}</button><button type="button" class="ikon-tombol" data-aksi="mst-langkah-hapus" aria-label="${tr('Hapus langkah')}">${ikon('hapus', 16)}</button></span>
     </li>`;
@@ -11328,7 +11520,7 @@
       const cap = $('[name="l-capaian"]', li).value;
       return kode ? (cap ? `${kode}:${cap}` : kode) : '';
     });
-    if (!alur.length || alur.some(l => !l)) return galatModal(tr('Pilih sub-stage untuk setiap langkah, atau hapus langkah yang kosong.'));
+    if (!alur.length || alur.some(l => !l)) return galatModal(tr('Pilih jenis pekerjaan untuk setiap langkah, atau hapus langkah yang kosong.'));
     const isian = lama ? { kunci: lama.kunci, alur, aktif: form.elements.namedItem('aktif').checked }
       : { baru: true, label: form.elements.namedItem('label').value, alur, urutan: urutanBerikut('kategori') };
     if (!await simpanMaster('kategori', isian, form)) return;
@@ -11513,9 +11705,9 @@
       const chip = jalur === 'rutin' ? `<span class="chip-rutin">${k}</span>` : `<span class="chip-sub ${jalur === 'lepas' ? 'lepas' : ''}">${k}</span>`;
       return `<div class="ilu-kode">${chip}<span>${esc(s.nama)}</span>${chipTim(s.tim)}<small>${jalur}</small></div>`;
     }).join(''),
-    tahap: () => `<small class="ilu-ket">${chipTim('AK')} di Evaluation: soalnya sudah jadi</small>${jalurTahap({ cycle: 1 }, '', false, false, { kode: 'AK', fase: 'E' })}
-      <small class="ilu-ket">${chipTim('LA')} di Development: input menunggu soal dari RAD</small>${jalurTahap({ cycle: 1 }, '', false, false, { kode: 'LA', fase: 'V' })}
-      <small class="ilu-ket">${chipTim('CO')} selesai semua</small>${jalurTahap({ cycle: 1 }, '', false, false, { kode: 'CO', fase: 'selesai' })}`,
+    tahap: () => `<small class="ilu-ket">${chipTim('AK')} di QC: soalnya sudah jadi</small>${jalurTahap({ kode: 'AK', fase: 'E' })}
+      <small class="ilu-ket">${chipTim('LA')} di Produksi: input menunggu soal dari RAD</small>${jalurTahap({ kode: 'LA', fase: 'V' })}
+      <small class="ilu-ket">${chipTim('CO')} selesai semua</small>${jalurTahap({ kode: 'CO', fase: 'selesai' })}`,
     progres: () => `${batangPaket({ persen: 62, persenTayang: 40, persenDigarap: 25 })}<small class="ilu-ket">Progres 62% · 40% sudah tayang · 25% sedang digarap</small>
       ${legendaPaket}<ul class="bobot-capaian">${I.CAPAIAN.map(c => `<li><b>${Math.round(c.bobot * 100)}%</b> ${esc(c.nama)}</li>`).join('')}</ul>`,
     // Label syaratnya diambil dari aturan, supaya ilustrasi tak bisa berbeda dari layar sungguhan.
@@ -11539,14 +11731,14 @@
     formtask: () => {
       const sub = (k, pilih, timLain) => {
         const s = I.subTahap(k);
-        return `<span class="sub-pilih"><input type="radio" tabindex="-1" aria-hidden="true" ${pilih ? 'checked' : ''}><b>${k}</b><span>${esc(s.nama)}<small>${esc(I.namaTahap(s.tahap))}${timLain ? ' · ' + esc(I.singkatTim(s.tim)) : ''}</small></span></span>`;
+        return `<span class="sub-pilih"><input type="radio" tabindex="-1" aria-hidden="true" ${pilih ? 'checked' : ''}><b>${k}</b><span>${esc(s.nama)}<small>${esc(namaTahap(s.tahap))}${timLain ? ' · ' + esc(I.singkatTim(s.tim)) : ''}</small></span></span>`;
       };
       return `<div class="ilu-isian"><small>Task ini untuk apa?</small><div class="pilih-jalur">
           <span class="pilih-jalur-opsi" aria-pressed="true"><b>Proyek</b><small>Langkah di sebuah proyek</small></span>
           <span class="pilih-jalur-opsi"><b>Rutin</b><small>Pekerjaan harian di luar proyek</small></span></div></div>
-        <div class="ilu-isian"><small>Sub-stage</small><div class="sub-daftar">
+        <div class="ilu-isian"><small>Jenis pekerjaan</small><div class="sub-daftar">
           <div class="sub-grup"><p class="sub-grup-judul">Tim Anda · ${esc(I.singkatTim('AK'))}</p>${sub('DV1', false)}</div>
-          <div class="sub-grup"><p class="sub-grup-judul">Sub-stage tim lain</p>${sub('DV8', true, true)}</div></div>
+          <div class="sub-grup"><p class="sub-grup-judul">Jenis pekerjaan tim lain</p>${sub('DV8', true, true)}</div></div>
           <small class="ilu-ket">${esc(hintSub('DV8'))}</small></div>
         <div class="ilu-isian"><small>PIC</small>${tombolPalsu('Alya · Lead tim pemilik ▾', 'input-palsu')}</div>`;
     },
@@ -11555,7 +11747,7 @@
       return `<li><span class="chip-sub">${l.kode}</span><span>${esc(I.subTahap(l.kode).nama)}${cap ? `<em>${esc(cap.nama)} ${Math.round(cap.bobot * 100)}%</em>` : ''}</span></li>`;
     }).join('')}</ol>`,
     keputusan: () => `<div class="banner hijau">Siklus 1 selesai: semua langkah sampai E12 disetujui.</div>
-      <div class="daftar-pilihan">${[['Selesai, arsipkan', 'utama', 'Proyek tuntas.'], ['Mulai siklus 2', '', 'Ulangi dari Analysis.'], ['Tahan', '', 'Keputusan ditunda.']]
+      <div class="daftar-pilihan">${[['Selesai, arsipkan', 'utama', 'Proyek tuntas.'], ['Mulai siklus 2', '', 'Ulangi dari Riset.'], ['Tahan', '', 'Keputusan ditunda.']]
         .map(([t, k, ket]) => `<div class="pilihan-akhir">${tombolPalsu(t, k)}<span>${ket}</span></div>`).join('')}</div>`,
     // Dashboard 2.33.0: "Perlu perhatian" menggantikan skor bottleneck.
     bottleneck: () => `<section class="kartu-perhatian"><p class="kartu-perhatian-judul">Perlu perhatian <span class="lencana biru">3</span></p>
@@ -11714,24 +11906,24 @@
   /* tim = hanya sub-stage milik tim itu (tombol Tambah task di tab tim, 2.19.0). */
   function opsiSub(jenis, terpilih, baru = false, tahap = '', tim = '') {
     const grup = (label, daftar) => `<optgroup label="${esc(label)}">${daftar.map(s =>
-      `<option value="${s.kode}" ${s.kode === terpilih ? 'selected' : ''}>${s.kode} · ${esc(s.nama)}${s.tim ? ' (' + esc(I.singkatTim(s.tim)) + ')' : ''}</option>`).join('')}</optgroup>`;
+      `<option value="${s.kode}" ${s.kode === terpilih ? 'selected' : ''}>${esc(s.nama)}${s.tim ? ' (' + esc(I.singkatTim(s.tim)) + ')' : ''}</option>`).join('')}</optgroup>`;
     const tampil = s => s.aktif !== false || s.kode === terpilih;
     if (jenis === 'proyek') {
       const boleh = s => s.kode === terpilih || (I.subBolehBagi(S.me, s.kode) && (!tim || s.tim === tim));
-      return (I.subTahap(terpilih) ? '' : '<option value="" selected disabled>' + tr('— pilih sub-stage —') + '</option>')
+      return (I.subTahap(terpilih) ? '' : '<option value="" selected disabled>' + tr('— pilih jenis pekerjaan —') + '</option>')
         + I.TAHAP.filter(x => !tahap || x.id === tahap)
           .map(x => { const isi = I.SUB_TAHAP.filter(s => s.tahap === x.id && boleh(s) && tampil(s)); return isi.length ? grup(x.nama, isi) : ''; }).join('');
     }
     const lama = I.subTahap(terpilih);
-    return (terpilih ? '' : baru ? '<option value="" selected disabled>' + tr('— pilih jenis rutin —') + '</option>' : '<option value="" selected>' + tr('— belum ber-sub-stage —') + '</option>')
+    return (terpilih ? '' : baru ? '<option value="" selected disabled>' + tr('— pilih jenis rutin —') + '</option>' : '<option value="" selected>' + tr('— belum ada jenis pekerjaannya —') + '</option>')
       + grup(tr('Rutin'), I.SUB_TAHAP.filter(s => s.tahap === 'R' && tampil(s)))
       + (lama && lama.tahap !== 'R' ? grup(tr('Kode lama (lepas, warisan v1)'), [lama]) : '');
   }
   function hintSub(kode) {
     const s = I.subTahap(kode);
-    if (!s) return tr('Pilih sub-stage: menentukan tahap task dan tim pemiliknya.');
+    if (!s) return tr('Pilih jenis pekerjaan: menentukan tim yang mengerjakannya.');
     const tim = s.tim ? I.TIM[s.tim] : null;
-    return [s.tahap !== 'R' ? tr('Fase {tahap}', { tahap: I.namaTahap(s.tahap) }) : tr('Rutin, di luar proyek'),
+    return [s.tahap !== 'R' ? namaTahap(s.tahap) : tr('Rutin, di luar proyek'),
       tim ? tr('tim {tim} (Lead {nama})', { tim: I.labelTim(s.tim), nama: I.orang(tim.lead).pendek }) : tr('dipegang tim pemilik output yang direvisi'),
       s.reviewManager ? tr('direview Manager') : ''].filter(Boolean).join(' · ') + '.';
   }
@@ -11801,7 +11993,7 @@
     if (blok.hidden) return;
     const saran = I.saranSetor(S.data, { project: proj.id, sub: kodeFormTask(form) });
     const ket = $('[data-saran-setor]', blok);
-    if (ket) ket.textContent = saran === 'perlu' ? tr('Disarankan: sub-stage ini membawa capaian paket.') : tr('Pilih ini bila task ini memang menaikkan progres paket.');
+    if (ket) ket.textContent = saran === 'perlu' ? tr('Disarankan: jenis pekerjaan ini membawa capaian paket.') : tr('Pilih ini bila task ini memang menaikkan progres paket.');
     if (blok.dataset.otomatis === '1') for (const r of $$('input[name="setor"]', blok)) r.checked = r.value === saran;
   }
   /* Tanggal pengerjaan (2.63.0): hanya task di luar proyek yang PIC-nya pengisi form ini sendiri. */
@@ -11852,7 +12044,7 @@
     // PIC-nya Lead itu sendiri (task pribadinya tak otomatis jadi turunan).
     const sendiri = isianForm(form, 'pic').value === S.me;
     const pilih = calon.some(t => t.id === lama) ? lama : calon.length === 1 && !sendiri && !(sel.dataset.disentuh && !lama) ? calon[0].id : '';
-    sel.innerHTML = opsiHtml([['', tr('— tanpa task induk —')], ...calon.map(t => [t.id, `${t.id} · ${potong(t.title, 60)}`])], pilih);
+    sel.innerHTML = opsiHtml([['', tr('— tanpa task induk —')], ...calon.map(t => [t.id, `${t.id} · ${potong(I.judulTask(t), 60)}`])], pilih);
   }
 
   /* Pilihan sub-stage task proyek baru (2.33.0, permintaan user): sub-stage tim sendiri di atas,
@@ -11865,15 +12057,15 @@
     const timku = (I.timOrang(S.me) || {}).kode || '';
     const milik = tim ? semua : semua.filter(s => s.tim === timku);
     const lain = tim ? [] : semua.filter(s => s.tim !== timku);
-    const baris = s => `<label class="sub-pilih" data-cari-teks="${esc(`${s.kode} ${s.nama} ${I.singkatTim(s.tim)} ${I.namaTahap(s.tahap)}`.toLowerCase())}">
+    const baris = s => `<label class="sub-pilih" data-cari-teks="${esc(`${s.kode} ${s.nama} ${I.singkatTim(s.tim)} ${namaTahap(s.tahap)}`.toLowerCase())}">
         <input type="radio" name="subProyek" value="${esc(s.kode)}" data-sub ${s.kode === terpilih ? 'checked' : ''}>
-        <b>${esc(s.kode)}</b><span>${esc(s.nama)}<small>${esc(I.namaTahap(s.tahap))}${s.tim && s.tim !== timku ? ' · ' + esc(I.singkatTim(s.tim)) : ''}${s.reviewManager ? ' · ' + esc(tr('direview Manager')) : ''}</small></span></label>`;
+        <span>${esc(s.nama)}<small>${esc(namaTahap(s.tahap))}${s.tim && s.tim !== timku ? ' · ' + esc(I.singkatTim(s.tim)) : ''}${s.reviewManager ? ' · ' + esc(tr('direview Manager')) : ''}</small></span></label>`;
     const grupMilik = milik.length ? `<div class="sub-grup" data-grup-sub><p class="sub-grup-judul">${tim ? esc(I.labelTim(tim)) : tr('Tim Anda · {tim}', { tim: esc(I.singkatTim(timku)) })}</p>${milik.map(baris).join('')}</div>` : '';
     const grupLain = !lain.length ? '' : milik.length
-      ? `<details class="sub-grup sub-lain" data-grup-sub ${lain.some(s => s.kode === terpilih) ? 'open' : ''}><summary>${tr('Sub-stage tim lain ({n})', { n: lain.length })}</summary>${lain.map(baris).join('')}</details>`
+      ? `<details class="sub-grup sub-lain" data-grup-sub ${lain.some(s => s.kode === terpilih) ? 'open' : ''}><summary>${tr('Jenis pekerjaan tim lain ({n})', { n: lain.length })}</summary>${lain.map(baris).join('')}</details>`
       : `<div class="sub-grup" data-grup-sub>${lain.map(baris).join('')}</div>`;
-    return `${semua.length > 8 ? `<input type="search" class="input" data-cari-sub placeholder="${esc(tr('Cari kode atau nama, mis. blueprint'))}" aria-label="${esc(tr('Cari sub-stage'))}" autocomplete="off">` : ''}
-      <div class="sub-daftar" role="radiogroup" aria-label="${esc(tr('Sub-stage'))}">${grupMilik}${grupLain || (milik.length ? '' : `<p class="hint">${tr('Tak ada sub-stage yang bisa Anda pakai di sini.')}</p>`)}</div>`;
+    return `${semua.length > 8 ? `<input type="search" class="input" data-cari-sub placeholder="${esc(tr('Cari pekerjaan, mis. blueprint'))}" aria-label="${esc(tr('Cari jenis pekerjaan'))}" autocomplete="off">` : ''}
+      <div class="sub-daftar" role="radiogroup" aria-label="${esc(tr('Jenis pekerjaan'))}">${grupMilik}${grupLain || (milik.length ? '' : `<p class="hint">${tr('Tak ada jenis pekerjaan yang bisa Anda pakai di sini.')}</p>`)}</div>`;
   }
   /* Kotak cari sub-stage: yang tak cocok disembunyikan (yang terpilih tetap tampil). */
   function saringSub(el) {
@@ -11907,21 +12099,21 @@
     const picPreset = preset.pic && pilihanPic(kode).includes(preset.pic) ? preset.pic : '';
     const jenis = [
       ['proyek', tr('Proyek§satu'), tr('Langkah di sebuah proyek; ditinjau sebelum selesai'), !proyekAktif.length],
-      ['rutin', tr('Rutin'), staff ? tr('Pekerjaan harian di luar proyek; ditinjau Lead setelah beres, kecuali R3') : tr('Pekerjaan harian di luar proyek; langsung selesai'), false],
+      ['rutin', tr('Rutin'), staff ? tr('Pekerjaan harian di luar proyek; ditinjau Lead setelah beres, kecuali show/hide harian') : tr('Pekerjaan harian di luar proyek; langsung selesai'), false],
       ...(adaInisiatif ? [['inisiatif', tr('Pembaruan'), tr('Pembaruan inisiatif atau proyek yang berjalan terus'), false]] : []),
     ];
     const tampil = bagian => (bagian.split(' ').includes(jalur) ? '' : 'hidden');
     return `<form data-form="modal" data-task="baru" novalidate>
-      <h2>${preset.inisiatif && (inisiatifDari(preset.inisiatif) || proyekDari(preset.inisiatif)) ? `${tr('Tambah pembaruan')} · ${esc((inisiatifDari(preset.inisiatif) || {}).nama || proyekDari(preset.inisiatif).name)}` : tr('Tambah task')}${tim ? ' ' + esc(I.singkatTim(tim)) : ''}${tahap ? ' · ' + esc(I.namaTahap(tahap)) : ''}</h2>
-      ${tahap ? `<p class="hint">${tim ? tr('Task proyek tim <strong>{tim}</strong> di fase <strong>{tahap}</strong>: sub-stage yang tersedia hanya milik tim dan fase ini.', { tim: esc(I.labelTim(tim)), tahap: esc(I.namaTahap(tahap)) }) : tr('Task proyek di fase <strong>{tahap}</strong>: sub-stage yang tersedia hanya milik fase ini.', { tahap: esc(I.namaTahap(tahap)) })}</p>`
+      <h2>${preset.inisiatif && (inisiatifDari(preset.inisiatif) || proyekDari(preset.inisiatif)) ? `${tr('Tambah pembaruan')} · ${esc((inisiatifDari(preset.inisiatif) || {}).nama || proyekDari(preset.inisiatif).name)}` : tr('Tambah task')}${tim ? ' ' + esc(I.singkatTim(tim)) : ''}${tahap ? ' · ' + esc(namaTahap(tahap)) : ''}</h2>
+      ${tahap ? `<p class="hint">${tim ? tr('Task proyek tim <strong>{tim}</strong>, kelompok <strong>{tahap}</strong>.', { tim: esc(I.labelTim(tim)), tahap: esc(namaTahap(tahap)) }) : tr('Task proyek, kelompok <strong>{tahap}</strong>.', { tahap: esc(namaTahap(tahap)) })}</p>`
         : `<div class="isian"><span>${tr('Task ini untuk apa?')}</span>
         <div class="pilih-jalur" role="group" aria-label="${tr('Task ini untuk apa?')}">${jenis.map(([k, label, ket, mati]) => `<button type="button" class="pilih-jalur-opsi" data-aksi="pilih-jalur" data-jalur="${k}" aria-pressed="${jalur === k}" ${mati ? 'disabled' : ''}><b>${label}</b><small>${ket}</small></button>`).join('')}</div>
       </div>`}
-      ${staff ? `<p class="banner biru">${tr('Task ini untuk Anda sendiri dan bisa langsung dikerjakan. Setelah beres, ajukan ke {nama} untuk ditinjau; ia juga diberi tahu saat task dibuat. Task harian R3 langsung selesai tanpa tinjauan.', { nama: esc(I.orang(I.orang(S.me).lead || I.MANAGER).pendek) })}</p>` : ''}
+      ${staff ? `<p class="banner biru">${tr('Task ini untuk Anda sendiri dan bisa langsung dikerjakan. Setelah beres, ajukan ke {nama} untuk ditinjau; ia juga diberi tahu saat task dibuat. Show/hide harian langsung selesai tanpa tinjauan.', { nama: esc(I.orang(I.orang(S.me).lead || I.MANAGER).pendek) })}</p>` : ''}
       <input type="hidden" name="jalur" value="${jalur}">
       <label class="isian">${tr('Judul task')} <input name="title" required maxlength="200" placeholder="${tr('mis. QC output paket TO 3')}" value="${esc(preset.judul || '')}"></label>
       <label class="isian" data-bagian="proyek" ${tampil('proyek')}>${tr('Proyek§satu')} <select name="project"><option value="" disabled ${pProyek ? '' : 'selected'}>${tr('— pilih proyek —')}</option>${opsiHtml(proyekAktif.map(p => [p.id, p.name]), pProyek)}</select></label>
-      <div class="isian" data-bagian="proyek" ${tampil('proyek')}><span>${tr('Sub-stage')}</span>${pilihSubProyek(subProyek, tahap, tim)}</div>
+      <div class="isian" data-bagian="proyek" ${tampil('proyek')}><span>${tr('Jenis pekerjaan')}</span>${pilihSubProyek(subProyek, tahap, tim)}</div>
       <label class="isian" data-bagian="rutin inisiatif" ${tampil('rutin inisiatif')}>${tr('Jenis rutin')} <select name="subRutin" data-sub>${opsiSub('rutin', '', true)}</select>
         <small data-bagian="inisiatif" ${tampil('inisiatif')}>${tr('Boleh dikosongkan untuk pembaruan inisiatif.')}</small></label>
       ${opsiInisiatifForm(preset.inisiatif, jalur)}
@@ -11929,6 +12121,9 @@
       <div data-bagian="proyek" ${tampil('proyek')}>${pilihSetorHtml('', true)}</div>
       <div class="dua-isian">
         <label class="isian">${tr('PIC')} <select name="pic" data-otomatis="${picPreset ? '0' : '1'}">${opsiPic(pilihanPic(kode), picPreset || picBawaan(kode), kode)}</select></label>
+      </div>
+      <div class="dua-isian">
+        ${isianMulai()}
         <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(preset.due ? tglKerja(preset.due) : '')}"></label>
       </div>
       ${isianTanggalKerja(jalur !== 'proyek' && (picPreset || picBawaan(kode)) === S.me)}
@@ -11949,16 +12144,16 @@
     </form>`;
   }
 
-  /* Hapus task (2.23.0): satu dari detail task, atau banyak yang dicentang di tab tim proyek.
-     taskPilihan = task di tab tim yang sedang dipilih (satu fase, atau semua) yang boleh
+  /* Hapus task (2.23.0): satu dari detail task, atau banyak yang dicentang di Semua task proyek.
+     taskPilihan = task yang sedang tampil di sana (satu tim, atau semua) yang boleh
      dihapus; turunan dari induk yang dipilih tak perlu dicentang sendiri. */
-  function taskPilihan(tahap) {
+  function taskPilihan() {
     const pt = S.pilihTask;
     const p = pt && proyekDari(pt.proyek);
     if (!p) return [];
     const perId = perIdKini();
-    return S.data.tasks.filter(t => t.project === p.id && (t.cycle || 1) === (p.cycle || 1) && (!tahap || t.stage === tahap)
-      && I.timJalur(t, perId) === pt.tab && I.bolehHapusTask(t, S.me, perId)).map(t => t.id);
+    return S.data.tasks.filter(t => t.project === p.id && (t.cycle || 1) === (p.cycle || 1)
+      && (!pt.tab || I.timJalur(t, perId) === pt.tab) && I.bolehHapusTask(t, S.me, perId)).map(t => t.id);
   }
   function pilihTaskHapus(ids, pilih) {
     const pt = S.pilihTask;
@@ -11980,7 +12175,7 @@
     return `<form data-form="modal" class="form-hapus-proyek" novalidate>
       <h2>${r.tasks.length > 1 ? tr('Hapus {n} task?', { n: r.tasks.length }) : tr('Hapus task?')}</h2>
       <p>${r.tasks.length > 1 ? tr('Task berikut dihapus permanen, beserta ceklis, komentar, tinjauan, dan buktinya:') : tr('Task ini dihapus permanen, beserta ceklis, komentar, tinjauan, dan buktinya:')}</p>
-      <ul class="daftar-hapus">${tampil.map(t => `<li><b>${esc(t.id)}</b> · ${esc(potong(t.title, 90))}${t.induk && r.tasks.some(x => x.id === t.induk) ? ` <small>${tr('(turunan)')}</small>` : ''}</li>`).join('')}
+      <ul class="daftar-hapus">${tampil.map(t => `<li><b>${esc(t.id)}</b> · ${esc(potong(I.judulTask(t), 90))}${t.induk && r.tasks.some(x => x.id === t.induk) ? ` <small>${tr('(turunan)')}</small>` : ''}</li>`).join('')}
         ${r.tasks.length > tampil.length ? `<li>${tr('dan {n} task lainnya', { n: r.tasks.length - tampil.length })}</li>` : ''}</ul>
       ${inisiatif.length ? `<p class="hint">${tr('Inisiatif {nama} tetap ada. Task yang dihapus tidak lagi dihitung dalam pembaruannya.', { nama: esc(inisiatif.map(x => x.nama).join(', ')) })}</p>` : ''}
       ${r.turunan || r.selesai || r.setoran ? `<ul class="daftar-hapus">
@@ -12015,9 +12210,179 @@
     </form>`;
   }
 
+  /* Menyusun alur (2.69.0), seperti Task Collaboration v1: satu baris = nama langkah, PIC, tenggat.
+     Jenis pekerjaan (sub-stage) ditebak dari namanya (I.tebakSub); itu, tanggal mulai, dan posisi ada
+     di Rincian. Task di luar urutan punya daftar sendiri. Aturannya di I.simpanAlur. */
+  const LANGKAH_STANDAR = ['A2', 'A4', 'DV1', 'E1', 'DV8', 'I4'];
+  const ketJenis = (kode, judul = '') => {
+    const s = I.subTahap(kode);
+    if (!s) return judul.trim() ? tr('Pilih jenis pekerjaannya') : tr('Rincian');
+    return [tr('Rincian'), judul.trim() === s.nama ? '' : s.nama, s.tim ? I.singkatTim(s.tim) : ''].filter(Boolean).join(' · ');
+  };
+  function barisAlur({ t = null, nama: judul = '', sub = '', pic = '', start = '', due = '', posisi = 'urut' } = {}) {
+    const boleh = !t || I.bolehUbahTask(t, S.me);
+    const mati = boleh ? '' : 'disabled';
+    const daftar = t ? (boleh ? pilihanPicUbah(t, sub) : [pic]) : pilihanPic(sub);
+    return `<li class="alur-baris ${boleh ? '' : 'milik-lain'}" data-task="${esc(t ? t.id : '')}" ${sub ? 'data-jenis-tetap="ya"' : ''}>
+      <span class="alur-nomor" aria-hidden="true"></span>
+      <label class="isian alur-nama"><span class="alur-label">${tr('Langkah')}</span> <input name="l-nama" maxlength="200" value="${esc(judul)}" data-asli="${esc(judul)}" list="saran-langkah" autocomplete="off" placeholder="${tr('mis. QC soal')}" ${mati}></label>
+      <label class="isian"><span class="alur-label">${tr('PIC')}</span> <select name="l-pic" ${mati}>${opsiPic([...new Set([...daftar, ...(pic && t ? [pic] : [])])], pic || picBawaan(sub), sub)}</select></label>
+      <label class="isian"><span class="alur-label">${tr('Tenggat')}</span> <input type="date" name="l-due" value="${esc(due)}" ${mati}></label>
+      <span class="alur-geser"><button type="button" class="ikon-tombol" data-aksi="alur-naik" aria-label="${tr('Naikkan')}" title="${tr('Naikkan')}">${ikon('atas', 16)}</button>
+        <button type="button" class="ikon-tombol" data-aksi="alur-turun" aria-label="${tr('Turunkan')}" title="${tr('Turunkan')}">${ikon('bawah', 16)}</button>
+        <button type="button" class="ikon-tombol" data-aksi="alur-buang" aria-label="${t ? tr('Keluarkan dari alur') : tr('Hapus langkah')}" title="${t ? tr('Keluarkan dari alur') : tr('Hapus langkah')}">${ikon('tutup', 16)}</button></span>
+      <details class="alur-rincian"><summary><span class="alur-jenis">${esc(ketJenis(sub, judul))}</span>${boleh ? '' : ` · ${tr('milik tim lain, hanya posisinya yang bisa diubah')}`}</summary>
+        <div>
+          <label class="isian">${tr('Jenis pekerjaan')} <select name="l-sub" ${mati}>${opsiSub('proyek', sub, !t)}</select></label>
+          <label class="isian">${tr('Mulai')} <input type="date" name="l-start" value="${esc(start)}" ${mati}></label>
+          <label class="dev-cek alur-bareng"><input type="checkbox" name="l-bareng" ${posisi === 'bareng' ? 'checked' : ''}> ${tr('Berjalan bersamaan dengan langkah di atasnya')}</label>
+          <button type="button" class="tombol kecil" data-aksi="alur-pindah"></button>
+        </div></details>
+    </li>`;
+  }
+  function bukaFormAlur(m) {
+    const p = m.proyek ? proyekDari(m.proyek) : null;
+    const a = p && m.alur ? alurProyek(p).alur.find(x => x.id === m.alur) : null;
+    if (m.alur && !a) return toast(tr('Alur ini sudah tidak ada. Muat ulang halaman.'), true);
+    const pilihan = S.data.projects.filter(x => !x.arsip && !I.proyekUmum(x));
+    if (!p && !pilihan.length) return toast(tr('Buat proyeknya dulu.'), true);
+    const html = daftar => daftar.map((x, i) => {
+      const pic = !m.salin || pilihanPic(x.t.sub).includes(x.t.pic) ? x.t.pic : '';
+      // Duplikat: kerangkanya saja (nama, jenis, PIC, urutan), tanpa tanggal dan hasil. Judul bawaan
+      // elaborasi tampil sebagai nama langkahnya; kalau tak diubah, judul task-nya tetap (bacaFormAlur).
+      return barisAlur({ t: m.salin ? null : x.t, nama: namaLangkah(x.t), sub: x.t.sub, pic, start: m.salin ? '' : x.t.start || '', due: m.salin ? '' : x.t.due || '', posisi: x.urut && i && daftar[i - 1].urut === x.urut ? 'bareng' : 'urut' });
+    }).join('');
+    const lepas = p && !m.salin ? alurProyek(p).lepas.filter(I.aktif) : [];
+    bukaModal({ jenis: 'alur', proyek: p ? p.id : '', alur: m.alur || '', salin: !!m.salin, tersusun: !!(a && a.tersusun) }, `<form data-form="modal" class="form-alur" novalidate>
+      <h2>${m.salin ? tr('Duplikat alur') : a ? tr('Susun alur') : tr('Buat alur')}</h2>
+      <div class="dua-isian">
+        <label class="isian">${tr('Nama alur')} <input name="nama" required maxlength="160" value="${esc(a ? (m.salin ? tr('Salinan {nama}', { nama: a.judul }) : a.judul) : '')}" placeholder="${tr('mis. Latsol Verbal, 10 paket')}"></label>
+        ${p ? `<div class="isian"><span>${tr('Proyek§satu')}</span><b class="alur-proyek">${esc(p.name)}</b></div>` : `<label class="isian">${tr('Proyek§satu')} <select name="proyek">${opsiHtml(pilihan.map(x => [x.id, x.name]), pilihan[0].id)}</select></label>`}
+      </div>
+      <datalist id="saran-langkah">${I.SUB_TAHAP.filter(s => s.tahap !== 'R' && s.aktif !== false && !s.dihapus && I.subBolehBagi(S.me, s.kode)).map(s => `<option value="${esc(s.nama)}"></option>`).join('')}</datalist>
+      <section class="alur-bagian"><div class="alur-kepala"><h3>${tr('Langkah berurutan')}</h3><p class="hint">${tr('Penunjuk giliran saja, boleh dimulai duluan.')}</p>
+          ${a ? '' : `<button type="button" class="tombol kecil" data-aksi="alur-standar">${ikon('kilat', 14)} ${tr('Isi langkah standar')}</button>`}</div>
+        <ol class="alur-form" data-daftar="urut">${a ? html(a.langkah) : barisAlur()}</ol>
+        <button type="button" class="tombol kecil" data-aksi="alur-tambah-baris" data-ke="urut">${ikon('tambah', 16)} ${tr('Tambah langkah')}</button></section>
+      <section class="alur-bagian"><div class="alur-kepala"><h3>${tr('Di luar urutan')}</h3><p class="hint">${tr('Boleh dikerjakan kapan saja.')}</p></div>
+        <ol class="alur-form" data-daftar="bebas">${a ? html(a.bebas) : ''}</ol>
+        <button type="button" class="tombol kecil" data-aksi="alur-tambah-baris" data-ke="bebas">${ikon('tambah', 16)} ${tr('Tambah task')}</button>
+        ${lepas.length ? `<label class="isian alur-lepas">${tr('atau ambil task yang sudah ada')} <select data-alur-lepas><option value="">${tr('— pilih task —')}</option>${lepas.map(t => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(potong(I.judulTask(t), 60))}</option>`).join('')}</select></label>` : ''}</section>
+      <details class="alur-lanjut" ${a && a.buka ? 'open' : ''}><summary>${tr('Isi tanggal sekaligus dan kunci QC')}</summary>
+        <div class="alur-tanggal"><b>${tr('Isi tanggal sekaligus')}</b>
+          <label class="isian">${tr('Mulai')} <input type="date" data-alur-mulai value="${esc(tglKerja(hariIni()))}"></label>
+          <label class="isian">${tr('Hari kerja per langkah')} <input type="number" data-alur-lama min="1" max="60" value="3"></label>
+          <button type="button" class="tombol kecil" data-aksi="alur-tanggal">${tr('Isi yang masih kosong')}</button></div>
+        <label class="dev-cek"><input type="checkbox" name="kunci" value="ya" ${a && a.buka ? '' : 'checked'}>
+          <span><b>${tr('Input ke SIADU menunggu QC disetujui')}</b><small>${tr('Lepas centangnya hanya kalau mendesak: input lalu boleh mendahului QC di alur ini.')}</small></span></label></details>
+      ${kakiModal(a && !m.salin ? tr('Simpan alur') : tr('Buat alur'))}
+    </form>`);
+    $('#modal-panel').classList.add('panel-alur');
+    nomoriAlur();
+  }
+  const barisAlurSemua = (akar = document) => $$('.alur-form > li', akar);
+  const bebasAlur = li => li.parentElement.dataset.daftar === 'bebas';
+  function nomoriAlur() {
+    let n = 0;
+    barisAlurSemua().forEach(li => {
+      const bebas = bebasAlur(li);
+      const pertama = !li.previousElementSibling;
+      $('.alur-bareng', li).hidden = bebas || pertama;
+      if (!bebas && !(n && !pertama && $('[name="l-bareng"]', li).checked)) n++;
+      $('.alur-nomor', li).textContent = bebas ? '○' : n;
+      $('[data-aksi="alur-pindah"]', li).textContent = bebas ? tr('Masukkan ke urutan') : tr('Pindahkan ke luar urutan');
+      $('[data-aksi="alur-naik"]', li).disabled = pertama;
+      $('[data-aksi="alur-turun"]', li).disabled = !li.nextElementSibling;
+    });
+  }
+  function tambahBarisAlur(isi, ke = 'urut') {
+    const daftar = $(`.alur-form[data-daftar="${ke}"]`);
+    daftar.insertAdjacentHTML('beforeend', barisAlur(isi));
+    nomoriAlur();
+    const li = daftar.lastElementChild;
+    li.scrollIntoView({ block: 'nearest' });
+    $('[name="l-nama"]', li).focus();
+  }
+  const barisKosong = li => !li.dataset.task && !$('[name="l-nama"]', li).value.trim() && !$('[name="l-sub"]', li).value;
+  function isiAlurStandar() {
+    // Baris kosong diganti; yang sudah diisi orang dibiarkan.
+    barisAlurSemua().filter(barisKosong).forEach(li => li.remove());
+    for (const k of LANGKAH_STANDAR) { const s = I.subTahap(k); if (s && s.aktif !== false) $('.alur-form[data-daftar="urut"]').insertAdjacentHTML('beforeend', barisAlur({ nama: s.nama, sub: k })); }
+    $('[data-aksi="alur-standar"]').hidden = true;
+    nomoriAlur();
+  }
+  function geserBarisAlur(li, arah) {
+    const lain = arah < 0 ? li.previousElementSibling : li.nextElementSibling;
+    if (!lain) return;
+    if (arah < 0) lain.before(li); else lain.after(li);
+    nomoriAlur();
+    const tombol = $(`[data-aksi="${arah < 0 ? 'alur-naik' : 'alur-turun'}"]`, li);
+    (tombol.disabled ? $(`[data-aksi="${arah < 0 ? 'alur-turun' : 'alur-naik'}"]`, li) : tombol).focus();
+  }
+  function pindahBarisAlur(li) {
+    $(`.alur-form[data-daftar="${bebasAlur(li) ? 'urut' : 'bebas'}"]`).append(li);
+    nomoriAlur();
+    li.scrollIntoView({ block: 'nearest' });
+  }
+  function segarkanPicAlur(li) {
+    const kode = $('[name="l-sub"]', li).value, pic = $('[name="l-pic"]', li);
+    const t = li.dataset.task ? S.data.tasks.find(x => x.id === li.dataset.task) : null;
+    pic.innerHTML = opsiPic(t ? pilihanPicUbah(t, kode) : pilihanPic(kode), t ? t.pic : picBawaan(kode), kode);
+    $('.alur-jenis', li).textContent = ketJenis(kode, $('[name="l-nama"]', li).value);
+    li.classList.remove('kurang');
+  }
+  /* Jenis ikut nama selama belum dipilih orang; task yang sudah ada tak ditebak ulang. */
+  function tebakJenisAlur(li) {
+    if (li.dataset.jenisTetap) return;
+    const sub = $('[name="l-sub"]', li), kode = I.tebakSub($('[name="l-nama"]', li).value);
+    if (!kode || kode === sub.value || ![...sub.options].some(o => o.value === kode)) {
+      $('.alur-jenis', li).textContent = ketJenis(sub.value, $('[name="l-nama"]', li).value);
+      return;
+    }
+    sub.value = kode;
+    segarkanPicAlur(li);
+  }
+  function isiTanggalAlur() {
+    const lama = Math.min(60, Math.max(1, Number($('[data-alur-lama]').value) || 1));
+    let mulai = $('[data-alur-mulai]').value ? tglKerja($('[data-alur-mulai]').value) : '';
+    if (!mulai) return toast(tr('Isi tanggal mulainya dulu.'), true);
+    let akhir = '';
+    for (const li of $$('.alur-form[data-daftar="urut"] > li')) {
+      const bareng = !!akhir && !$('.alur-bareng', li).hidden && $('[name="l-bareng"]', li).checked;
+      if (akhir && !bareng) mulai = I.tambahHariKerja(akhir, 1);
+      akhir = lama > 1 ? I.tambahHariKerja(mulai, lama - 1) : mulai;
+      const s = $('[name="l-start"]', li), d = $('[name="l-due"]', li);
+      if (d.value) { if (!bareng) akhir = d.value; continue; }
+      if (d.disabled) continue;
+      d.value = akhir;
+      if (!s.value) s.value = mulai;
+    }
+  }
+  /* Isian yang dikunci (task milik tim lain) tak dikirim, jadi tak ikut berubah. Langkah yang belum
+     jelas jenisnya ditunjuk di barisnya, bukan hanya lewat pesan di bawah. */
+  function bacaFormAlur(form, m) {
+    const v = (li, n) => { const el = $(`[name="l-${n}"]`, li); return el.disabled ? undefined : el.value; };
+    const isi = barisAlurSemua(form).filter(li => !barisKosong(li));
+    const kurang = isi.find(li => !$('[name="l-sub"]', li).value);
+    if (kurang) {
+      kurang.classList.add('kurang');
+      $('.alur-rincian', kurang).open = true;
+      $('[name="l-sub"]', kurang).focus();
+      throw new Error(tr('Pilih jenis pekerjaan untuk langkah "{nama}".', { nama: $('[name="l-nama"]', kurang).value }));
+    }
+    return {
+      id: m.tersusun && !m.salin ? m.alur : '', nama: isianForm(form, 'nama').value, buka: !isianForm(form, 'kunci').checked,
+      langkah: isi.map(li => {
+        const nama = $('[name="l-nama"]', li);
+        return { task: li.dataset.task, nama: li.dataset.task && nama.value === nama.dataset.asli ? undefined : v(li, 'nama'), sub: v(li, 'sub'), pic: v(li, 'pic'), start: v(li, 'start'), due: v(li, 'due'),
+          posisi: bebasAlur(li) ? 'bebas' : $('[name="l-bareng"]', li).checked && !$('.alur-bareng', li).hidden ? 'bareng' : 'urut' };
+      }),
+    };
+  }
+
   /* Atur urutan tunggu (2.19.0): Lead tim pemilik task, atau Manager, memilih task lain di
      proyek dan siklus yang sama yang harus selesai dulu — serah-terima dari tim lain, atau
-     urutan di dalam tim — dan apakah task ini ikut urutan fase timnya. Aturan dan pemeriksaan
+     urutan di dalam tim — dan apakah task ini ikut urutan urutan timnya. Aturan dan pemeriksaan
      saling-tunggunya di I.aturTunggu. */
   function formTunggu(t) {
     const perId = perIdKini();
@@ -12032,18 +12397,18 @@
       .filter(g => g.isi.length);
     const pilihan = x => `<label class="calon-tunggu" data-cari-teks="${esc(`${x.id} ${x.sub} ${x.title}`.toLowerCase())}">
         <input type="checkbox" name="tunggu" value="${esc(x.id)}" ${dipilih.has(x.id) ? 'checked' : ''}>
-        <span><b>${esc(x.id)}</b> ${esc(potong(x.title, 90))}<small>${esc(I.namaTahap(x.stage))} · ${nama(x.pic)} · ${esc(tr(x.status))}</small></span></label>`;
+        <span><b>${esc(x.id)}</b> ${esc(potong(x.title, 90))}<small>${esc(namaTahap(x.stage))} · ${nama(x.pic)} · ${esc(tr(x.status))}</small></span></label>`;
     return `<form data-form="modal" class="form-tunggu" novalidate>
       <h2>${tr('Atur urutan tunggu')}</h2>
-      <p class="hint">${esc(t.id)} · ${esc(potong(t.title, 90))} — ${tr('tim {tim}', { tim: esc(I.labelTim(tim)) })}</p>
+      <p class="hint">${esc(t.id)} · ${esc(potong(I.judulTask(t), 90))} — ${tr('tim {tim}', { tim: esc(I.labelTim(tim)) })}</p>
       <label class="calon-tunggu ikut-fase"><input type="checkbox" name="ikutFase" value="ya" ${t.lepasFase ? '' : 'checked'}>
-        <span><b>${tr('Ikut urutan fase {tim}', { tim: esc(I.singkatTim(tim)) })}</b><small>${tr('Bawaan: menunggu task {tim} di fase sebelum {tahap}', { tim: esc(I.singkatTim(tim)), tahap: esc(I.namaTahap(t.stage)) })} ${bawaan.length ? tr('(sekarang {n} task)', { n: bawaan.length }) : tr('(sekarang tak ada)')}. ${tr('Matikan supaya task ini bisa jalan lebih dulu.')}</small></span></label>
-      ${p && !p.ketat ? `<p class="hint">${tr('Urutan ADDIE proyek ini fleksibel: urutan fase hanya pengingat. Task yang dicentang di bawah tetap menahan.')}</p>` : ''}
+        <span><b>${tr('Ikut urutan pekerjaan {tim}', { tim: esc(I.singkatTim(tim)) })}</b><small>${tr('Bawaan: menunggu pekerjaan {tim} sebelum {tahap}', { tim: esc(I.singkatTim(tim)), tahap: esc(namaTahap(t.stage)) })} ${bawaan.length ? tr('(sekarang {n} task)', { n: bawaan.length }) : tr('(sekarang tak ada)')}. ${tr('Matikan supaya task ini bisa jalan lebih dulu.')}</small></span></label>
+      ${p && !p.ketat ? `<p class="hint">${tr('Urutan proyek ini fleksibel, jadi ini hanya pengingat. Task yang dicentang di bawah tetap menahan.')}</p>` : ''}
       <p class="subjudul">${tr('Juga menunggu task ini selesai')}${dipilih.size ? ' · ' + tr('{n} dipilih', { n: dipilih.size }) : ''}</p>
       <input class="input" id="tunggu-cari" type="search" placeholder="${tr('Cari ID, kode, atau judul…')}" aria-label="${tr('Cari task')}" autocomplete="off">
       <div class="pilih-tunggu">${grup.map(g => `<fieldset><legend>${chipTim(g.kode)} ${esc(I.TIM[g.kode].nama)}</legend>${g.isi.map(pilihan).join('')}</fieldset>`).join('')
         || `<p class="hint">${tr('Belum ada task lain di siklus ini.')}</p>`}</div>
-      <p class="hint">${tr('Pilih serah-terima dari tim lain (mis. input menunggu soal jadi) atau urutan di dalam tim. Task turunan mengikuti induknya, dan E12 selalu menunggu semua task lain. Urutan yang membuat task saling menunggu ditolak.')}</p>
+      <p class="hint">${tr('Pilih serah-terima dari tim lain (mis. input menunggu soal jadi) atau urutan di dalam tim. Task turunan mengikuti induknya, dan penutupan proyek selalu menunggu semua task lain. Urutan yang membuat task saling menunggu ditolak.')}</p>
       ${kakiModal(tr('Simpan urutan'))}
     </form>`;
   }
@@ -12073,10 +12438,10 @@
     return `<form data-form="modal" data-task="ubah" data-id="${esc(t.id)}" data-pic-lama="${esc(t.pic)}" novalidate>
       <h2>${tr('Ubah task')}</h2>
       <p class="hint">${t.project ? tr('Proyek§satu') + ' ' + esc(asal(t)) : (lepas ? tr('Lepas') : tr('Rutin')) + ' · ' + esc(t.kategori || tr('Umum'))} · ${esc(t.id)}</p>
-      ${induk ? `<p class="hint">${tr('Task turunan dari {id}', { id: esc(induk.id) })} · ${esc(potong(induk.title, 70))}: ${tr('PIC-nya {nama}, staff timnya, atau anggota tim lain', { nama: esc(I.orang(I.picTurunan(induk)[0]).pendek) })}${tahap ? ', ' + tr('tahapnya tetap {tahap}', { tahap: esc(I.namaTahap(tahap)) }) : ''}. ${tr('PIC dari tim lain perlu Keterangan dan Tenggat, lalu mengambil atau menolaknya dulu; task tetap di tim ini.')}</p>`
-        : dibagi ? `<p class="hint">${tr('PIC task ini bisa diganti ke Lead atau staff timnya. PIC task turunan tetap masing-masing.')}${tahap ? ' ' + tr('Tahapnya tetap {tahap}.', { tahap: esc(I.namaTahap(tahap)) }) : ''}</p>` : ''}
+      ${induk ? `<p class="hint">${tr('Task turunan dari {id}', { id: esc(induk.id) })} · ${esc(potong(I.judulTask(induk), 70))}: ${tr('PIC-nya {nama}, staff timnya, atau anggota tim lain', { nama: esc(I.orang(I.picTurunan(induk)[0]).pendek) })}${tahap ? ', ' + tr('kelompoknya tetap {tahap}', { tahap: esc(namaTahap(tahap)) }) : ''}. ${tr('PIC dari tim lain perlu Keterangan dan Tenggat, lalu mengambil atau menolaknya dulu; task tetap di tim ini.')}</p>`
+        : dibagi ? `<p class="hint">${tr('PIC task ini bisa diganti ke Lead atau staff timnya. PIC task turunan tetap masing-masing.')}${tahap ? ' ' + tr('Kelompoknya tetap {tahap}.', { tahap: esc(namaTahap(tahap)) }) : ''}</p>` : ''}
       <label class="isian">${tr('Judul task')} <input name="title" required maxlength="200" value="${esc(t.title)}"></label>
-      <label class="isian">${tr('Sub-stage')} <select name="sub" data-sub>${opsiSub(jenis, t.sub, false, tahap)}</select></label>
+      <label class="isian">${tr('Jenis pekerjaan')} <select name="sub" data-sub>${opsiSub(jenis, t.sub, false, tahap)}</select></label>
       <p class="hint" data-hint-sub>${esc(hintSub(t.sub))}</p>
       ${t.inisiatif && t.lane !== 'proyek' && I.orang(S.me).peran === 'manager' && t.pic !== S.me ? `<input type="hidden" name="penugasanAda" value="1">
         <label class="dev-cek penugasan-cek"><input type="checkbox" name="penugasan" value="ya" ${t.penugasan ? 'checked' : ''} ${t.status === 'Ditinjau' ? 'disabled' : ''}>
@@ -12084,6 +12449,9 @@
       ${setorUbahHtml(t)}
       <div class="dua-isian">
         <label class="isian">${tr('PIC')} <select name="pic">${induk ? opsiPicTurunan(pilihanPicUbah(t, t.sub), t.pic, I.picTurunan(induk)) : opsiPic(pilihanPicUbah(t, t.sub), t.pic, t.sub)}</select></label>
+      </div>
+      <div class="dua-isian">
+        ${isianMulai(t.start || '')}
         <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(t.due || '')}"></label>
       </div>
       <div class="dua-isian">
@@ -12105,15 +12473,15 @@
       <h2>${tr('Proyek baru')}</h2>
       ${addie && umum ? `<div class="isian"><span>${tr('Proyek ini untuk apa?')}</span>
         <div class="pilih-jalur" role="group" aria-label="${tr('Proyek ini untuk apa?')}">
-          <button type="button" class="pilih-jalur-opsi" data-aksi="pilih-jenis-proyek" data-jenis="addie" aria-pressed="true"><b>${tr('Proyek ADDIE')}</b><small>${tr('Produk: rancangan paket atau ADDIE per tim, dengan sub-stage, fase, gerbang Manager, dan E12.')}</small></button>
-          <button type="button" class="pilih-jalur-opsi" data-aksi="pilih-jenis-proyek" data-jenis="umum" aria-pressed="false"><b>${tr('Proyek umum')}</b><small>${tr('Pekerjaan lain: rekrutmen, acara, kerja sama. Tahap ditulis sendiri, tanpa ADDIE dan rancangan paket.')}</small></button>
-        </div></div>` : !addie ? `<p class="hint">${tr('Proyek umum: pekerjaan di luar rancangan paket dan ADDIE, mis. rekrutmen, acara, atau kerja sama.')}</p>` : ''}
+          <button type="button" class="pilih-jalur-opsi" data-aksi="pilih-jenis-proyek" data-jenis="addie" aria-pressed="true"><b>${tr('Proyek produk')}</b><small>${tr('Produk: punya alur langkah kerja dan bisa mengisi rancangan paket.')}</small></button>
+          <button type="button" class="pilih-jalur-opsi" data-aksi="pilih-jenis-proyek" data-jenis="umum" aria-pressed="false"><b>${tr('Proyek umum')}</b><small>${tr('Pekerjaan lain: rekrutmen, acara, kerja sama. Tahap ditulis sendiri, tanpa alur produk dan rancangan paket.')}</small></button>
+        </div></div>` : !addie ? `<p class="hint">${tr('Proyek umum: pekerjaan di luar rancangan paket dan alur produk, mis. rekrutmen, acara, atau kerja sama.')}</p>` : ''}
       <input type="hidden" name="jenis" value="${jenis}">
       <label class="isian">${tr('Nama proyek')} <input name="name" required maxlength="200" placeholder="${tr('mis. PCPM Tahap III · 10 TO')}"></label>
       ${umum ? `<div data-jenis-proyek="umum" ${tampil('umum')}>${isianUmum(null)}</div>` : ''}
       <label class="isian">${tr('Platform')} <select name="platform">${I.PLATFORM.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
       <label class="isian">${tr('Tujuan')} <textarea name="goal" maxlength="2000" placeholder="${tr('Apa yang ingin dicapai proyek ini?')}"></textarea></label>
-      <p class="hint" data-jenis-proyek="addie" ${tampil('addie')}>${tr('Proyek tidak punya Lead tetap: tiap task dipegang tim pemilik sub-stage-nya. Tahapnya dihitung dari task terbuka paling awal, dan siklus ditutup lewat E12 · Final approval.')}</p>
+      <p class="hint" data-jenis-proyek="addie" ${tampil('addie')}>${tr('Setelah dibuat, susun langkahnya lewat Buat alur. Tiap task dipegang tim yang mengerjakannya.')}</p>
       <p class="hint" data-jenis-proyek="umum" ${tampil('umum')}>${tr('Task di proyek ini ditinjau sebelum selesai: staff mengajukan, Lead-nya menyetujui; task Lead ditinjau Manager. Hasil kerja jadi syarat mengajukan.')}</p>
       ${kakiModal(tr('Buat proyek'))}
     </form>`;
@@ -12131,7 +12499,10 @@
         <label class="isian">${tr('PIC')} <select name="pic">${t.induk && perIdKini().get(t.induk) ? opsiPicTurunan(pic, t.pic, I.picTurunan(perIdKini().get(t.induk))) : pic.map(id => `<option value="${esc(id)}" ${id === t.pic ? 'selected' : ''}>${esc(I.orang(id).nama)}</option>`).join('')}</select></label>
       </div>
       <div class="dua-isian">
+        ${isianMulai(t.start || '')}
         <label class="isian">${tr('Tenggat')} <input type="date" name="due" value="${esc(t.due || '')}"></label>
+      </div>
+      <div class="dua-isian">
         <label class="isian">${tr('Prioritas')} <select name="priority">${opsiHtml(I.PRIORITAS, t.priority || 'Normal')}</select></label>
       </div>
       <label class="isian">${tr('Output')} <input name="output" maxlength="200" value="${esc(t.output || '')}"></label>
@@ -12172,7 +12543,7 @@
       <p class="hint">${tr('Proyek baru di siklus 1 dengan platform dan tujuan yang sama, tanpa tautan paket.')}</p>
       <label class="isian">${tr('Nama proyek')} <input name="name" required maxlength="200" value="${esc(tr('{nama} (salinan)', { nama: p.name }))}"></label>
       <label class="dev-cek"><input type="checkbox" name="tasks" ${n ? 'checked' : 'disabled'}> ${tr('Salin {n} task siklus ini sebagai rencana baru', { n })}</label>
-      <p class="hint">${tr('Judul, sub-stage, PIC, prioritas, keterangan, ceklis (belum dicentang), task turunan, dan urutan tunggu ikut. Status, output, bukti, tinjauan, komentar, dan setoran tidak; semua task mulai dari Antre.')}</p>
+      <p class="hint">${tr('Judul, jenis pekerjaan, PIC, prioritas, keterangan, ceklis (belum dicentang), task turunan, dan urutan tunggu ikut. Status, output, bukti, tinjauan, komentar, dan setoran tidak; semua task mulai dari Antre.')}</p>
       <label class="isian">${tr('Tenggat')} <select name="tenggat">${opsiHtml([['geser', tr('Geser mulai hari ini, jaraknya sama')], ['kosong', tr('Kosongkan')]], 'geser')}</select></label>
       ${kakiModal(tr('Duplikat'))}
     </form>`;
@@ -12188,7 +12559,7 @@
     const items = fd.getAll('item');
     const jumlah = Object.fromEntries(items.map(id => [id, f['jumlah-' + id]]));
     const langkah = Object.fromEntries($$('[data-alur]', form).map(fs => [fs.dataset.alur, $$('[name="langkah"]:checked', fs).map(el => el.value.split('|')[1])]));
-    return { proyek: f.proyek, name: f.name, mode: f.mode, langkah, items, jumlah, due: f.due, platform: f.platform || '' };
+    return { proyek: f.proyek, name: f.name, mode: f.mode, langkah, items, jumlah, start: f.start, due: f.due, platform: f.platform || '' };
   }
   /* Pratinjau elaborasi (2.33.0): aturan yang sama dijalankan atas salinan data, jadi tak ada yang
      tersimpan; hasilnya jumlah task per Lead. Isian yang ditolak aturannya tampil sebagai pesan. */
@@ -12268,7 +12639,8 @@
       </div>
       ${platformP.length > 1 ? `<label class="isian">${tr('Platform proyek & task')} <select name="platform">${opsiHtml(platformP.map(x => [x, x]), platformP[0])}</select>
         <small>${tr('Paket ini untuk beberapa platform; proyek dan task-nya memakai satu.')}</small></label>` : ''}
-      <label class="isian">${tr('Tenggat semua langkah')} <input type="date" name="due"><small>${tr('Bisa diubah per task sesudahnya.')}</small></label>
+      <div class="dua-isian">${isianMulai()}
+      <label class="isian">${tr('Tenggat semua langkah')} <input type="date" name="due"><small>${tr('Bisa diubah per task sesudahnya.')}</small></label></div>
       <section class="pratinjau-elab" data-pratinjau-elab aria-live="polite" hidden></section>
       ${kakiModal(tr('Buat task'))}
     </form>`;
@@ -12393,7 +12765,7 @@
           const proyek = f.jalur === 'proyek';
           const ini = f.jalur === 'inisiatif';
           if (proyek && !f.project) throw new Error(tr('Pilih proyeknya dulu.'));
-          if (proyek && !f.subProyek) throw new Error(tr('Pilih sub-stage dulu.'));
+          if (proyek && !f.subProyek) throw new Error(tr('Pilih jenis pekerjaan dulu.'));
           // Pembaruan inisiatif (2.31.0) boleh tanpa jenis rutin.
           if (ini && !f.inisiatif) throw new Error(tr('Pilih inisiatif atau proyeknya dulu.'));
           // Tujuan pembaruan (2.45.0): PRJ-… = pembaruan proyek, selainnya inisiatif.
@@ -12401,7 +12773,7 @@
           if (!proyek && !ini && !f.subRutin) throw new Error(tr('Pilih jenis rutin dulu.'));
           const t = ubahData('taskBaru', { f: {
             title: f.title, project: proyek ? f.project : '', sub: proyek ? f.subProyek : f.subRutin || '',
-            pic: f.pic, due: f.due, priority: f.priority, output: f.output, detail: f.detail, induk: proyek ? f.induk || '' : '',
+            pic: f.pic, start: f.start, due: f.due, priority: f.priority, output: f.output, detail: f.detail, induk: proyek ? f.induk || '' : '',
             inisiatif: ini && !keProyek ? f.inisiatif : '', pembaruanProyek: keProyek ? f.inisiatif : '',
             penugasan: ini && !keProyek && f.penugasan === 'ya',
             ...(proyek && f.setor && !$('[data-setor-blok]', form).hidden ? { setor: f.setor } : {}),
@@ -12422,7 +12794,7 @@
         }
         case 'ubah': {
           const lama = (S.data.tasks.find(x => x.id === m.id) || {}).pic;
-          ubahData('ubahTask', { task: m.id, f: { title: f.title, sub: f.sub, pic: f.pic, due: f.due, priority: f.priority, output: f.output, detail: f.detail, ...(f.tahapProyek === undefined ? {} : { tahapProyek: f.tahapProyek }),
+          ubahData('ubahTask', { task: m.id, f: { title: f.title, sub: f.sub, pic: f.pic, start: f.start, due: f.due, priority: f.priority, output: f.output, detail: f.detail, ...(f.tahapProyek === undefined ? {} : { tahapProyek: f.tahapProyek }),
             ...(f.penugasanAda ? { penugasan: f.penugasan === 'ya' } : {}), ...(f.setorAda === '1' ? { setor: f.setor || '' } : {}) } });
           const t = S.data.tasks.find(x => x.id === m.id);
           tutupModal();
@@ -12435,7 +12807,7 @@
           S.view = 'proyek';
           S.proyek = p.id;
           return selesaiUbah(umum ? tr('{nama} dibuat sebagai Proyek umum. Tambahkan task pertamanya.', { nama: p.name })
-            : tr('{nama} dibuat. Tambahkan task pertamanya; tahap proyek mengikuti task terbuka paling awal.', { nama: p.name }));
+            : tr('{nama} dibuat. Susun langkahnya lewat Buat alur.', { nama: p.name }));
         }
         case 'tutup-ajukan': {
           const p = ubahData('ajukanTutupUmum', { proyek: m.id, catatan: f.catatan || '' });
@@ -12448,7 +12820,7 @@
           return selesaiUbah(tr('Penutupan {nama} dikembalikan.', { nama: p.name }));
         }
         case 'tambah-umum': {
-          const t = ubahData('taskBaru', { f: { project: m.proyek, title: f.title, tahapProyek: f.tahapProyek || '', pic: f.pic, due: f.due, priority: f.priority, output: f.output, detail: f.detail } });
+          const t = ubahData('taskBaru', { f: { project: m.proyek, title: f.title, tahapProyek: f.tahapProyek || '', pic: f.pic, start: f.start, due: f.due, priority: f.priority, output: f.output, detail: f.detail } });
           tutupModal();
           S.pilih = t.id;
           return selesaiUbah(tr('{id} ditambahkan untuk {nama}.', { id: t.id, nama: I.orang(t.pic).pendek }));
@@ -12459,6 +12831,12 @@
           const t = ubahData('aturTunggu', { task: m.id, tunggu: new FormData(form).getAll('tunggu'), lepasFase: f.ikutFase !== 'ya' });
           tutupModal();
           return selesaiUbah(tr('Urutan tunggu {id} disimpan.', { id: t.id }));
+        }
+        case 'alur': {
+          const r = ubahData('simpanAlur', { proyek: m.proyek || f.proyek, f: bacaFormAlur(form, m) });
+          tutupModal();
+          if (S.view === 'proyek') S.tabProyek = { proyek: r.project.id, tab: 'alur' };
+          return selesaiUbah(m.alur && !m.salin ? tr('Alur {nama} disimpan.', { nama: f.nama }) : tr('Alur {nama} dibuat dengan {n} langkah.', { nama: f.nama, n: r.tasks.length }));
         }
         case 'ubah-proyek': {
           const p = I.proyekUmum(proyekDari(m.id)) ? ubahData('ubahProyek', { proyek: m.id, f: isiFormUmum(form, f) })
@@ -12472,7 +12850,7 @@
           if (String(f.konfirmasi || '').trim().toUpperCase() !== p.id) throw new Error(tr('Ketik {id} untuk memastikan.', { id: p.id }));
           const h = ubahData('hapusProyek', { proyek: p.id });
           tutupModal();
-          Object.assign(S, { proyek: null, tabProyek: null, tahapBuka: null, pilih: null });
+          Object.assign(S, { proyek: null, tabProyek: null, pilih: null });
           return selesaiUbah(tr('{nama} dihapus beserta {n} task.', { nama: p.name, n: h.task }));
         }
         case 'hapus-task': {
@@ -12516,7 +12894,7 @@
         }
         case 'minta-terima': {
           const x = cariMinta(m.id);
-          if (!f.sub) throw new Error(tr('Pilih sub-stage dulu.'));
+          if (!f.sub) throw new Error(tr('Pilih jenis pekerjaan dulu.'));
           const t = ubahData('terimaPermintaan', { permintaan: m.id, f: { pic: f.pic, sub: f.sub, due: f.due } });
           tutupModal();
           S.pilih = t.id;
@@ -12639,7 +13017,7 @@
           Object.assign(S, { view: 'proyek', proyek: project.id, pilih: null });
           simpan('halaman', 'proyek');
           return selesaiUbah((ada ? tr('{n} task untuk {m} target ditambahkan ke {id}.', { n: tasks.length, m: items.length, id: project.id }) : tr('{n} task untuk {m} target dibuat di {id}.', { n: tasks.length, m: items.length, id: project.id }))
-            + ' ' + tr('Langkahnya menunggu di antrean Lead tim pemiliknya dan dikerjakan per tahap ADDIE; progres {paket} naik per capaian.', { paket: judulPaket(p) }));
+            + ' ' + tr('Tiap target jadi satu alur di proyeknya; progres {paket} naik per capaian.', { paket: judulPaket(p) }));
         }
         case 'pindah-inisiatif': {
           ubahData('ubahInisiatif', { inisiatif: m.id, f: { induk: f.induk } });
@@ -12682,7 +13060,7 @@
         case 'duplikat-proyek': {
           const { project, tasks } = ubahData('duplikatProyek', { proyek: m.id, f: { name: f.name, tasks: !!f.tasks, tenggat: f.tenggat } });
           tutupModal();
-          Object.assign(S, { view: 'proyek', proyek: project.id, tabProyek: null, tahapBuka: null });
+          Object.assign(S, { view: 'proyek', proyek: project.id, tabProyek: null });
           return selesaiUbah(tr('{nama} dibuat dari duplikat dengan {n} task.', { nama: project.name, n: tasks.length }));
         }
         case 'paket-baru': {
@@ -12738,7 +13116,7 @@
     S.pindah = null;
     simpanData();
     render();
-    const tahap = pindah.map(p => tr('{nama} kini di tahap {tahap}.', { nama: p.name, tahap: I.namaTahap(p.stage) })).join(' ');
+    const tahap = pindah.map(p => tr('{nama} kini di {tahap}.', { nama: p.name, tahap: namaTahap(p.stage) })).join(' ');
     if (S.pratinjau && !S.uji) return toast(tr('Mode Lihat sebagai: perubahan ini hanya tampilan dan hilang saat kembali jadi Dev.'));
     if (pesan || tahap) toast([pesan, tahap].filter(Boolean).join(' '));
   }
@@ -12766,7 +13144,7 @@
       <div class="pindah-daftar">${tasks.map(t => {
         const asal = t.project ? (proyekDari(t.project) || {}).name || t.project : t.inisiatif ? namaJalurIni(t.inisiatif) : tr('Rutin');
         return `<div class="setujui-baris" data-setujui-baris data-cari="${esc(`${t.id} ${t.title} ${I.orang(t.pic).nama} ${asal}`.toLocaleLowerCase())}">
-          <label class="pindah-baris"><input type="checkbox" name="tasks" value="${esc(t.id)}"><span><strong>${esc(t.title)}</strong><small>${esc(t.id)} · ${nama(t.pic)} · ${esc(tr('diajukan {tanggal}', { tanggal: fmtTanggal(I.hariKumpul(t)) }))}</small><small>${esc([asal, t.lane !== 'proyek' && t.sub ? t.sub : '', I.pakaiTanggalKerja(t) ? tr('dikerjakan {tanggal}', { tanggal: fmtTanggal(I.hariEfektif(t)) }) : ''].filter(Boolean).join(' · '))}</small></span></label>
+          <label class="pindah-baris"><input type="checkbox" name="tasks" value="${esc(t.id)}"><span><strong>${esc(I.judulTask(t))}</strong><small>${esc(t.id)} · ${nama(t.pic)} · ${esc(tr('diajukan {tanggal}', { tanggal: fmtTanggal(I.hariKumpul(t)) }))}</small><small>${esc([asal, t.lane !== 'proyek' && t.sub ? t.sub : '', I.pakaiTanggalKerja(t) ? tr('dikerjakan {tanggal}', { tanggal: fmtTanggal(I.hariEfektif(t)) }) : ''].filter(Boolean).join(' · '))}</small></span></label>
           <details class="setujui-hasil"><summary>${tr('Lihat hasil kerja')}</summary>
             <p class="teks-panjang">${t.output ? teksBertaut(t.output) : tr('Belum ada output tertulis.')}</p>
             ${t.detail ? `<p class="hint teks-panjang">${teksBertaut(t.detail)}</p>` : ''}
@@ -12821,7 +13199,7 @@
         tr('Ya, buka kembali')];
     return `<form data-form="modal" novalidate>
       <h2>${esc(judul)}</h2>
-      <p class="konfirmasi-task"><b>${esc(t.title)}</b></p>
+      <p class="konfirmasi-task"><b>${esc(I.judulTask(t))}</b></p>
       <p class="hint">${esc(ket)}</p>
       ${kakiModal(tombol)}
     </form>`;
@@ -12833,7 +13211,7 @@
     const batas = I.tambahHari(h, -I.BATAS_MUNDUR_KERJA), mulai = I.hariEfektif(t, 'mulai');
     return `<form data-form="modal" novalidate>
       <h2>${tr('Kapan selesai dikerjakan?')}</h2>
-      <p class="konfirmasi-task"><b>${esc(t.title)}</b></p>
+      <p class="konfirmasi-task"><b>${esc(I.judulTask(t))}</b></p>
       <p class="hint">${esc(tr('Task ini dikerjakan mulai {tanggal}. Rekap dan laporan memakai tanggal selesai yang Anda isi; waktu input tetap tercatat.', { tanggal: fmtWaktuKerja(t.mulaiKerja) }))}</p>
       <label class="isian">${tr('Tanggal selesai')} <input type="date" name="selesaiKerja" required value="${I.bawaanSelesaiKerja(t, Date.now())}" min="${mulai > batas ? mulai : batas}" max="${h}"></label>
       ${I.tinjauRutin(t) ? `<p class="hint">${tr('{nama} melihat tanggal ini saat meninjau. Ketepatan waktu tetap dihitung dari saat diajukan.', { nama: nama(I.peninjau(t, perIdKini())) })}</p>` : ''}
@@ -12854,7 +13232,7 @@
     };
     return `<form data-form="modal" novalidate>
       <h2>${tr('Tanggal kerja')}</h2>
-      <p class="konfirmasi-task"><b>${esc(t.title)}</b></p>
+      <p class="konfirmasi-task"><b>${esc(I.judulTask(t))}</b></p>
       <p class="hint">${esc(tr('Tanggal ini dipakai di rekap, laporan, dan riwayat pembaruan. Paling lama {n} hari ke belakang, waktu Jakarta. Kosongkan tanggalnya untuk kembali memakai waktu input. Perubahannya dicatat di Riwayat.', { n: I.BATAS_MUNDUR_KERJA }))}</p>
       ${baris('mulai', tr('Mulai dikerjakan'), 'mulai')}
       ${I.selesai(t) ? baris('selesai', tr('Selesai dikerjakan'), 'selesai') : `<p class="hint">${I.tinjauRutin(t) ? tr('Tanggal selesai ditanyakan saat task diajukan.') : tr('Tanggal selesai ditanyakan saat task ditandai selesai.')}</p>`}
@@ -13104,6 +13482,15 @@
       }
       case 'ubah-task': if (t) bukaModal({ jenis: 'ubah', id: t.id }, formTask(t)); break;
       case 'tanggal-kerja': if (t) bukaModal({ jenis: 'tanggal-kerja', id: t.id }, formTanggalKerja(t)); break;
+      case 'alur-baru': bukaFormAlur({ proyek: el.dataset.proyek || '' }); break;
+      case 'alur-susun': bukaFormAlur({ proyek: el.dataset.proyek, alur: el.dataset.id }); break;
+      case 'alur-duplikat': bukaFormAlur({ proyek: el.dataset.proyek, alur: el.dataset.id, salin: true }); break;
+      case 'alur-tambah-baris': tambahBarisAlur(undefined, d.ke); break;
+      case 'alur-pindah': pindahBarisAlur(el.closest('li')); break;
+      case 'alur-tanggal': isiTanggalAlur(); break;
+      case 'alur-standar': isiAlurStandar(); break;
+      case 'alur-naik': case 'alur-turun': geserBarisAlur(el.closest('li'), d.aksi === 'alur-naik' ? -1 : 1); break;
+      case 'alur-buang': el.closest('li').remove(); nomoriAlur(); break;
       case 'atur-tunggu': if (t) bukaModal({ jenis: 'tunggu', id: t.id }, formTunggu(t)); break;
       case 'tambah-task':
         if (!I.bolehBuatTask(S.me)) return toast(tr('Pilih profil dulu.'), true);
@@ -13529,6 +13916,15 @@
         S.kal.hari = Number(d.n) ? '' : hariIni();
         render();
         break;
+      case 'kal-tahun': S.kal.tahun = !S.kal.tahun; render(); break;
+      case 'kal-bulan': Object.assign(S.kal, { tahun: false, bulan: d.nilai, hari: '' }); render(); break;
+      case 'kal-tahun-geser': S.kal.bulan = I.geserBulan(S.kal.bulan || hariIni().slice(0, 7), 12 * Number(d.n)); render(); break;
+      case 'turunan-buka':
+        if (!S.turunanBuka.delete(d.id)) S.turunanBuka.add(d.id);
+        $('#hasil').innerHTML = hasilTask();
+        break;
+      case 'kpi-rinci': S.kpi.buka = S.kpi.buka === d.id ? '' : d.id; render(); break;
+      case 'kpi-orang': Object.assign(S.kpi, { orang: d.id, buka: '' }); render(); window.scrollTo(0, 0); break;
       case 'ke-kalender-tim':
         Object.assign(S.task, { tampilan: 'kalender', hal: 1 });
         simpanPref('task');
@@ -13559,7 +13955,7 @@
       case 'lap-buka': S.lap.buka = S.lap.buka === d.id ? '' : d.id; render(); break;
       case 'lap-salin': salinLaporan(); break;
       case 'buka-proyek': bukaProyek(d.id); break;
-      case 'tutup-proyek': S.proyek = null; S.tahapBuka = null; render(); break;
+      case 'tutup-proyek': S.proyek = null; render(); break;
       case 'buka-inisiatif': Object.assign(S, { view: 'inisiatif', pilih: null, navBuka: false }); S.ini.pilih = d.id; Object.assign(S.ini, { cakupan: 'semua', tanggap: null, batas: 40, hariBuka: new Set() }); render(); window.scrollTo(0, 0); break;
       case 'tutup-inisiatif': S.ini.pilih = null; if (S.view === 'inisiatif') render(); else pindahHalaman('inisiatif'); break;
       /* Rekap kerja (2.62.0) */
@@ -13653,9 +14049,14 @@
         try { ubahData('hapusInisiatif', { inisiatif: x.id }); S.ini.pilih = null; selesaiUbah(tr('Inisiatif {nama} dihapus.', { nama: x.nama })); } catch (err) { toast(err.message, true); }
         break;
       }
-      case 'tahap-proyek': lihatTahap(d.id, d.tahap, d.tim); break;
+      case 'tim-proyek': {
+        const kini = pilihanProyek({ id: d.id });
+        Object.assign(S, { tabProyek: { tab: 'alur', ...kini, proyek: d.id, tim: kini.tim === d.tim ? '' : d.tim }, pilihTask: null });
+        render();
+        break;
+      }
       case 'tab-proyek':
-        Object.assign(S, { tabProyek: { proyek: d.id, tab: d.tab }, tahapBuka: null, pilihTask: null });
+        Object.assign(S, { tabProyek: { ...pilihanProyek({ id: d.id }), proyek: d.id, tab: d.tab }, pilihTask: null });
         if (d.tab === 'pembaruan') Object.assign(S.ini, { tanggap: null, batas: 40, hariBuka: new Set() });
         render();
         break;
@@ -13663,8 +14064,7 @@
       case 'pilih-task-mulai': S.pilihTask = { proyek: d.id, tab: d.tab, ids: [] }; render(); break;
       case 'pilih-task-batal': S.pilihTask = null; render(); break;
       case 'centang-task': pilihTaskHapus([d.id], !(S.pilihTask && S.pilihTask.ids.includes(d.id))); break;
-      case 'pilih-fase': pilihTaskHapus(taskPilihan(d.tahap), d.nilai === '1'); break;
-      case 'pilih-semua-task': pilihTaskHapus(taskPilihan(''), d.nilai === '1'); break;
+      case 'pilih-semua-task': pilihTaskHapus(taskPilihan(), d.nilai === '1'); break;
       case 'hapus-task-pilihan': if (S.pilihTask && S.pilihTask.ids.length) bukaModal({ jenis: 'hapus-task', ids: S.pilihTask.ids.slice() }, formHapusTask(S.pilihTask.ids)); break;
       case 'hapus-task': if (t) bukaModal({ jenis: 'hapus-task', ids: [t.id] }, formHapusTask([t.id])); break;
       case 'proyek-arsip': S.proyekArsip = d.nilai === '1'; render(); break;
@@ -13685,7 +14085,7 @@
         try {
           ubahData('mulaiSiklus', { proyek: p.id });
           const q = proyekDari(p.id) || p;
-          selesaiUbah(tr('{nama}: siklus {c} dimulai di Analysis. Tambahkan task-nya.', { nama: q.name, c: q.cycle }));
+          selesaiUbah(tr('{nama}: siklus {c} dimulai di Riset. Tambahkan task-nya.', { nama: q.name, c: q.cycle }));
         } catch (err) { toast(err.message, true); }
         break;
       }
@@ -13703,8 +14103,8 @@
         const ketat = d.nilai === '1';
         try {
           ubahData('aturUrutanProyek', { proyek: p.id, ketat });
-          selesaiUbah(ketat ? tr('Urutan ADDIE {nama} diketatkan: fase dan gerbang Manager kembali menahan.', { nama: p.name })
-            : tr('Urutan ADDIE {nama} dilonggarkan: fase dan gerbang Manager jadi pengingat.', { nama: p.name }));
+          selesaiUbah(ketat ? tr('Urutan {nama} diketatkan: langkah berikutnya menunggu yang sebelumnya.', { nama: p.name })
+            : tr('Urutan {nama} dilonggarkan: langkah berikutnya boleh mendahului.', { nama: p.name }));
         } catch (err) { toast(err.message, true); }
         break;
       }
@@ -14089,6 +14489,18 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.closest('.form-alur')) {
+      if (el.name === 'l-sub') { el.closest('li').dataset.jenisTetap = 'ya'; segarkanPicAlur(el.closest('li')); }
+      if (el.name === 'l-bareng') nomoriAlur();
+      if (el.name === 'l-nama') tebakJenisAlur(el.closest('li'));
+      if (el.matches('[data-alur-lepas]') && el.value) {
+        const t = S.data.tasks.find(x => x.id === el.value);
+        if (t) tambahBarisAlur({ t, nama: t.title, sub: t.sub, pic: t.pic, start: t.start || '', due: t.due || '' }, 'bebas');
+        el.selectedOptions[0].remove();
+        el.value = '';
+      }
+      return;
+    }
     if (el.matches(ISIAN_TENGGAT)) periksaIsianTenggat(el, true);
     if (el.matches('[data-usulan] select')) $('[data-ket-usulan]', el.form).innerHTML = ketUsulan(el.dataset.tim, el.value);
     if (el.matches('.form-nilai input[type="radio"]')) segarkanNilaiDae(el.closest('form'));
@@ -14181,6 +14593,10 @@
       // Isian tanggal slicer; dari yang lebih besar dari sampai ditukar.
       S.pkt[el.dataset.slicer] = el.value || '';
       if (S.pkt.dari && S.pkt.sampai && S.pkt.dari > S.pkt.sampai) [S.pkt.dari, S.pkt.sampai] = [S.pkt.sampai, S.pkt.dari];
+      render();
+    } else if (el.dataset.kpi) {
+      const a = S.kpi.aturan.find(x => x.id === el.dataset.kpi);
+      a[el.dataset.kpiKunci] = Math.max(el.min, Math.min(el.max, Number(el.value) || 0));
       render();
     } else if (el.dataset.aksi === 'saring') {
       aturNilai(el.dataset.ruang, el.dataset.kunci, el.value);
@@ -14293,6 +14709,22 @@
       try { ubahData('setorkan', { task: t.id, f: isi }); selesaiUbah(tr('Setoran disimpan.')); } catch (err) { toast(err.message, true); }
       return;
     }
+    // Langkah dikerjakan langsung dari kartu alur (2.69.0): hasil, tautan, catatan, lalu ajukan.
+    if (jenis === 'alur-kerja') {
+      const t = S.data.tasks.find(x => x.id === form.dataset.id);
+      if (!t) return;
+      try {
+        const f = Object.fromEntries(new FormData(form).entries());
+        if (String(f.output || '').trim() !== (t.output || '')) ubahData('isiOutput', { task: t.id, isi: f.output });
+        if (String(f.url || '').trim()) ubahData('tambahBukti', { task: t.id, f: { url: f.url, label: '' } });
+        const kunci = (e.submitter || {}).value;
+        if (!kunci || kunci === 'simpan') return selesaiUbah(tr('Hasil disimpan.'));
+        ubahData('terapkanAksi', { task: t.id, kunci, catatan: f.catatan });
+        const baruT = S.data.tasks.find(x => x.id === t.id) || t;
+        selesaiUbah(pesanAksi(kunci) + pesanSetoran(baruT, kunci));
+      } catch (err) { selesaiUbah(); toast(err.message, true); }
+      return;
+    }
     if (jenis === 'output' || jenis === 'bukti') {
       const t = S.data.tasks.find(x => x.id === form.dataset.id);
       if (!t) return;
@@ -14330,7 +14762,7 @@
         S.ubahSub = null;
         selesaiUbah(tr('Butir ceklis disimpan.'));
       } else if (jenis === 'anak') {
-        const a = ubahData('taskAnak', { induk: t.id, f: { title: form.judul.value, pic: form.pic.value, due: form.due.value, detail: form.catatan.value } });
+        const a = ubahData('taskAnak', { induk: t.id, f: { title: form.judul.value, pic: form.pic.value, start: form.start.value, due: form.due.value, detail: form.catatan.value } });
         selesaiUbah(I.bantuanLuarTim(a) ? tr('{id} dibuat. {nama} diminta mengambil atau menolaknya.', { id: a.id, nama: I.orang(a.pic).pendek })
           : tr('{id} dibuat untuk {nama} di bawah {induk}.', { id: a.id, nama: I.orang(a.pic).pendek, induk: t.id }));
       }

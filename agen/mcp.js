@@ -252,7 +252,7 @@ const ALAT = [
   },
   {
     name: 'buat_task', title: 'Buat task sebagai Ali (AI)',
-    description: 'Buat satu task baru untuk mencatat pekerjaan yang sudah dikerjakan Ali (dari rekap kerja harian). Perlu persetujuan Ali. Baca pilihan_task dulu. Jalur proyek butuh proyek + sub-stage ADDIE (ditinjau dulu, jadi status tertinggi Ditinjau dan wajib output); jalur rutin butuh sub-stage R1–R4 (boleh langsung Selesai); pembaruan inisiatif DAE = jalur rutin + isian inisiatif (sub-stage boleh kosong). Diperiksa dengan aturan form Tambah task; yang tidak sah ditolak dengan alasannya. Isi hanya dari fakta yang Ali berikan, jangan mengarang. PIC bawaan Ali; tenggat kosong = hari ini. Pemanggilan ulang dengan isi yang sama di hari yang sama tidak membuat task kedua.',
+    description: 'Buat satu task baru untuk mencatat pekerjaan yang sudah dikerjakan Ali (dari rekap kerja harian). Perlu persetujuan Ali. Baca pilihan_task dulu. Jalur proyek butuh proyek + sub-stage proyek (ditinjau dulu, jadi status tertinggi Ditinjau dan wajib output); jalur rutin butuh sub-stage R1–R4 (boleh langsung Selesai); pembaruan inisiatif DAE = jalur rutin + isian inisiatif (sub-stage boleh kosong). Diperiksa dengan aturan form Tambah task; yang tidak sah ditolak dengan alasannya. Isi hanya dari fakta yang Ali berikan, jangan mengarang. PIC bawaan Ali; tenggat kosong = hari ini. Pemanggilan ulang dengan isi yang sama di hari yang sama tidak membuat task kedua.',
     inputSchema: {
       type: 'object',
       properties: {

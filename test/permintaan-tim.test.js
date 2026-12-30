@@ -87,8 +87,8 @@ test('di proyek ADDIE: sub-stage tim tujuan tanpa yang direview Manager; proyek 
   I.taskBaru(d, { title: 'Dasar', project: p.id, sub: milik, pic: 'alya' }, 'alya', W, H);
   const m = kirim(d, {}, 'alya', p);
   assert.ok(I.subTerimaMinta(m).length && I.subTerimaMinta(m).every(s => s.tim === 'CO' && !s.reviewManager));
-  assert.throws(() => terima(d, m), /sub-stage/);
-  assert.throws(() => terima(d, m, { sub: milik }), /sub-stage/);
+  assert.throws(() => terima(d, m), /jenis pekerjaan/);
+  assert.throws(() => terima(d, m, { sub: milik }), /jenis pekerjaan/);
   const t = terima(d, m, { sub: I.subTerimaMinta(m)[0].kode });
   assert.deepEqual([t.project, t.lane, I.peninjau(t, I.indeks(d))], [p.id, 'proyek', 'alya']);
   I.hapusProyek(d, p, 'nynda', W + 3);

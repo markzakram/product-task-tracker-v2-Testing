@@ -252,7 +252,7 @@ test('pekerjaan Lead: rekap tim, antrean, cek data, dan laporan mingguan jalan s
       hasil[nama + args.join('')] = r.keluar;
     }
     assert.match(hasil['rekap-tim.js'], /^Rekap tim DAE · .+ · data real\n\nAnggota: Ali \(belum ada staff di ProductTrack\)\nAktif 1 · telat 0/);
-    assert.match(hasil['rekap-tim.js'], /PRJ-1 · Otomasi laporan · siklus 1\n {2}Development: 0\/1 selesai · PRD-001 DV6 \(Ali/);
+    assert.match(hasil['rekap-tim.js'], /PRJ-1 · Otomasi laporan · siklus 1\n {2}Produksi: 0\/1 selesai · PRD-001 DV6 \(Ali/);
     assert.match(hasil['antrean.js'], /RINGKAS: antrean tim kosong \(tim belum punya staff\)/);
     assert.match(hasil['cek-data.js'], /RINGKAS: tidak ada temuan di data tim DAE/);
     const berkas = [...hasil['mingguan.js'].matchAll(/^BERKAS: (.+)$/gm)].map(m => m[1].trim());

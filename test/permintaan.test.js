@@ -67,7 +67,7 @@ test('isian permintaan diperiksa', () => {
   assert.throws(minta({ ke: 'andika' }), /orang lain/);
   assert.throws(minta({ ke: 'siapa' }), /Pilih orang/);
   assert.throws(minta({ judul: ' ' }), /yang dibutuhkan/);
-  assert.throws(minta({ sub: 'R1' }), /sub-stage ADDIE/);
+  assert.throws(minta({ sub: 'R1' }), /jenis pekerjaan proyek/);
   assert.throws(minta({ sub: 'ZZ9' }), /tidak ada di Master/);
   assert.throws(minta({ due: '2026-10-01' }), /sudah lewat/);
   assert.throws(() => I.mintaLanjutan(d, { ...asal, status: 'Dikerjakan' }, { ke: 'ali', judul: 'x' }, 'andika', WAKTU, HARI), /diajukan atau selesai/);

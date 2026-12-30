@@ -11,7 +11,7 @@ const WAKTU = Date.UTC(2026, 9, 20, 3, 0, 0);
 const proyek = o => ({ id: 'PRJ-1', name: 'ProductTrack v2', platform: 'All Platform', stage: 'V', cycle: 1, decision: 'Build', goal: '', lead: '', history: [], ...o });
 const data = (projects = [proyek()]) => ({ tasks: [], projects, inisiatif: [], log: [], packages: [], setoran: [], dashboards: [], links: [], notes: [] });
 
-test('task rutin jadi pembaruan proyek: tetap rutin, tanpa tinjauan, tak masuk siklus ADDIE proyeknya', () => {
+test('task rutin jadi pembaruan proyek: tetap rutin, tanpa tinjauan, tak masuk siklus kerja proyeknya', () => {
   const d = data();
   const p = d.projects[0];
   const dv = I.taskBaru(d, { title: 'DV7 prototype', project: 'PRJ-1', sub: 'DV7', pic: 'ali' }, 'nynda', WAKTU, HARI);

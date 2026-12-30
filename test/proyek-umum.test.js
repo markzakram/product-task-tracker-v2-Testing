@@ -36,7 +36,7 @@ test('task Proyek umum: tanpa sub-stage, PIC tim sendiri atau Lead tim yang terl
   assert.deepEqual([a.lane, a.stage, a.sub, a.tahapProyek, a.cycle, I.peninjau(a)], ['proyek', '', '', 'tp2', 1, 'dhea']);
   assert.equal(tugas(d, p, { title: 'Soal microteaching', pic: 'alya', tahapProyek: 'tp2' }).pic, 'alya', 'Lead tim lain yang terlibat');
   assert.throws(() => tugas(d, p, { pic: 'andika' }), /bukan Lead tim yang terlibat/);
-  assert.throws(() => tugas(d, p, { pic: 'nadya', sub: 'DV1' }), /tak memakai sub-stage/);
+  assert.throws(() => tugas(d, p, { pic: 'nadya', sub: 'DV1' }), /tak memakai jenis pekerjaan/);
   assert.throws(() => tugas(d, p, { pic: 'nadya', tahapProyek: 'tp9' }), /Tahap itu tidak ada/);
   assert.equal(tugas(d, p, { title: 'Sendiri', pic: 'nadya' }, 'nadya').tahapProyek, '', 'staff tim terlibat untuk dirinya; tanpa tahap boleh');
   assert.throws(() => tugas(d, p, { pic: 'uma' }, 'uma'), /melibatkan timnya/);
@@ -88,7 +88,7 @@ test('pindah tahap, ubah proyek (tahap dihapus = tanpa tahap), tunda dan arsip o
   assert.equal(t.tahapProyek, '');
   I.ubahTask(d, t, { tahapProyek: 'tp3' }, 'dhea', WAKTU + 3);
   assert.equal(t.tahapProyek, 'tp3');
-  assert.throws(() => I.ubahTask(d, t, { sub: 'DV1' }, 'dhea', WAKTU), /tak memakai sub-stage/);
+  assert.throws(() => I.ubahTask(d, t, { sub: 'DV1' }, 'dhea', WAKTU), /tak memakai jenis pekerjaan/);
   // Ubah tahap: nama diganti (ID tetap), Wawancara dihapus → task-nya tanpa tahap.
   assert.throws(() => I.ubahProyek(d, p, { name: 'Lain' }, 'andika', WAKTU), /Hanya Lead proyek/);
   I.ubahProyek(d, p, { tahap: [{ id: 'tp1', nama: 'Lowongan dibuka' }, { id: 'tp2', nama: 'Seleksi' }, { nama: 'Kontrak' }] }, 'dhea', WAKTU + 4);

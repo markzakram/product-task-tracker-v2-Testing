@@ -32,7 +32,7 @@ test('periksaMaster: isian dibersihkan; yang merusak ditolak dengan alasan yang 
     ['platform', { kunci: 'Mars', aktif: false }, /tidak ditemukan/],
     ['kategori', { baru: true, label: 'Coba', alur: ['DV1', 'E1:konten'] }, /tayang/],
     ['kategori', { baru: true, label: 'Coba', alur: ['DV1:input', 'E1:konten', 'I4:tayang'] }, /Konten siap di E1 dipasang sesudah Ter-input di DV1/],
-    ['kategori', { baru: true, label: 'Coba', alur: ['R1', 'I4:tayang'] }, /bukan sub-stage ADDIE/],
+    ['kategori', { baru: true, label: 'Coba', alur: ['R1', 'I4:tayang'] }, /bukan jenis pekerjaan proyek/],
     ['kategori', { baru: true, label: 'Latsol', alur: ['DV1', 'I4:tayang'] }, /ganda/],
     ['capaian', { kunci: 'konten', nama: 'Konten siap', bobot: 70 }, /naik berurutan/],
     ['capaian', { kunci: 'tayang', nama: 'Tayang', bobot: 90 }, /100%/],
@@ -196,8 +196,8 @@ test('pindahSub (2.25.0): kegiatan pindah ke kode baru, alur ikut, kode lama dih
 
   // Ditolak, dan daftar hidup kembali seperti semula.
   for (const [dari, ke, pesan] of [
-    ['E12', 'E13', /menutup siklus/], ['E9', 'E1', /E1 sudah dipakai sub-stage "QC soal"/], ['E9', 'E9', /selain E9/],
-    ['X1', 'E13', /tidak ditemukan/], ['DV1', 'R5', /harus sub-stage ADDIE/], ['E9', 'Q1', /Kode sub-stage diawali/], ['E9', ' ', /Isi kode tujuan/],
+    ['E12', 'E13', /menutup siklus/], ['E9', 'E1', /E1 sudah dipakai jenis pekerjaan "QC soal"/], ['E9', 'E9', /selain E9/],
+    ['X1', 'E13', /tidak ditemukan/], ['DV1', 'R5', /harus jenis pekerjaan proyek/], ['E9', 'Q1', /Kode jenis pekerjaan diawali/], ['E9', ' ', /Isi kode tujuan/],
   ]) assert.throws(() => I.pindahSub(dari, ke, [], 0), pesan);
   assert.equal(I.SUB_TAHAP.length, 46);
   assert.ok(I.ALUR_PAKET.Latsol.includes('E1:konten'));

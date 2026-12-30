@@ -18,11 +18,11 @@ test('skenario contoh: proyek berjalan per tim ADDIE — task turunan, gate, cap
   const tka = proyekDari('PKG-001');
   const tTka = d.tasks.filter(t => t.project === tka.id);
   assert.equal(tka.stage, 'V');
-  assert.ok(tTka.filter(t => t.stage === 'D').every(I.selesai), 'Design tuntas');
-  assert.ok(tTka.filter(t => ['I', 'E'].includes(t.stage)).every(t => t.status === 'Antre' && I.pengingatFase(t, perId).length),
-    'Implementation & Evaluation diingatkan fase Development timnya (2.43.0: pengingat, tak menahan)');
-  assert.ok(tTka.some(t => t.sub === 'DV8' && t.status === 'Antre' && I.depsBelum(t, perId).some(x => x.sub === 'DV1')),
-    'input LNA menunggu soal RAD (serah-terima)');
+  assert.ok(tTka.filter(t => t.stage === 'D').every(I.selesai), 'Rancangan tuntas');
+  assert.ok(tTka.filter(t => ['I', 'E'].includes(t.stage) && !I.QC_KONTEN.has(t.sub)).every(t => t.status === 'Antre' && (I.pengingatFase(t, perId).length || I.alurKerja(tTka, perId, HARI).alur.some(a => a.kini.some(x => x.t === t)))),
+    'Tayang & QC diingatkan langkah sebelumnya di alurnya, atau memang gilirannya (2.69.0)');
+  assert.ok(tTka.some(t => t.sub === 'DV8' && t.status === 'Antre' && I.depsBelum(t, perId).some(x => x.sub === 'E1')),
+    'input LNA menunggu QC soal RAD (serah-terima)');
   const h = id => I.hitungTarget(per('PKG-001').items.find(i => i.id === id), I.setoranPaket(d, per('PKG-001')).get(id));
   assert.equal(h('ITM-1').capaian.konten, 1, 'Dibimbing: rancangan D5 lolos = konten siap');
   assert.ok(per('PKG-001').items.some(it => h(it.id).capaian.input > 0), 'ada batch yang sudah ter-input');
@@ -62,8 +62,8 @@ test('skenario contoh: proyek berjalan per tim ADDIE — task turunan, gate, cap
     assert.ok(dulu.every(x => x.selesaiAt < t.selesaiAt), `${t.id} ${t.sub} selesai setelah yang ditunggunya tuntas`);
   }
   const selesaiPertama = sub => Math.min(...tOjk.filter(t => t.sub === sub && !t.induk).map(t => t.selesaiAt));
-  assert.ok(selesaiPertama('I6') < selesaiPertama('DV8'), 'live class CLO tak menunggu Development tim lain');
-  assert.ok(tOjk.filter(t => t.sub === 'I4' && !t.induk).every(t => t.tunggu.length && t.tunggu.every(id => perId.get(id).selesaiAt < t.selesaiAt)),
+  assert.ok(selesaiPertama('I6') < selesaiPertama('DV8'), 'live class CLO tak menunggu Produksi tim lain');
+  assert.ok(tOjk.filter(t => t.sub === 'I4' && !t.induk).every(t => I.ditunggu(t, perId).length > 0),
     'tayang sesudah QC LNA');
 
   // PKG-006: target contoh, belum dielaborasi.
@@ -87,13 +87,13 @@ test('skenario contoh PAPI Kostick (2.29.1, 2.30.0): proyek tanpa paket, serah-t
   assert.ok(papi && !papi.paket, 'proyek tanpa rancangan paket');
   const tP = d.tasks.filter(t => t.project === papi.id);
   const sub = k => tP.find(t => t.sub === k && !t.induk);
-  assert.deepEqual(['A1', 'A2', 'A6', 'D4'].filter(k => !I.selesai(sub(k))), [], 'Analysis dan rancangan DAE tuntas');
+  assert.deepEqual(['A1', 'A2', 'A6', 'D4'].filter(k => !I.selesai(sub(k))), [], 'Riset dan rancangan DAE tuntas');
   assert.deepEqual([I.timJalur(sub('D2'), perId), I.timJalur(sub('DV7'), perId)], ['AK', 'SI'], 'dua tim berbeda');
   assert.equal(sub('D2').status, 'Dikerjakan');
   assert.equal(I.peninjau(sub('D2')), I.MANAGER);
   assert.deepEqual(sub('DV7').tunggu, [sub('D2').id], 'Ali memasang serah-terima');
   assert.deepEqual(I.depsBelum(sub('DV7'), perId).map(x => x.id), [sub('D2').id], 'prototype hanya menunggu blueprint RAD');
-  assert.ok(I.pengingatFase(sub('DV1'), perId).some(x => x.t.id === sub('D2').id), 'produksi butir RAD diingatkan fase Design RAD (2.43.0)');
+  assert.ok(I.pengingatFase(sub('DV1'), perId).some(x => x.t.id === sub('D2').id), 'produksi butir RAD diingatkan fase Rancangan RAD (2.43.0)');
   assert.ok(tP.some(t => t.induk === sub('A2').id && t.pic === 'uma' && I.selesai(t)), 'riset dibagi ke Uma');
   assert.ok(tP.filter(t => !t.induk).every(t => I.orang(t.pic).peran !== 'staff'));
   // Andika mengajukan blueprint (2.30.0): prototype Ali terbuka dan ia diberi tahu, selagi

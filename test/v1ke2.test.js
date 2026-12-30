@@ -158,7 +158,7 @@ test('isi task: output, evidence, catatan PM, prioritas', () => {
   assert.equal(t.notes, 'Catatan PM: Fokus ke TIU');
 });
 
-test('sub-stage dari judul lalu stage v1 (PRD langkah migrasi 2); QC masuk Evaluation', () => {
+test('sub-stage dari judul lalu stage v1 (PRD langkah migrasi 2); QC masuk QC', () => {
   assert.equal(subDariV1('QC', 'Melakukan 40 QC Ops Tryout', false), 'E4');
   assert.equal(subDariV1('QC', 'Melakukan 65 QC soal Verbal Analitis', false), 'E1');
   assert.equal(subDariV1('Operasional', 'Memonitor 5 liveclass jadiasn', false), 'I7');
@@ -185,7 +185,7 @@ test('kolaborasi → proyek tanpa Lead tetap: proses berantai bersub-stage, taha
   assert.deepEqual(langkah.map(t => t.stage), ['A', 'V', 'V', 'A'], 'tahap tiap task ikut kodenya');
   assert.deepEqual(langkah.map(t => t.deps), [[], ['PRD-106'], ['PRD-107'], ['PRD-108']]);
   assert.deepEqual(langkah.map(t => t.status), ['Selesai', 'Dikerjakan', 'Antre', 'Antre']);
-  assert.equal(p.stage, 'A', 'riset ulang kompetitor (Analysis) masih terbuka');
+  assert.equal(p.stage, 'A', 'riset ulang kompetitor (Riset) masih terbuka');
   assert.deepEqual(I.timProyek(data, p), ['AK', 'LA']);
   assert.equal(langkah[0].evidence[0].label, 'Google Sheets');
   assert.equal(langkah[0].tinjauan[0].by, 'andika');

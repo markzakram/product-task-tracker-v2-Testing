@@ -190,7 +190,7 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
     profil: { id: me, nama: diri.nama, pendek, peran: diri.peran, jabatan: diri.jabatan, tim: kodeTim, timSingkat: timLabel, timNama: kodeTim && I.TIM[kodeTim] ? I.TIM[kodeTim].nama : '' },
     jalur: [
       { kode: 'proyek', label: 'Proyek', jalurButir: 'proyek', tersedia: proyek.length > 0, wajib: ['proyek', 'sub'], opsional: [], subJenis: 'proyek',
-        keterangan: 'Langkah di sebuah proyek: pilih proyek aktif dan sub-stage ADDIE. Ditinjau sebelum selesai.' },
+        keterangan: 'Langkah di sebuah proyek: pilih proyek aktif dan sub-stage proyek. Ditinjau sebelum selesai.' },
       { kode: 'rutin', label: 'Rutin', jalurButir: 'rutin', tersedia: true, wajib: ['sub'], opsional: [], subJenis: 'rutin',
         keterangan: 'Pekerjaan harian di luar proyek: pilih jenis rutin (R1–R4). Tanpa tinjauan, jadi boleh langsung selesai.' },
       { kode: 'inisiatif', label: 'Pengembangan', jalurButir: 'rutin', tersedia: iniAda, wajib: ['inisiatif'], opsional: ['sub'], subJenis: 'rutin',
@@ -229,7 +229,7 @@ function susunPilihan(k, { sekarang = Date.now() } = {}) {
     batas: { judul: BATAS.judul, deskripsi: BATAS.deskripsi, output: BATAS.output, bukti: BATAS.bukti, panjangBukti: BATAS.panjangBukti, pendukung: BATAS.pendukung },
     aturan: [
       'Task baru selalu dimulai di Antre; status lain dicapai dengan aksi yang sama dengan tombol di ProductTrack (mulai, ajukan, selesai).',
-      `Proyek: pilih proyek aktif dan sub-stage ADDIE. Ditinjau ${namaTinjau || 'peninjau'} sebelum selesai, jadi status tertingginya ${akhirProyek}${akhirProyek === 'Ditinjau' ? ' (wajib output)' : ''}, bukan Selesai.`,
+      `Proyek: pilih proyek aktif dan sub-stage proyek. Ditinjau ${namaTinjau || 'peninjau'} sebelum selesai, jadi status tertingginya ${akhirProyek}${akhirProyek === 'Ditinjau' ? ' (wajib output)' : ''}, bukan Selesai.`,
       'Rutin: tanpa proyek, sub-stage rutin (R1–R4 dari Master). Tanpa tinjauan, jadi boleh langsung Selesai.',
       `Inisiatif: kirim sebagai jalur rutin dengan isian inisiatif (id INI-xxx). Tanpa proyek dan tanpa tinjauan; jenis rutin boleh kosong. Hanya inisiatif yang belum selesai (dipilih: aktif; yang ditunda diterima dengan peringatan). Khusus tim ${I.TIM_INISIATIF.map(I.singkatTim).join(', ')} dan Manager.`,
       `PIC bawaan ${pendek}. PIC lain hanya yang sah untuk sub-stage itu; status selain Antre hanya untuk task yang PIC-nya ${pendek}.`,
@@ -392,7 +392,7 @@ function periksaButir(k, b, { tanggal, hari, waktu = Date.now() }) {
       if (!s) galat.push(`Sub-stage ${kode} tidak dikenal.`);
       else if (s.dihapus) galat.push(`Sub-stage ${s.kode} sudah dihapus dari Master. Pilih sub-stage lain.`);
       else if (s.aktif === false) galat.push(`Sub-stage ${s.kode} dinonaktifkan di Master. Pilih sub-stage lain.`);
-      else if (jalur === 'proyek' && s.tahap === 'R') galat.push('Pilih sub-stage ADDIE untuk task proyek.');
+      else if (jalur === 'proyek' && s.tahap === 'R') galat.push('Pilih sub-stage proyek untuk task proyek.');
       else if (jalur === 'rutin' && s.tahap !== 'R') galat.push('Task di luar proyek memakai sub-stage rutin (kode R).');
       else if (!I.subBolehBagi(me, s.kode)) galat.push(`${s.kode} dipegang tim lain atau direview Manager. Staff memakai sub-stage milik timnya sendiri.`);
     }

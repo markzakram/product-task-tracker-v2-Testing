@@ -945,6 +945,32 @@ test.beforeEach(() => {
   sheet.klien = klienAsli;
 });
 
+test('alur (2.69.0) lewat server: tersimpan di data_real tanpa kolom atau tab baru, dan terbaca kembali di browser lain', async () => {
+  const p = sheetPalsu([{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }], { email: EMAIL });
+  sheet.klien = async () => p.k;
+  await rpcAksi(pakai(await rpcAksi(null, 'masukDev', PIN_DEV)), 'aturSumber', 'real');
+  const biasa = pakai(await rpcAksi(null, 'masuk', PIN));
+  const sebagai = async orang => pakai(await rpcAksi(biasa, 'masukProfil', orang, ''));
+  const [nynda, uma, alya] = [await sebagai('nynda'), await sebagai('uma'), await sebagai('alya')];
+  const simpan = (cookie, nama, isiPerintah) => rpcAksi(cookie, 'simpanReal', perintah(nama, isiPerintah));
+  const prj = (await simpan(nynda, 'proyekBaru', { f: { name: 'Latsol 2027' } })).json.peristiwa.hasil.id;
+  const tabAwal = p.tabs.map(t => t.title).sort();
+  const f = { nama: 'Verbal', langkah: [{ nama: 'Soal', sub: 'DV1', pic: 'andika' }, { nama: 'Cek', sub: 'E1', pic: 'tri' }, { nama: 'Input', sub: 'DV8', pic: 'alya' }, { nama: 'Cover', sub: 'DV5', pic: 'dhea', posisi: 'bebas' }] };
+  assert.equal((await simpan(uma, 'simpanAlur', { proyek: prj, f })).status, 400, 'staff ditolak server');
+  const r = await simpan(nynda, 'simpanAlur', { proyek: prj, f });
+  assert.equal(r.status, 200, r.teks);
+  const gagal = await simpan(nynda, 'simpanAlur', { proyek: prj, f: { nama: 'Rusak', langkah: [f.langkah[0], { nama: 'x' }] } });
+  assert.match(gagal.json.message, /Langkah 2: pilih jenis pekerjaan/);
+  const muat = (await rpcAksi(alya, 'muatContoh', { realSejak: 0 })).json.real;
+  const isiTask = JSON.stringify(muat);
+  assert.match(isiTask, /"nama":"Verbal","urut":3/);
+  assert.match(isiTask, /"nama":"Verbal","urut":0/);
+  assert.doesNotMatch(isiTask, /Rusak/);
+  const input = r.json.peristiwa.ubah.tasks.pasang.find(t => t.title === 'Input');
+  assert.match((await simpan(alya, 'terapkanAksi', { task: input.id, kunci: 'mulai' })).json.message, /Menunggu PRD-\d+ "Cek"/);
+  assert.deepEqual(p.tabs.map(t => t.title).sort(), tabAwal);
+});
+
 test('data real lewat server: kirim, tanya, terima, tinjau — hanya yang berhak, dan browser lain membaca keadaan yang sama', async () => {
   const p = sheetPalsu([{ title: '_meta', sheetId: 1, values: [['app', 'producttrack-v2']] }], { email: EMAIL });
   sheet.klien = async () => p.k;
